@@ -6,6 +6,7 @@
   "ignorePaths": [
     ".git",
     ".gitignore",
+    ".vscode",
     "LICENSE",
     "cspell.json"
   ],
