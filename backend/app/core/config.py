@@ -1,7 +1,11 @@
+"""Application settings, loaded from the environment and `.env`."""
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Settings for the ISBNWatch backend."""
+
     model_config = SettingsConfigDict(
         # Use top level .env file (one level above ./backend/)
         env_file="../.env",
