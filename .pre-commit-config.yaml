@@ -34,3 +34,8 @@ repos:
         language: system
         types_or: [python, pyi]
         pass_filenames: false
+      - id: zizmor
+        name: zizmor
+        entry: uv run zizmor
+        language: system
+        files: ^\.github/(workflows/[^/]+|dependabot)\.ya?ml$
