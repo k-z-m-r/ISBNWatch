@@ -26,9 +26,9 @@ python-check: ## Type check Python code with ty
 ##@ Backend
 # ==============================================================================
 
-.PHONY: backend-dev
-backend-dev: ## Run the FastAPI app with auto-reload for development
-	uv run --directory backend fastapi dev app/main.py
+.PHONY: backend-run-dev
+backend-run-dev: ## Run the FastAPI app, reloading on code changes
+	uv run --directory backend fastapi run --reload app/main.py
 
 # ==============================================================================
 ##@ Project
