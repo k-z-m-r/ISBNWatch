@@ -12,15 +12,23 @@ help: ## Show this help
 
 .PHONY: python-format
 python-format: ## Format Python code with Ruff
-	uv run ruff format
+	uv run --all-packages ruff format
 
 .PHONY: python-lint
 python-lint: ## Lint Python code with Ruff, applying safe fixes
-	uv run ruff check --fix
+	uv run --all-packages ruff check --fix
 
 .PHONY: python-check
 python-check: ## Type check Python code with ty
-	uv run ty check
+	uv run --all-packages ty check
+
+# ==============================================================================
+##@ Backend
+# ==============================================================================
+
+.PHONY: backend-run-dev
+backend-run-dev: ## Run the FastAPI app, reloading on code changes
+	uv run --directory backend fastapi run --reload app/main.py
 
 # ==============================================================================
 ##@ Project
