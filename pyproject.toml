@@ -1,0 +1,8 @@
+# cspell: ignore isbnwatch prek
+[project]
+name = "isbnwatch"
+version = "0.1.0"
+requires-python = ">=3.14"
+
+[dependency-groups]
+dev = ["prek", "ruff", "ty"]
