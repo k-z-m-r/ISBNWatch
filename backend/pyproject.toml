@@ -5,3 +5,10 @@ description = "FastAPI backend for ISBNWatch."
 dependencies = [
     "fastapi[standard]~=0.165.0",
 ]
+
+[build-system]
+requires = ["uv_build~=0.13.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
