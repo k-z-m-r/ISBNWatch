@@ -16,3 +16,6 @@ dev = [
     "ty~=0.0.82",
     "zizmor~=1.33.1",
 ]
+
+[tool.uv.workspace]
+members = ["backend"]

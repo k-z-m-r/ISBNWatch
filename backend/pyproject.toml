@@ -1,0 +1,7 @@
+[project]
+name = "app"
+version = "0.1.0"
+description = "FastAPI backend for ISBNWatch."
+dependencies = [
+    "fastapi[standard]~=0.165.0",
+]
