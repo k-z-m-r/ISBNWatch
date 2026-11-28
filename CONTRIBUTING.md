@@ -19,6 +19,12 @@ For a word that appears in fewer than three files, ignore it in the file itself 
 When a word reaches three files, move it into `cspell.json` and remove the inline comments it replaces. When a word drops below three files, move it back out.
 
 
+## Dependencies
+
+Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`) and a full version, for example `ruff~=0.17.2`. This allows patch updates (`>=0.17.2, <0.18`) while blocking upgrades that may break things.
+
+The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
+
 ## Pull requests
 
 - Keep each pull request focused on a single change.

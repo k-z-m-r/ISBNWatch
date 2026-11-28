@@ -2,7 +2,13 @@
 [project]
 name = "isbnwatch"
 version = "0.1.0"
+description = "Track book prices over time by ISBN."
 requires-python = ">=3.14"
+dependencies = []
 
 [dependency-groups]
-dev = ["prek", "ruff", "ty"]
+dev = [
+    "prek~=0.5.12",
+    "ruff~=0.17.2",
+    "ty~=0.0.82",
+]
