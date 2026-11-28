@@ -26,6 +26,31 @@ Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`)
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
 
+## Environment variables
+
+Settings are read from a `.env` file at the repository root and loaded by `backend/app/core/config.py`.
+
+### `.env` and `.env.example`
+
+- `.env` holds your local values and is ignored by git. Never commit it.
+- `.env.example` is committed and lists every variable with a safe default or placeholder. Never put real secrets in it.
+- To get started, copy `.env.example` to `.env` and fill in your values.
+- When you add, rename or remove a variable, update `.env.example` and `config.py` in the same pull request.
+
+### Sections and prefixes
+
+Group variables into sections, each headed by a banner comment:
+
+```env
+# ==============================================================================
+# Backend
+# ==============================================================================
+BACKEND_API_STR=/api/v1
+```
+
+- Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section).
+- Keep the sections in the same order in `.env`, `.env.example` and `config.py`, and use the same banner comments in `config.py`.
+
 ## Pull requests
 
 - Keep each pull request focused on a single change.
