@@ -10,8 +10,8 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    openapi_url=f"{settings.BACKEND_API_STR}/openapi.json",
     generate_unique_id_function=custom_generate_unique_id,
 )
 
-app.include_router(utils.router, prefix=settings.API_V1_STR)
+app.include_router(utils.router, prefix=settings.BACKEND_API_STR)
