@@ -23,6 +23,14 @@ python-check: ## Type check Python code with ty
 	uv run --all-packages ty check
 
 # ==============================================================================
+##@ Backend
+# ==============================================================================
+
+.PHONY: backend-dev
+backend-dev: ## Run the FastAPI app with auto-reload for development
+	uv run --directory backend fastapi dev app/main.py
+
+# ==============================================================================
 ##@ Project
 # ==============================================================================
 
