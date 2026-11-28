@@ -18,24 +18,25 @@ repos:
     hooks:
       - id: ruff-check
         name: ruff check
-        entry: uv run ruff check --fix --force-exclude
+        entry: make python-lint
         language: system
         types_or: [python, pyi]
-        require_serial: true
+        pass_filenames: false
       - id: ruff-format
         name: ruff format
-        entry: uv run ruff format --force-exclude
+        entry: make python-format
         language: system
         types_or: [python, pyi]
-        require_serial: true
+        pass_filenames: false
       - id: ty
         name: ty check
-        entry: uv run ty check
+        entry: make python-check
         language: system
         types_or: [python, pyi]
         pass_filenames: false
       - id: zizmor
         name: zizmor
-        entry: uv run zizmor
+        entry: make project-zizmor
         language: system
         files: ^\.github/(workflows/[^/]+|dependabot)\.ya?ml$
+        pass_filenames: false

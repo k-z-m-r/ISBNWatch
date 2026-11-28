@@ -1,4 +1,3 @@
-# cspell: ignore isbnwatch prek
 [project]
 name = "isbnwatch"
 version = "0.1.0"
