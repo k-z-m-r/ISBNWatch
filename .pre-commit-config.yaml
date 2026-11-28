@@ -1,0 +1,42 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: fix-byte-order-marker
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: make python-lint
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+      - id: ruff-format
+        name: ruff format
+        entry: make python-format
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+      - id: ty
+        name: ty check
+        entry: make python-check
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+      - id: zizmor
+        name: zizmor
+        entry: make project-zizmor
+        language: system
+        files: ^\.github/(workflows/[^/]+|dependabot)\.ya?ml$
+        pass_filenames: false
