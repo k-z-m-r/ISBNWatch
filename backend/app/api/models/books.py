@@ -6,6 +6,8 @@ from sqlalchemy import DateTime, Dialect
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, SQLModel
 
+# cspell: ignore ondelete
+
 
 class _UTCDateTime(TypeDecorator[datetime]):
     """A timezone-aware datetime column that is stored in UTC.
@@ -30,6 +32,8 @@ class _UTCDateTime(TypeDecorator[datetime]):
         Returns:
             The datetime in UTC.
         """
+        del dialect
+
         if value is None:
             return None
         if value.tzinfo is None:
@@ -49,6 +53,8 @@ class _UTCDateTime(TypeDecorator[datetime]):
         Returns:
             The datetime in UTC.
         """
+        del dialect
+
         if value is None:
             return None
         if value.tzinfo is None:
