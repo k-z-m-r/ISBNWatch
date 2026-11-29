@@ -1,4 +1,4 @@
-"""Database engine and startup check for the Postgres database."""
+"""Database engine and startup check."""
 
 import logging
 
@@ -10,7 +10,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-engine = create_engine(str(settings.POSTGRES_URI))
+engine = create_engine(settings.DB_URI)
 
 MAX_TRIES = 60 * 5  # 5 minutes
 WAIT_SECONDS = 1
