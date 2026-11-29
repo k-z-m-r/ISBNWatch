@@ -63,7 +63,7 @@ class _UTCDateTime(TypeDecorator[datetime]):
         return value.astimezone(UTC)
 
 
-class BookBase(SQLModel):
+class BookCreate(SQLModel):
     """A book's ISBN."""
 
     isbn: str = Field(
@@ -96,7 +96,7 @@ class BookBase(SQLModel):
         return isbn
 
 
-class BookRead(BookBase):
+class BookPublic(BookCreate):
     """A book as returned by the API, with all of its stored metadata."""
 
     title: str = Field(
@@ -119,7 +119,7 @@ class BookRead(BookBase):
     )
 
 
-class Book(BookRead, table=True):
+class Book(BookPublic, table=True):
     """A book, identified by its ISBN."""
 
 
