@@ -9,8 +9,8 @@ on:
 permissions: {}
 
 jobs:
-  pre-commit:
-    name: Pre-commit
+  prek:
+    name: Prek
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -21,7 +21,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
-      - name: Run pre-commit hooks
+      - name: Run prek hooks
         run: make project-prek
 
   cspell:
@@ -41,7 +41,7 @@ jobs:
           incremental_files_only: false
 
   zizmor:
-    name: zizmor
+    name: Zizmor
     runs-on: ubuntu-latest
     permissions:
       contents: read
