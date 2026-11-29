@@ -6,6 +6,8 @@ from pydantic import SecretStr, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
+# cspell: ignore drivername
+
 _DBDriver = Literal["sqlite", "postgresql"]
 
 # Connection settings that only some drivers use.
