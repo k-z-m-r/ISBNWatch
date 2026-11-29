@@ -5,10 +5,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
+from sqlalchemy import event
 from sqlmodel import SQLModel
 
-# TODO: Register table models without importing each models module here by hand.
-from app.api.models import books  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
+from app.api import models  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
 from app.api.routes import utils
 from app.core.config import settings
 from app.core.db import engine, wait_for_db
@@ -18,7 +18,8 @@ from app.core.db import engine, wait_for_db
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     """Prepare the database before serving requests, and close it on shutdown.
 
-    Waits for the database, then creates any tables that don't exist yet.
+    Turns on foreign key checks for SQLite, waits for the database, then
+    creates any tables that don't exist yet.
 
     Args:
         _app: The FastAPI application (unused).
@@ -26,6 +27,16 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     Yields:
         Control to FastAPI while the application runs.
     """
+    if settings.DB_DRIVER == "sqlite":
+        # SQLite leaves foreign key checks off by default, so turn them on for
+        # every new connection. This must run before the first connection opens.
+        event.listen(
+            engine,
+            "connect",
+            lambda dbapi_connection, _: dbapi_connection.execute(
+                "PRAGMA foreign_keys=ON"
+            ),
+        )
     wait_for_db(engine)
     SQLModel.metadata.create_all(engine)
     yield

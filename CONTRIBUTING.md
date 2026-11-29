@@ -55,6 +55,8 @@ title: str = Field(
 )
 ```
 
+When you add a models module under `app/api/models/`, import its models in `app/api/models/__init__.py`. That is what registers their tables.
+
 ## Environment variables
 
 Settings are read from a `.env` file at the repository root and loaded by `backend/app/core/config.py`.
