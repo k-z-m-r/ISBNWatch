@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute
 from sqlmodel import SQLModel
 
+# TODO: Register table models without importing each models module here by hand.
 from app.api.models import books  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
 from app.api.routes import utils
 from app.core.config import settings

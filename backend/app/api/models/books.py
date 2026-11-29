@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlmodel import DateTime, Field, SQLModel, UniqueConstraint
+from sqlmodel import DateTime, Field, SQLModel
 
 
 class Book(SQLModel, table=True):
@@ -34,17 +34,13 @@ class Book(SQLModel, table=True):
 
 
 class PriceHistory(SQLModel, table=True):
-    """One observed price for a book at a given time."""
+    """One observed price for a book at a given time.
 
-    __table_args__ = (UniqueConstraint("isbn", "timestamp"),)
+    Each row is identified by its `isbn` and `timestamp`.
+    """
 
-    id: int | None = Field(
-        default=None,
-        primary_key=True,
-        title="ID",
-        description="Auto-incrementing ID of the price record.",
-    )
     isbn: str = Field(
+        primary_key=True,
         foreign_key="book.isbn",
         title="ISBN",
         description="ISBN of the book this price is for.",
@@ -54,7 +50,8 @@ class PriceHistory(SQLModel, table=True):
         description="The observed price, in cents.",
     )
     timestamp: datetime = Field(
+        primary_key=True,
         sa_type=DateTime(timezone=True),
         title="Timestamp",
-        description="When the price was observed, with a time zone.",
+        description="When the price was fetched, with a time zone.",
     )
