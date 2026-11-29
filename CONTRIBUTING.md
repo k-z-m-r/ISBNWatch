@@ -42,6 +42,21 @@ def health_check() -> bool:
     """
 ```
 
+## Models
+
+Name model fields in camelCase, for example `imageUrl` and `priceCents`.
+
+Declare every field with `Field`, giving it a `title` and a `description`. These appear in the OpenAPI schema.
+
+```python
+title: str = Field(
+    title="Title",
+    description="The book's title.",
+)
+```
+
+When you add a models module under `app/api/models/`, import its models in `app/api/models/__init__.py`. That is what registers their tables.
+
 ## Environment variables
 
 Settings are read from a `.env` file at the repository root and loaded by `backend/app/core/config.py`.
