@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from pydantic import field_validator
 from sqlalchemy import DateTime, Dialect
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, SQLModel
@@ -70,6 +71,29 @@ class BookBase(SQLModel):
         title="ISBN",
         description="The book's ISBN-13.",
     )
+
+    @field_validator("isbn")
+    @classmethod
+    def _check_isbn(cls, value: str) -> str:
+        """Check that a value is a valid ISBN-13.
+
+        Args:
+            value: The ISBN, which may contain hyphens or spaces.
+
+        Returns:
+            The ISBN as 13 digits.
+        """
+        isbn = value.replace("-", "").replace(" ", "")
+        if len(isbn) != 13 or not (isbn.isascii() and isbn.isdigit()):
+            msg = "ISBN must have 13 digits"
+            raise ValueError(msg)
+        weighted_sum = sum(
+            int(digit) * (3 if i % 2 else 1) for i, digit in enumerate(isbn)
+        )
+        if weighted_sum % 10 != 0:
+            msg = "ISBN check digit is wrong"
+            raise ValueError(msg)
+        return isbn
 
 
 class BookRead(BookBase):
