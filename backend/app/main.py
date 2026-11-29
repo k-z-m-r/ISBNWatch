@@ -5,7 +5,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
+from sqlmodel import SQLModel
 
+from app.api.models import books  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
 from app.api.routes import utils
 from app.core.config import settings
 from app.core.db import engine, wait_for_db
@@ -13,7 +15,9 @@ from app.core.db import engine, wait_for_db
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-    """Wait for the database before serving requests, and close it on shutdown.
+    """Prepare the database before serving requests, and close it on shutdown.
+
+    Waits for the database, then creates any tables that don't exist yet.
 
     Args:
         _app: The FastAPI application (unused).
@@ -22,6 +26,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
         Control to FastAPI while the application runs.
     """
     wait_for_db(engine)
+    SQLModel.metadata.create_all(engine)
     yield
     engine.dispose()
 
