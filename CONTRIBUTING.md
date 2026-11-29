@@ -1,4 +1,4 @@
-<!-- cspell: ignore pyproject -->
+<!-- cspell: ignore docstrings, pyproject -->
 # Contributing to ISBNWatch
 
 Thanks for your interest in contributing! This guide covers the conventions the project follows.
@@ -25,6 +25,22 @@ When a word reaches three files, move it into `cspell.json` and remove the inlin
 Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`) and a full version, for example `ruff~=0.17.2`. This allows patch updates (`>=0.17.2, <0.18`) while blocking upgrades that may break things.
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
+
+## Docstrings
+
+Write docstrings in [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings), without types. The type hints already give them.
+
+- Always omit `Raises:` sections.
+- Omit `Returns:` when the function returns `None`.
+
+```python
+def health_check() -> bool:
+    """Report that the service is up.
+
+    Returns:
+        Always True.
+    """
+```
 
 ## Environment variables
 
