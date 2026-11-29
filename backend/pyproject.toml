@@ -1,3 +1,4 @@
+# cspell: ignore psycopg, sqlalchemy
 [project]
 name = "isbnwatch-backend"
 version = "0.1.0"
