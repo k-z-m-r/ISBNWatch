@@ -26,6 +26,22 @@ Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`)
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
 
+## Docstrings
+
+Write docstrings in [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings), without types. The type hints already give them.
+
+- Always omit `Raises:` sections.
+- Omit `Returns:` when the function returns `None`.
+
+```python
+def health_check() -> bool:
+    """Report that the service is up.
+
+    Returns:
+        Always True.
+    """
+```
+
 ## Environment variables
 
 Settings are read from a `.env` file at the repository root and loaded by `backend/app/core/config.py`.
