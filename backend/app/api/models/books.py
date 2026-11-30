@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from pydantic import field_validator
-from sqlalchemy import DateTime, Dialect
+from sqlalchemy import DateTime, Dialect, PrimaryKeyConstraint
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, SQLModel
 
@@ -123,26 +123,44 @@ class Book(BookPublic, table=True):
     """A book, identified by its ISBN."""
 
 
-class PriceHistory(SQLModel, table=True):
-    """One observed price for a book at a given time.
+class PricePoint(SQLModel):
+    """A price observed at a given time."""
 
-    Each row is identified by its `isbn` and `timestamp`.
-    """
-
-    isbn: str = Field(
-        primary_key=True,
-        foreign_key="book.isbn",
-        ondelete="CASCADE",
-        title="ISBN",
-        description="ISBN-13 of the book this price is for.",
-    )
     priceCents: int = Field(
         title="Price (cents)",
         description="The observed price, in cents.",
     )
     timestamp: datetime = Field(
-        primary_key=True,
         sa_type=_UTCDateTime,
         title="Timestamp",
         description="When the price was fetched, in UTC.",
+    )
+
+
+class PriceHistory(PricePoint, table=True):
+    """One observed price for a book at a given time.
+
+    Each row is identified by its `isbn` and `timestamp`.
+    """
+
+    __table_args__ = (PrimaryKeyConstraint("isbn", "timestamp"),)
+
+    isbn: str = Field(
+        foreign_key="book.isbn",
+        ondelete="CASCADE",
+        title="ISBN",
+        description="ISBN-13 of the book this price is for.",
+    )
+
+
+class PriceHistoryPublic(SQLModel):
+    """A book's price history as returned by the API."""
+
+    isbn: str = Field(
+        title="ISBN",
+        description="ISBN-13 of the book these prices are for.",
+    )
+    prices: list[PricePoint] = Field(
+        title="Prices",
+        description="The book's observed prices.",
     )
