@@ -9,7 +9,7 @@ from sqlalchemy import event
 from sqlmodel import SQLModel
 
 from app.api import models  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
-from app.api.routes import utils
+from app.api.routes import books, utils
 from app.core.config import settings
 from app.core.db import engine, wait_for_db
 
@@ -62,4 +62,5 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.include_router(books.router, prefix=settings.BACKEND_API_STR)
 app.include_router(utils.router, prefix=settings.BACKEND_API_STR)
