@@ -8,6 +8,8 @@ from app.api.models.types import ISBN
 from app.core.deps import SessionDep
 from app.services.openlibrary import fetch_metadata
 
+# cspell: ignore openlibrary
+
 router = APIRouter(prefix="/books", tags=["books"])
 
 
