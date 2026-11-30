@@ -18,7 +18,6 @@ class BookMetadata(NamedTuple):
     isbn: str
     title: str
     author: str
-    description: str | None
     imageUrl: str | None
 
 
@@ -59,11 +58,6 @@ def fetch_metadata(isbn: ISBN) -> BookMetadata:
             detail="Could not reach Open Library",
         ) from error
 
-    # The description is either a string or a `{"type", "value"}` object.
-    description = edition.get("description")
-    if isinstance(description, dict):
-        description = description.get("value")
-
     # Use the edition's first cover, if it has one.
     covers = edition.get("covers") or []
     image_url = f"{_COVERS_URL}/{covers[0]}-L.jpg" if covers else None
@@ -72,6 +66,5 @@ def fetch_metadata(isbn: ISBN) -> BookMetadata:
         isbn=isbn,
         title=edition["title"],
         author=author["name"],
-        description=description,
         imageUrl=image_url,
     )
