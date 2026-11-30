@@ -1,4 +1,4 @@
-<!-- cspell: ignore pyproject -->
+<!-- cspell: ignore docstrings, pyproject -->
 # Contributing to ISBNWatch
 
 Thanks for your interest in contributing! This guide covers the conventions the project follows.
@@ -25,6 +25,62 @@ When a word reaches three files, move it into `cspell.json` and remove the inlin
 Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`) and a full version, for example `ruff~=0.17.2`. This allows patch updates (`>=0.17.2, <0.18`) while blocking upgrades that may break things.
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
+
+## Docstrings
+
+Write docstrings in [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings), without types. The type hints already give them.
+
+- Always omit `Raises:` sections.
+- Omit `Returns:` when the function returns `None`.
+
+```python
+def health_check() -> bool:
+    """Report that the service is up.
+
+    Returns:
+        Always True.
+    """
+```
+
+## Models
+
+Name model fields in camelCase, for example `imageUrl` and `priceCents`.
+
+Declare every field with `Field`, giving it a `title` and a `description`. These appear in the OpenAPI schema.
+
+```python
+title: str = Field(
+    title="Title",
+    description="The book's title.",
+)
+```
+
+When you add a models module under `app/api/models/`, import its models in `app/api/models/__init__.py`. That is what registers their tables.
+
+## Environment variables
+
+Settings are read from a `.env` file at the repository root and loaded by `backend/app/core/config.py`.
+
+### `.env` and `.env.example`
+
+- `.env` holds your local values and is ignored by git. Never commit it.
+- `.env.example` is committed and lists every variable with a safe default or placeholder. Never put real secrets in it.
+- To get started, copy `.env.example` to `.env` and fill in your values.
+- When you add, rename or remove a variable, update `.env.example` and `config.py` in the same pull request.
+
+### Sections and prefixes
+
+Group variables into sections, each headed by a banner comment:
+
+```env
+# ==============================================================================
+# Backend
+# ==============================================================================
+BACKEND_API_STR=/api/v1
+```
+
+- Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section).
+- Keep the sections in the same order in `.env`, `.env.example` and `config.py`, and use the same banner comments in `config.py`.
 
 ## Pull requests
 

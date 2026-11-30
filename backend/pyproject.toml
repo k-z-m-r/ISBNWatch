@@ -1,0 +1,21 @@
+# cspell: ignore psycopg, sqlmodel
+[project]
+name = "isbnwatch-backend"
+version = "0.1.0"
+description = "FastAPI backend for ISBNWatch."
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi[standard]~=0.165.0",
+    "psycopg[binary]~=3.3.9",
+    "pydantic-settings~=2.16.3",
+    "sqlmodel~=0.0.50",
+    "tenacity~=9.2.1",
+]
+
+[build-system]
+requires = ["uv_build~=0.13.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+module-root = ""

@@ -1,5 +1,4 @@
 {
-  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
   "version": "0.2",
   "language": "en",
   "useGitignore": true,
@@ -8,13 +7,16 @@
     ".gitignore",
     ".vscode",
     "LICENSE",
-    "cspell.json"
+    "cspell.json",
+    "uv.lock"
   ],
   "words": [
+    "fastapi",
     "isbnwatch",
     "jeremykazimer",
     "kazimer",
     "prek",
+    "pydantic",
     "zizmor"
   ]
 }
