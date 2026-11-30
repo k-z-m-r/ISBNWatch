@@ -84,7 +84,7 @@ class PricePoint(SQLModel):
                 member.value for member in store_front
             ],
         ),
-        title="Store front",
+        title="Store Front",
         description="The store the price was fetched from.",
     )
     priceCents: int = Field(
