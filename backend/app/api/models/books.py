@@ -1,8 +1,11 @@
 """Table models for books and their price history."""
 
 from datetime import UTC, datetime
+from typing import Annotated
 
-from sqlalchemy import DateTime, Dialect
+from pydantic import AfterValidator
+from pydantic import Field as PydanticField
+from sqlalchemy import CheckConstraint, DateTime, Dialect, PrimaryKeyConstraint
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, SQLModel
 
@@ -62,14 +65,45 @@ class _UTCDateTime(TypeDecorator[datetime]):
         return value.astimezone(UTC)
 
 
-class Book(SQLModel, table=True):
-    """A book, identified by its ISBN."""
+def _normalize_isbn(value: str) -> str:
+    """Check that a value is a valid ISBN-13.
 
-    isbn: str = Field(
-        primary_key=True,
-        title="ISBN",
-        description="The book's ISBN-13.",
-    )
+    Args:
+        value: The ISBN, which may contain hyphens or whitespace.
+
+    Returns:
+        The ISBN as 13 digits.
+    """
+    isbn = "".join(value.split()).replace("-", "")
+    if len(isbn) != 13 or not (isbn.isascii() and isbn.isdigit()):
+        msg = "ISBN must have 13 digits"
+        raise ValueError(msg)
+    if not isbn.startswith(("978", "979")):
+        msg = "ISBN must start with 978 or 979"
+        raise ValueError(msg)
+    weighted_sum = sum(int(digit) * (3 if i % 2 else 1) for i, digit in enumerate(isbn))
+    if weighted_sum % 10 != 0:
+        msg = "ISBN check digit is wrong"
+        raise ValueError(msg)
+    return isbn
+
+
+_ISBN = Annotated[
+    str,
+    AfterValidator(_normalize_isbn),
+    PydanticField(title="ISBN", description="An ISBN-13."),
+]
+
+
+class BookCreate(SQLModel):
+    """A book's ISBN."""
+
+    isbn: _ISBN
+
+
+class BookPublic(BookCreate):
+    """A book as returned by the API."""
+
     title: str = Field(
         title="Title",
         description="The book's title.",
@@ -90,26 +124,46 @@ class Book(SQLModel, table=True):
     )
 
 
-class PriceHistory(SQLModel, table=True):
+class Book(BookPublic, table=True):
+    """A book, identified by its ISBN."""
+
+    __table_args__ = (PrimaryKeyConstraint("isbn"),)
+
+
+class PricePoint(SQLModel):
+    """A price observed at a given time."""
+
+    priceCents: int = Field(
+        ge=0,
+        title="Price (cents)",
+        description="The observed price, in cents.",
+    )
+    timestamp: datetime = Field(
+        sa_type=_UTCDateTime,
+        title="Timestamp",
+        description="When the price was fetched, in UTC.",
+    )
+
+
+class PriceHistory(PricePoint, table=True):
     """One observed price for a book at a given time.
 
     Each row is identified by its `isbn` and `timestamp`.
     """
 
-    isbn: str = Field(
-        primary_key=True,
-        foreign_key="book.isbn",
-        ondelete="CASCADE",
-        title="ISBN",
-        description="ISBN-13 of the book this price is for.",
+    __table_args__ = (
+        PrimaryKeyConstraint("isbn", "timestamp"),
+        CheckConstraint('"priceCents" >= 0', name="priceCents_non_negative"),
     )
-    priceCents: int = Field(
-        title="Price (cents)",
-        description="The observed price, in cents.",
-    )
-    timestamp: datetime = Field(
-        primary_key=True,
-        sa_type=_UTCDateTime,
-        title="Timestamp",
-        description="When the price was fetched, in UTC.",
+
+    isbn: _ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
+
+
+class PriceHistoryPublic(SQLModel):
+    """A book's price history as returned by the API."""
+
+    isbn: _ISBN
+    prices: list[PricePoint] = Field(
+        title="Prices",
+        description="The book's observed prices.",
     )
