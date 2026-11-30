@@ -2,9 +2,7 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Annotated
 
-from pydantic import AfterValidator, HttpUrl, TypeAdapter
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -80,21 +78,6 @@ class StoreFront(StrEnum):
     BARNES_AND_NOBLE = "Barnes and Noble"
 
 
-_HTTP_URL = TypeAdapter(HttpUrl)
-
-
-def _validate_url(value: str) -> str:
-    """Check that a value is an HTTP or HTTPS URL.
-
-    Args:
-        value: The URL.
-
-    Returns:
-        The normalized URL.
-    """
-    return str(_HTTP_URL.validate_python(value))
-
-
 class PricePoint(SQLModel):
     """A price observed at a store front at a given time."""
 
@@ -115,10 +98,6 @@ class PricePoint(SQLModel):
         ge=0,
         title="Price (cents)",
         description="The observed price, in cents.",
-    )
-    url: Annotated[str, AfterValidator(_validate_url)] = Field(
-        title="URL",
-        description="URL of the page the price was fetched from.",
     )
     timestamp: datetime = Field(
         sa_type=_UTCDateTime,
