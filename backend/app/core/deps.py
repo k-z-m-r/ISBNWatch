@@ -15,7 +15,8 @@ def get_session() -> Generator[Session]:
     Yields:
         The session, closed once the request finishes.
     """
-    with Session(engine) as session:
+    # Keep saved objects loaded after commit so returning them needs no query.
+    with Session(engine, expire_on_commit=False) as session:
         yield session
 
 
