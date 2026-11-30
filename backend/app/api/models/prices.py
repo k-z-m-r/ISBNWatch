@@ -2,13 +2,20 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Annotated
 
-import sqlalchemy as sa
-from sqlalchemy import CheckConstraint, DateTime, Dialect, PrimaryKeyConstraint
+from pydantic import AfterValidator, HttpUrl, TypeAdapter
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Dialect,
+    Enum,
+    PrimaryKeyConstraint,
+)
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, SQLModel
 
-from app.api.models.books import ISBN
+from app.api.models.types import ISBN
 
 # cspell: ignore ondelete
 
@@ -72,14 +79,30 @@ class StoreFront(StrEnum):
     BARNES_AND_NOBLE = "Barnes and Noble"
 
 
+_HTTP_URL = TypeAdapter(HttpUrl)
+
+
+def _validate_url(value: str) -> str:
+    """Check that a value is an HTTP or HTTPS URL.
+
+    Args:
+        value: The URL.
+
+    Returns:
+        The normalized URL.
+    """
+    return str(_HTTP_URL.validate_python(value))
+
+
 class PricePoint(SQLModel):
-    """A price observed at a given time."""
+    """A price observed at a store front at a given time."""
 
     storeFront: StoreFront = Field(
-        sa_type=sa.Enum(
+        sa_type=Enum(
             StoreFront,
             native_enum=False,
             length=255,
+            validate_strings=True,
             values_callable=lambda store_front: [
                 member.value for member in store_front
             ],
@@ -92,7 +115,7 @@ class PricePoint(SQLModel):
         title="Price (cents)",
         description="The observed price, in cents.",
     )
-    url: str = Field(
+    url: Annotated[str, AfterValidator(_validate_url)] = Field(
         title="URL",
         description="URL of the page the price was fetched from.",
     )
