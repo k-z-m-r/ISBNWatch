@@ -2,9 +2,7 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Annotated
 
-from pydantic import AfterValidator, HttpUrl, TypeAdapter
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
@@ -80,24 +78,30 @@ class StoreFront(StrEnum):
     BARNES_AND_NOBLE = "Barnes and Noble"
 
 
-_HTTP_URL = TypeAdapter(HttpUrl)
-
-
-def _validate_url(value: str) -> str:
-    """Check that a value is an HTTP or HTTPS URL.
-
-    Args:
-        value: The URL.
-
-    Returns:
-        The normalized URL.
-    """
-    return str(_HTTP_URL.validate_python(value))
-
-
 class PricePoint(SQLModel):
-    """A price observed at a store front at a given time."""
+    """A price observed at a given time."""
 
+    priceCents: int = Field(
+        ge=0,
+        title="Price (cents)",
+        description="The observed price, in cents.",
+    )
+    timestamp: datetime = Field(
+        sa_type=_UTCDateTime,
+        title="Timestamp",
+        description="When the price was fetched, in UTC.",
+    )
+
+
+class PriceHistory(PricePoint, table=True):
+    """One observed price for a book from a store front at a given time."""
+
+    __table_args__ = (
+        PrimaryKeyConstraint("isbn", "storeFront", "timestamp"),
+        CheckConstraint('"priceCents" >= 0', name="priceCents_non_negative"),
+    )
+
+    isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
     storeFront: StoreFront = Field(
         sa_type=Enum(
             StoreFront,
@@ -111,40 +115,25 @@ class PricePoint(SQLModel):
         title="Store Front",
         description="The store the price was fetched from.",
     )
-    priceCents: int = Field(
-        ge=0,
-        title="Price (cents)",
-        description="The observed price, in cents.",
+
+
+class StoreFrontPrices(SQLModel):
+    """A store front and the prices observed there."""
+
+    storeFront: StoreFront = Field(
+        title="Store Front",
+        description="The store the prices were fetched from.",
     )
-    url: Annotated[str, AfterValidator(_validate_url)] = Field(
-        title="URL",
-        description="URL of the page the price was fetched from.",
+    prices: list[PricePoint] = Field(
+        title="Prices",
+        description="The prices observed at the store front.",
     )
-    timestamp: datetime = Field(
-        sa_type=_UTCDateTime,
-        title="Timestamp",
-        description="When the price was fetched, in UTC.",
-    )
-
-
-class PriceHistory(PricePoint, table=True):
-    """One observed price for a book from a store front at a given time.
-
-    Each row is identified by its `isbn`, `storeFront` and `timestamp`.
-    """
-
-    __table_args__ = (
-        PrimaryKeyConstraint("isbn", "storeFront", "timestamp"),
-        CheckConstraint('"priceCents" >= 0', name="priceCents_non_negative"),
-    )
-
-    isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
 
 
 class PriceHistoryPublic(BookPublic):
     """A book and its price history as returned by the API."""
 
-    prices: list[PricePoint] = Field(
-        title="Prices",
-        description="The book's observed prices.",
+    storeFronts: list[StoreFrontPrices] = Field(
+        title="Store Fronts",
+        description="The book's observed prices, grouped by store front.",
     )
