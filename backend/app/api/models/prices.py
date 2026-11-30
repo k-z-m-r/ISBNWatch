@@ -15,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, SQLModel
 
+from app.api.models.books import BookPublic
 from app.api.models.types import ISBN
 
 # cspell: ignore ondelete
@@ -140,10 +141,9 @@ class PriceHistory(PricePoint, table=True):
     isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
 
 
-class PriceHistoryPublic(SQLModel):
-    """A book's price history as returned by the API."""
+class PriceHistoryPublic(BookPublic):
+    """A book and its price history as returned by the API."""
 
-    isbn: ISBN
     prices: list[PricePoint] = Field(
         title="Prices",
         description="The book's observed prices.",

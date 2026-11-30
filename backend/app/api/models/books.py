@@ -23,11 +23,6 @@ class BookPublic(BookCreate):
         title="Author",
         description="The book's author.",
     )
-    description: str | None = Field(
-        default=None,
-        title="Description",
-        description="A description of the book.",
-    )
     imageUrl: str | None = Field(
         default=None,
         title="Image URL",
