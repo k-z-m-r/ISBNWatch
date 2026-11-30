@@ -79,21 +79,8 @@ class StoreFront(StrEnum):
 
 
 class PricePoint(SQLModel):
-    """A price observed at a store front at a given time."""
+    """A price observed at a given time."""
 
-    storeFront: StoreFront = Field(
-        sa_type=Enum(
-            StoreFront,
-            native_enum=False,
-            length=255,
-            validate_strings=True,
-            values_callable=lambda store_front: [
-                member.value for member in store_front
-            ],
-        ),
-        title="Store Front",
-        description="The store the price was fetched from.",
-    )
     priceCents: int = Field(
         ge=0,
         title="Price (cents)",
@@ -107,10 +94,7 @@ class PricePoint(SQLModel):
 
 
 class PriceHistory(PricePoint, table=True):
-    """One observed price for a book from a store front at a given time.
-
-    Each row is identified by its `isbn`, `storeFront` and `timestamp`.
-    """
+    """One observed price for a book from a store front at a given time."""
 
     __table_args__ = (
         PrimaryKeyConstraint("isbn", "storeFront", "timestamp"),
@@ -118,12 +102,38 @@ class PriceHistory(PricePoint, table=True):
     )
 
     isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
+    storeFront: StoreFront = Field(
+        sa_type=Enum(
+            StoreFront,
+            native_enum=False,
+            length=255,
+            validate_strings=True,
+            values_callable=lambda store_front: [
+                member.value for member in store_front
+            ],
+        ),
+        title="Store Front",
+        description="The store the price was fetched from.",
+    )
+
+
+class StoreFrontPrices(SQLModel):
+    """A store front and the prices observed there."""
+
+    storeFront: StoreFront = Field(
+        title="Store Front",
+        description="The store the prices were fetched from.",
+    )
+    prices: list[PricePoint] = Field(
+        title="Prices",
+        description="The prices observed at the store front.",
+    )
 
 
 class PriceHistoryPublic(BookPublic):
     """A book and its price history as returned by the API."""
 
-    prices: list[PricePoint] = Field(
-        title="Prices",
-        description="The book's observed prices.",
+    storeFronts: list[StoreFrontPrices] = Field(
+        title="Store Fronts",
+        description="The book's observed prices, grouped by store front.",
     )
