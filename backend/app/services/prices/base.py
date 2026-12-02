@@ -5,14 +5,6 @@ from abc import ABC, abstractmethod
 import httpx
 
 
-class PriceFetchError(Exception):
-    """A price could not be fetched."""
-
-
-class BookNotFoundError(PriceFetchError):
-    """The store doesn't sell the book."""
-
-
 class PriceFetcher(ABC):
     """Fetches a book's current price from one store."""
 
