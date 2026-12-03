@@ -1,16 +1,16 @@
-"""Interface for fetching book prices from a store."""
+"""Interface for scraping book prices from a store."""
 
 from abc import ABC, abstractmethod
 
 import httpx
 
 
-class PriceFetcher(ABC):
-    """Fetches a book's current price from one store."""
+class PriceScraper(ABC):
+    """Scrapes a book's current price from one store."""
 
     @abstractmethod
-    def fetch(self, isbn: str, client: httpx.Client) -> int:
-        """Fetch a book's current price.
+    def scrape(self, isbn: str, client: httpx.Client) -> int:
+        """Scrape a book's current price.
 
         Args:
             isbn: The book's ISBN-13.
