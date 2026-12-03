@@ -1,9 +1,9 @@
-"""Errors raised when fetching book prices."""
+"""Errors raised when scraping book prices."""
 
 
-class PriceFetchError(Exception):
-    """A price could not be fetched."""
+class PriceScrapeError(Exception):
+    """A price could not be scraped."""
 
 
-class BookNotFoundError(PriceFetchError):
+class BookNotFoundError(PriceScrapeError):
     """The store doesn't sell the book."""
