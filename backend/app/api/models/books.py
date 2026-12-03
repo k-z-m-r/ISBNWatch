@@ -36,7 +36,6 @@ class BookPublic(BookCreate):
         description="The book's author.",
     )
     imageUrl: str | None = Field(
-        default=None,
         title="Image URL",
         description="URL of the book's cover image.",
     )
@@ -194,7 +193,6 @@ class PriceInterestPublic(SQLModel):
         description="The store to track the price at.",
     )
     active: bool = Field(
-        default=True,
         title="Active",
         description="Whether the price is being tracked.",
     )

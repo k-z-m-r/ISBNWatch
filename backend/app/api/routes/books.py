@@ -160,7 +160,9 @@ def create_interests(
         if store_front in interests:
             interests[store_front].active = True
         else:
-            interests[store_front] = PriceInterest(isbn=isbn, storeFront=store_front)
+            interests[store_front] = PriceInterest(
+                isbn=isbn, storeFront=store_front, active=True
+            )
         session.add(interests[store_front])
 
     # Save the new interests, unless another request saved the same ones first.
