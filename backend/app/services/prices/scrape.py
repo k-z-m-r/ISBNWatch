@@ -21,9 +21,9 @@ def scrape_prices(session: Session, client: httpx.Client) -> None:
         client: The HTTP client to make requests with.
     """
     active_interests = select(PriceInterest.isbn, PriceInterest.storeFront).where(
-        col(PriceInterest.endDateTime).is_(None)
+        col(PriceInterest.active)
     )
-    for isbn, store_front in session.exec(active_interests.distinct()):
+    for isbn, store_front in session.exec(active_interests):
         try:
             price_cents = store_front.scraper.scrape(isbn, client)  # ty: ignore[missing-attribute]
         except BookNotFoundError:

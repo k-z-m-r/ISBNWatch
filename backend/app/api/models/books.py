@@ -36,7 +36,6 @@ class BookPublic(BookCreate):
         description="The book's author.",
     )
     imageUrl: str | None = Field(
-        default=None,
         title="Image URL",
         description="URL of the book's cover image.",
     )
@@ -193,29 +192,15 @@ class PriceInterestPublic(SQLModel):
         title="Store Front",
         description="The store to track the price at.",
     )
-    startDateTime: datetime = Field(
-        default_factory=lambda: datetime.now(UTC),
-        sa_type=_UTCDateTime,
-        title="Start",
-        description="When tracking started, in UTC.",
-    )
-    endDateTime: datetime | None = Field(
-        default=None,
-        sa_type=_UTCDateTime,
-        title="End",
-        description="When tracking ended, in UTC, or `None` if still active.",
+    active: bool = Field(
+        title="Active",
+        description="Whether the price is being tracked.",
     )
 
 
 class PriceInterest(PriceInterestPublic, table=True):
-    """An interest in a book's price at a store front over a period of time."""
+    """An interest in a book's price at a store front."""
 
-    __table_args__ = (
-        PrimaryKeyConstraint("isbn", "storeFront", "startDateTime"),
-        CheckConstraint(
-            '"endDateTime" IS NULL OR "endDateTime" > "startDateTime"',
-            name="endDateTime_after_startDateTime",
-        ),
-    )
+    __table_args__ = (PrimaryKeyConstraint("isbn", "storeFront"),)
 
     isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")

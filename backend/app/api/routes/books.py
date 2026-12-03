@@ -144,23 +144,26 @@ def create_interests(
     # Drop repeated store fronts, keeping the request's order.
     store_fronts = list(dict.fromkeys(interests_in.storeFronts))
 
-    # Find the store fronts that already have an active interest.
+    # Find the store fronts that already have an interest, active or not.
     interests = {
         interest.storeFront: interest
         for interest in session.exec(
             select(PriceInterest).where(
                 PriceInterest.isbn == isbn,
                 col(PriceInterest.storeFront).in_(store_fronts),
-                col(PriceInterest.endDateTime).is_(None),
             )
         )
     }
 
-    # Add an interest for each store front that doesn't have one.
+    # Turn inactive interests back on, and add one for each missing store front.
     for store_front in store_fronts:
-        if store_front not in interests:
-            interests[store_front] = PriceInterest(isbn=isbn, storeFront=store_front)
-            session.add(interests[store_front])
+        if store_front in interests:
+            interests[store_front].active = True
+        else:
+            interests[store_front] = PriceInterest(
+                isbn=isbn, storeFront=store_front, active=True
+            )
+        session.add(interests[store_front])
 
     # Save the new interests, unless another request saved the same ones first.
     try:
