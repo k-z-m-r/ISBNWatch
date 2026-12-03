@@ -15,9 +15,13 @@ ENV UV_COMPILE_BYTECODE=1 \
 WORKDIR /src
 
 # ==============================================================================
-# Dev: backend with reload; Compose Watch syncs source changes in
+# Dev: backend with reload; docker-compose.dev.yml mounts the repo over /src
 # ==============================================================================
 FROM base AS dev
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends git make \
+    && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \

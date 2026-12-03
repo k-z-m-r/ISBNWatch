@@ -3,6 +3,7 @@
   "language": "en",
   "useGitignore": true,
   "ignorePaths": [
+    ".devcontainer",
     ".git",
     ".gitignore",
     ".vscode",

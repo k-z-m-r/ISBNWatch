@@ -39,9 +39,8 @@ docker-volumes-prod: ## Create the external volumes prod needs, if missing
 	docker volume inspect db-data > /dev/null 2>&1 || docker volume create db-data
 
 .PHONY: docker-up-dev
-docker-up-dev: ## Start the dev stack in the background, then sync code changes until stopped
+docker-up-dev: ## Start the dev stack and wait until it is healthy
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml watch --no-up
 
 .PHONY: docker-down-dev
 docker-down-dev: ## Stop the dev stack and delete its database
