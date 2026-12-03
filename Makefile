@@ -40,7 +40,7 @@ backend-scrape: ## Save current prices for every active interest
 
 .PHONY: docker-volumes-prod
 docker-volumes-prod: ## Create the external volumes prod needs, if missing
-	docker volume create db-data
+	docker volume inspect db-data > /dev/null 2>&1 || docker volume create db-data
 
 .PHONY: docker-up-dev
 docker-up-dev: ## Start the dev stack and wait until it is healthy
