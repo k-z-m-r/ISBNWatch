@@ -4,7 +4,7 @@
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} \
 		/^##@/ {printf "\n%s\n", substr($$0, 5)} \
-		/^[a-zA-Z_-]+:.*## / {printf "  %-16s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+		/^[a-zA-Z_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # ==============================================================================
 ##@ Python
@@ -33,6 +33,30 @@ backend-run-dev: ## Run the FastAPI app, reloading on code changes
 .PHONY: backend-scrape
 backend-scrape: ## Save current prices for every active interest
 	uv run --directory backend python -m app.services.prices.scrape
+
+# ==============================================================================
+##@ Docker
+# ==============================================================================
+
+.PHONY: docker-volumes-prod
+docker-volumes-prod: ## Create the external volumes prod needs, if missing
+	docker volume create db-data
+
+.PHONY: docker-up-dev
+docker-up-dev: ## Start the dev stack and wait until it is healthy
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
+
+.PHONY: docker-down-dev
+docker-down-dev: ## Stop the dev stack
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+
+.PHONY: docker-up-prod
+docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is healthy
+	docker compose -f docker-compose.yml up -d --wait
+
+.PHONY: docker-down-prod
+docker-down-prod: ## Stop the prod stack
+	docker compose -f docker-compose.yml down
 
 # ==============================================================================
 ##@ Project
