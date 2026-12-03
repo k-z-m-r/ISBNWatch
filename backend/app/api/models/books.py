@@ -1,4 +1,4 @@
-"""Table models for books and their price history."""
+"""Table models for books, their price history and price interests."""
 
 from datetime import UTC, datetime
 
@@ -47,8 +47,10 @@ class Book(BookPublic, table=True):
 
     __table_args__ = (PrimaryKeyConstraint("isbn"),)
 
-    # The database deletes a book's prices with it, so the ORM leaves them be.
+    # The database deletes a book's prices and interests with it, so the ORM
+    # leaves them be.
     prices: list[PriceHistory] = Relationship(passive_deletes="all")
+    interests: list[PriceInterest] = Relationship(passive_deletes="all")
 
 
 class _UTCDateTime(TypeDecorator[datetime]):
@@ -163,3 +165,57 @@ class PriceHistoryPublic(BookPublic):
         title="Store Fronts",
         description="The book's observed prices, grouped by store front.",
     )
+
+
+class PriceInterestCreate(SQLModel):
+    """The store fronts to track a book's price at."""
+
+    storeFronts: list[StoreFront] = Field(
+        min_length=1,
+        title="Store Fronts",
+        description="The stores to track the book's price at.",
+    )
+
+
+class PriceInterestPublic(SQLModel):
+    """An interest in a book's price at a store front."""
+
+    storeFront: StoreFront = Field(
+        sa_type=Enum(
+            StoreFront,
+            native_enum=False,
+            length=255,
+            validate_strings=True,
+            values_callable=lambda store_front: [
+                member.value for member in store_front
+            ],
+        ),
+        title="Store Front",
+        description="The store to track the price at.",
+    )
+    startDateTime: datetime = Field(
+        default_factory=lambda: datetime.now(UTC),
+        sa_type=_UTCDateTime,
+        title="Start",
+        description="When tracking started, in UTC.",
+    )
+    endDateTime: datetime | None = Field(
+        default=None,
+        sa_type=_UTCDateTime,
+        title="End",
+        description="When tracking ended, in UTC, or `None` if still active.",
+    )
+
+
+class PriceInterest(PriceInterestPublic, table=True):
+    """An interest in a book's price at a store front over a period of time."""
+
+    __table_args__ = (
+        PrimaryKeyConstraint("isbn", "storeFront", "startDateTime"),
+        CheckConstraint(
+            '"endDateTime" IS NULL OR "endDateTime" > "startDateTime"',
+            name="endDateTime_after_startDateTime",
+        ),
+    )
+
+    isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
