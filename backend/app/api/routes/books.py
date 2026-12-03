@@ -82,7 +82,7 @@ def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
     return book
 
 
-@router.get("/prices/{isbn}")
+@router.get("/{isbn}/prices")
 def read_prices(isbn: ISBN, session: SessionDep) -> PriceHistoryPublic:
     """Get a book and its price history by its ISBN.
 
@@ -121,7 +121,7 @@ def read_prices(isbn: ISBN, session: SessionDep) -> PriceHistoryPublic:
     )
 
 
-@router.post("/{isbn}/interests/", status_code=status.HTTP_201_CREATED)
+@router.post("/{isbn}/interests", status_code=status.HTTP_201_CREATED)
 def create_interests(
     isbn: ISBN, interests_in: PriceInterestCreate, session: SessionDep
 ) -> list[PriceInterestPublic]:
