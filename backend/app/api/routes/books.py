@@ -1,4 +1,4 @@
-"""Routes for books and their prices."""
+"""Routes for books, their prices and price interests."""
 
 from itertools import groupby
 from operator import attrgetter
@@ -13,6 +13,9 @@ from app.api.models.books import (
     BookCreate,
     BookPublic,
     PriceHistoryPublic,
+    PriceInterest,
+    PriceInterestCreate,
+    PriceInterestPublic,
     PricePoint,
     StoreFrontPrices,
 )
@@ -79,7 +82,7 @@ def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
     return book
 
 
-@router.get("/prices/{isbn}")
+@router.get("/{isbn}/prices")
 def read_prices(isbn: ISBN, session: SessionDep) -> PriceHistoryPublic:
     """Get a book and its price history by its ISBN.
 
@@ -116,3 +119,59 @@ def read_prices(isbn: ISBN, session: SessionDep) -> PriceHistoryPublic:
     return PriceHistoryPublic.model_validate(
         book, from_attributes=True, update={"storeFronts": store_fronts}
     )
+
+
+@router.post("/{isbn}/interests", status_code=status.HTTP_201_CREATED)
+def create_interests(
+    isbn: ISBN, interests_in: PriceInterestCreate, session: SessionDep
+) -> list[PriceInterestPublic]:
+    """Start tracking a book's price at the given store fronts.
+
+    Args:
+        isbn: The book's ISBN.
+        interests_in: The store fronts to track the price at.
+        session: The database session.
+
+    Returns:
+        The book's active interests at the requested store fronts.
+    """
+    # Interests can only be added to a saved book.
+    if session.get(Book, isbn) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
+        )
+
+    # Drop repeated store fronts, keeping the request's order.
+    store_fronts = list(dict.fromkeys(interests_in.storeFronts))
+
+    # Find the store fronts that already have an active interest.
+    interests = {
+        interest.storeFront: interest
+        for interest in session.exec(
+            select(PriceInterest).where(
+                PriceInterest.isbn == isbn,
+                col(PriceInterest.storeFront).in_(store_fronts),
+                col(PriceInterest.endDateTime).is_(None),
+            )
+        )
+    }
+
+    # Add an interest for each store front that doesn't have one.
+    for store_front in store_fronts:
+        if store_front not in interests:
+            interests[store_front] = PriceInterest(isbn=isbn, storeFront=store_front)
+            session.add(interests[store_front])
+
+    # Save the new interests, unless another request saved the same ones first.
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="Interest already exists"
+        ) from error
+
+    return [
+        PriceInterestPublic.model_validate(interest, from_attributes=True)
+        for interest in interests.values()
+    ]
