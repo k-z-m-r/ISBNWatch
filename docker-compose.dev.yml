@@ -5,5 +5,16 @@ services:
     volumes:
       - db-data-dev:/var/lib/postgresql
 
+  backend:
+    build:
+      target: dev
+    develop:
+      watch:
+        - action: sync
+          path: ./backend
+          target: /src/backend
+        - action: rebuild
+          path: ./uv.lock
+
 volumes:
   db-data-dev:
