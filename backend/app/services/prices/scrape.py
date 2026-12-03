@@ -31,6 +31,13 @@ def scrape_prices(session: Session, client: httpx.Client) -> None:
             except PriceScrapeError:
                 logger.exception("Could not scrape %s from %s", book.isbn, store_front)
                 continue
+            logger.info(
+                "%s at %s is $%d.%02d",
+                book.isbn,
+                store_front,
+                price_cents // 100,
+                price_cents % 100,
+            )
             session.add(
                 PriceHistory(
                     isbn=book.isbn,
