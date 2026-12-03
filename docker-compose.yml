@@ -1,0 +1,31 @@
+# cspell: ignore isready, sosedoff, sslmode
+name: isbnwatch
+
+services:
+  db:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      start_period: 30s
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+
+  pgweb:
+    image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PGWEB_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
+    ports:
+      - "127.0.0.1:${PGWEB_PORT}:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["--readonly"]
+
+volumes:
+  db-data:
+    external: true
