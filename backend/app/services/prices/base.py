@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 
 import httpx
 
+from app.services.prices.errors import BookNotFoundError, PriceScrapeError
+
 
 class PriceScraper(ABC):
     """Scrapes a book's current price from one store."""
@@ -20,3 +22,23 @@ class PriceScraper(ABC):
             The book's current price in cents.
         """
         ...
+
+    def _get_page_content(self, url: str, isbn: str, client: httpx.Client) -> str:
+        """Get the text of a store's page for a book.
+
+        Args:
+            url: The page's URL.
+            isbn: The book's ISBN-13.
+            client: The HTTP client to make requests with.
+
+        Returns:
+            The page's text.
+        """
+        try:
+            response = client.get(url, follow_redirects=True)
+            if response.status_code == httpx.codes.NOT_FOUND:
+                raise BookNotFoundError(isbn)
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            raise PriceScrapeError(f"Request for {isbn} failed") from error
+        return response.text

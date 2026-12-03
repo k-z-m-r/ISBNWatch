@@ -1,7 +1,6 @@
 """Table models for books and their price history."""
 
 from datetime import UTC, datetime
-from enum import StrEnum
 
 from sqlalchemy import (
     CheckConstraint,
@@ -14,6 +13,7 @@ from sqlalchemy.types import TypeDecorator
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.api.models.types import ISBN
+from app.services.prices.storefront import StoreFront
 
 # cspell: ignore ondelete
 
@@ -102,12 +102,6 @@ class _UTCDateTime(TypeDecorator[datetime]):
         if value.tzinfo is None:
             return value.replace(tzinfo=UTC)
         return value.astimezone(UTC)
-
-
-class StoreFront(StrEnum):
-    """A store that prices are fetched from."""
-
-    BARNES_AND_NOBLE = "Barnes and Noble"
 
 
 class PricePoint(SQLModel):
