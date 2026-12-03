@@ -31,7 +31,7 @@ backend-run-dev: ## Run the FastAPI app, reloading on code changes
 	uv run --directory backend fastapi run --reload app/main.py
 
 .PHONY: backend-scrape
-backend-scrape: ## Save every book's current price from each store
+backend-scrape: ## Save current prices for every active interest
 	uv run --directory backend python -m app.services.prices.scrape
 
 # ==============================================================================
