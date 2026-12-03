@@ -1,4 +1,4 @@
-# cspell: ignore isready
+# cspell: ignore isready, pgweb, sosedoff, sslmode
 name: isbnwatch
 
 services:
@@ -13,7 +13,18 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "${DB_USER}", "-d", "${DB_NAME}"]
       start_period: 30s
+
+  pgweb:
+    image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
     restart: unless-stopped
+    environment:
+      PGWEB_DATABASE_URL: postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?sslmode=disable
+    ports:
+      - "127.0.0.1:${PGWEB_PORT}:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["--readonly"]
 
 volumes:
   db-data:
