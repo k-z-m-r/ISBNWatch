@@ -32,51 +32,39 @@ class BarnesAndNobleScraper(PriceScraper):
         """
         try:
             response = client.get(f"{BASE_URL}/s/{isbn}", follow_redirects=True)
-        except httpx.HTTPError as error:
-            raise PriceScrapeError(f"Request for {isbn} failed") from error
-        if response.status_code == httpx.codes.NOT_FOUND:
-            raise BookNotFoundError(isbn)
-        try:
+            if response.status_code == httpx.codes.NOT_FOUND:
+                raise BookNotFoundError(isbn)
             response.raise_for_status()
         except httpx.HTTPError as error:
             raise PriceScrapeError(f"Request for {isbn} failed") from error
 
-        blocks = _JSON_LD.findall(response.text)
-        if not blocks:
-            raise PriceScrapeError("Page has no JSON-LD block")
-        group = None
-        for block in blocks:
-            try:
-                data = json.loads(block)
-            except json.JSONDecodeError as error:
-                raise PriceScrapeError("JSON-LD block is malformed") from error
-            if not isinstance(data, dict):
-                continue
+        try:
             group = next(
                 (
                     node
-                    for node in data.get("@graph", [])
+                    for block in _JSON_LD.findall(response.text)
+                    for node in json.loads(block).get("@graph", [])
                     if node.get("@type") == "ProductGroup"
                 ),
                 None,
             )
-            if group is not None:
-                break
-        if group is None:
-            raise PriceScrapeError("JSON-LD has no `ProductGroup`")
-
-        variant = next(
-            (v for v in group.get("hasVariant", []) if v.get("sku") == isbn),
-            None,
-        )
-        if variant is None:
-            raise BookNotFoundError(isbn)
-
-        offers = variant.get("offers", {})
-        if offers.get("priceCurrency") != "USD":
-            raise PriceScrapeError("Price is not in USD")
-        try:
-            price = Decimal(offers["price"])
-        except (KeyError, TypeError, InvalidOperation) as error:
-            raise PriceScrapeError("Variant has no valid price") from error
+            if group is None:
+                raise PriceScrapeError("JSON-LD has no `ProductGroup`")
+            variant = next(
+                (v for v in group["hasVariant"] if v["sku"] == isbn),
+                None,
+            )
+            if variant is None:
+                raise BookNotFoundError(isbn)
+            if variant["offers"]["priceCurrency"] != "USD":
+                raise PriceScrapeError("Price is not in USD")
+            price = Decimal(variant["offers"]["price"])
+        except (
+            AttributeError,
+            KeyError,
+            TypeError,
+            InvalidOperation,
+            json.JSONDecodeError,
+        ) as error:
+            raise PriceScrapeError("Page has unexpected JSON-LD") from error
         return int(price * 100)
