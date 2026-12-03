@@ -1,4 +1,4 @@
-# cspell: ignore isready, pgweb, sosedoff, sslmode
+# cspell: ignore isready, sosedoff, sslmode
 name: isbnwatch
 
 services:
