@@ -47,8 +47,13 @@ def fetch_metadata(isbn: ISBN) -> BookMetadata:
             response.raise_for_status()
             edition = response.json()
 
-            # Get the name of the edition's first author.
-            author_key = edition["authors"][0]["key"]
+            # Get the edition's work, which lists the authors more reliably.
+            response = client.get(f"{edition['works'][0]['key']}.json")
+            response.raise_for_status()
+            work = response.json()
+
+            # Get the name of the work's first author.
+            author_key = work["authors"][0]["author"]["key"]
             response = client.get(f"{author_key}.json")
             response.raise_for_status()
             author = response.json()
