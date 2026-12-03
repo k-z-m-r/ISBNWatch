@@ -3,6 +3,7 @@
 import json
 import re
 from decimal import Decimal, InvalidOperation
+from typing import override
 
 import httpx
 
@@ -20,29 +21,15 @@ _JSON_LD = re.compile(
 class BarnesAndNobleScraper(PriceScraper):
     """Scrapes book prices from Barnes & Noble."""
 
+    @override
     def scrape(self, isbn: str, client: httpx.Client) -> int:
-        """Scrape a book's current price from Barnes & Noble.
-
-        Args:
-            isbn: The book's ISBN-13.
-            client: The HTTP client to make requests with.
-
-        Returns:
-            The book's current price in cents.
-        """
-        try:
-            response = client.get(f"{BASE_URL}/s/{isbn}", follow_redirects=True)
-            if response.status_code == httpx.codes.NOT_FOUND:
-                raise BookNotFoundError(isbn)
-            response.raise_for_status()
-        except httpx.HTTPError as error:
-            raise PriceScrapeError(f"Request for {isbn} failed") from error
-
+        """Scrape a book's current price from Barnes & Noble."""
+        content = self._get_page_content(f"{BASE_URL}/s/{isbn}", isbn, client)
         try:
             group = next(
                 (
                     node
-                    for block in _JSON_LD.findall(response.text)
+                    for block in _JSON_LD.findall(content)
                     for node in json.loads(block).get("@graph", [])
                     if node.get("@type") == "ProductGroup"
                 ),
