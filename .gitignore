@@ -23,7 +23,3 @@ venv/
 
 # Ruff stuff:
 .ruff_cache/
-
-# SQLite databases
-*.db
-*.db-journal

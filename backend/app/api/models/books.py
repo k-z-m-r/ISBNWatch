@@ -55,9 +55,8 @@ class Book(BookPublic, table=True):
 class _UTCDateTime(TypeDecorator[datetime]):
     """A timezone-aware datetime column that is stored in UTC.
 
-    SQLite has no time zone support and would drop the offset, so values are
-    converted to UTC before saving and marked as UTC when loaded. A naive
-    `datetime` is rejected.
+    Values are converted to UTC before saving and when loaded, since Postgres
+    returns them in the session's time zone. A naive `datetime` is rejected.
     """
 
     impl = DateTime(timezone=True)
@@ -87,7 +86,7 @@ class _UTCDateTime(TypeDecorator[datetime]):
     def process_result_value(
         self, value: datetime | None, dialect: Dialect
     ) -> datetime | None:
-        """Mark a loaded datetime as UTC.
+        """Convert a loaded datetime to UTC.
 
         Args:
             value: The datetime as loaded from the database.
