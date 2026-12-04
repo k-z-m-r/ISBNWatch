@@ -9,8 +9,8 @@ from sqlmodel import Session, col, select
 from app.core.db import engine
 from app.models import PriceHistory, PriceInterest
 from app.models.types import StoreFront
-from app.services.prices.errors import BookNotFoundError, PriceScrapeError
-from app.services.prices.storefront import get_scraper
+from app.services.scrapers import get_scraper
+from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 logger = logging.getLogger(__name__)
 

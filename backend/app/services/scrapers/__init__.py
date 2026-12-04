@@ -3,8 +3,8 @@
 from typing import assert_never
 
 from app.models.types import StoreFront
-from app.services.prices.barnesandnoble import BarnesAndNobleScraper
-from app.services.prices.base import PriceScraper
+from app.services.scrapers.barnesandnoble import BarnesAndNobleScraper
+from app.services.scrapers.base import PriceScraper
 
 # cspell: ignore barnesandnoble
 

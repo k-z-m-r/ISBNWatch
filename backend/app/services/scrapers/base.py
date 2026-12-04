@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 
 import httpx
 
-from app.services.prices.errors import BookNotFoundError, PriceScrapeError
+from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 
 class PriceScraper(ABC):
