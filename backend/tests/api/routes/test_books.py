@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.models import Book
+from tests.constants import UNKNOWN_ISBN
 
 HOBBIT = "9780547928227"
-UNKNOWN = "9780000000002"
 
 
 def test_create_and_read_book(client: TestClient, session: Session) -> None:
@@ -33,8 +33,8 @@ def test_create_and_read_book(client: TestClient, session: Session) -> None:
 
 def test_unknown_book(client: TestClient) -> None:
     """An ISBN that isn't saved or on Open Library is not found."""
-    response = client.get(f"/books/{UNKNOWN}")
+    response = client.get(f"/books/{UNKNOWN_ISBN}")
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
-    response = client.post("/books/", json={"isbn": UNKNOWN})
+    response = client.post("/books/", json={"isbn": UNKNOWN_ISBN})
     assert response.status_code == status.HTTP_404_NOT_FOUND

@@ -30,6 +30,11 @@ python-check: ## Type check Python code with ty
 backend-scrape: ## Save current prices for every active interest (dev stack)
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python -m app.jobs.scrape
 
+.PHONY: backend-test
+backend-test: ## Run the backend tests with coverage (inside the backend container)
+	uv run --directory backend coverage run -m pytest
+	uv run --directory backend coverage report
+
 # ==============================================================================
 ##@ Docker
 # ==============================================================================

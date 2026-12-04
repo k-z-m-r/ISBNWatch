@@ -18,6 +18,7 @@ from app.core.config import settings
 from app.core.db import engine
 from app.main import app
 from app.models import Book
+from tests.constants import DUNE_ISBN
 
 # cspell: ignore savepoint, savepoints
 
@@ -80,11 +81,9 @@ def book(session: Session) -> Book:
     Returns:
         The saved book.
     """
-    if (existing := session.get(Book, "9780441172719")) is not None:
+    if (existing := session.get(Book, DUNE_ISBN)) is not None:
         return existing
-    book = Book(
-        isbn="9780441172719", title="Dune", author="Frank Herbert", imageUrl=None
-    )
+    book = Book(isbn=DUNE_ISBN, title="Dune", author="Frank Herbert", imageUrl=None)
     session.add(book)
     session.commit()
     return book

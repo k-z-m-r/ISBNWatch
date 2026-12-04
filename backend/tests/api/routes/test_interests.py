@@ -7,6 +7,7 @@ from sqlmodel import Session
 from app.models import Book
 from app.models.interests import PriceInterest
 from app.models.types import StoreFront
+from tests.constants import UNKNOWN_ISBN
 
 
 def test_create_interests(client: TestClient, session: Session, book: Book) -> None:
@@ -35,7 +36,7 @@ def test_create_interests(client: TestClient, session: Session, book: Book) -> N
 def test_unknown_book(client: TestClient) -> None:
     """Interests can't be added for a book that isn't saved."""
     request = {
-        "isbn": "9780000000002",
+        "isbn": UNKNOWN_ISBN,
         "storeFronts": [StoreFront.BARNES_AND_NOBLE],
     }
     response = client.post("/interests/", json=request)

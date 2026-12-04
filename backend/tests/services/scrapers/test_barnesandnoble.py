@@ -10,6 +10,7 @@ import pytest
 from app.models.types import StoreFront
 from app.services.scrapers import get_scraper
 from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
+from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 # cspell: ignore barnesandnoble
 
@@ -18,7 +19,7 @@ def test_scrape() -> None:
     """A book Barnes & Noble sells has a positive price."""
     scraper = get_scraper(StoreFront.BARNES_AND_NOBLE)
     with httpx.Client(timeout=20) as client:
-        assert scraper.scrape("9780441172719", client) > 0
+        assert scraper.scrape(DUNE_ISBN, client) > 0
 
 
 @pytest.mark.parametrize(
@@ -38,4 +39,4 @@ def test_scrape_errors(
     scraper = get_scraper(StoreFront.BARNES_AND_NOBLE)
     with httpx.Client(transport=transport, timeout=20) as client:
         with pytest.raises(error):
-            scraper.scrape("9780000000002", client)
+            scraper.scrape(UNKNOWN_ISBN, client)

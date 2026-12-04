@@ -8,6 +8,7 @@ from sqlmodel import Session
 
 from app.models import Book, PriceHistory
 from app.models.types import StoreFront
+from tests.constants import UNKNOWN_ISBN
 
 
 def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
@@ -37,5 +38,5 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
 
 def test_unknown_book(client: TestClient) -> None:
     """Prices can't be read for a book that isn't saved."""
-    response = client.get("/prices/", params={"isbn": "9780000000002"})
+    response = client.get("/prices/", params={"isbn": UNKNOWN_ISBN})
     assert response.status_code == status.HTTP_404_NOT_FOUND
