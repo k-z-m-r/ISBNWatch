@@ -9,8 +9,9 @@ from app.models.types import ISBN, StoreFront
 
 
 class PriceInterestCreate(SQLModel):
-    """The store fronts to track a book's price at."""
+    """A book and the store fronts to track its price at."""
 
+    isbn: ISBN
     storeFronts: list[StoreFront] = Field(
         min_length=1,
         title="Store Fronts",
