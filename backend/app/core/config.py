@@ -1,5 +1,7 @@
 """Application settings, loaded from the environment and `.env`."""
 
+from typing import Literal
+
 from pydantic import SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
@@ -16,6 +18,9 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
     )
+
+    # Set by the compose files, not `.env`.
+    ENVIRONMENT: Literal["dev", "prod"]
 
     # ==========================================================================
     # Project

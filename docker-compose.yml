@@ -18,6 +18,8 @@ services:
       dockerfile: backend/Dockerfile
       target: prod
     env_file: .env
+    environment:
+      ENVIRONMENT: prod
     depends_on:
       db:
         condition: service_healthy
@@ -29,6 +31,8 @@ services:
       target: prod
     restart: unless-stopped
     env_file: .env
+    environment:
+      ENVIRONMENT: prod
     ports:
       - "127.0.0.1:${BACKEND_PORT}:8000"
     depends_on:
