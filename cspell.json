@@ -20,6 +20,8 @@
     "pgweb",
     "prek",
     "pydantic",
+    "pyproject",
+    "venv",
     "zizmor"
   ]
 }

@@ -1,3 +1,4 @@
+# cspell: ignore watchfiles
 services:
   db:
     ports:
