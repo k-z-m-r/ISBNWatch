@@ -1,24 +1,25 @@
-"""Stores that book prices are scraped from."""
+"""The scraper for each store that book prices are scraped from."""
 
-from enum import StrEnum
 from typing import assert_never
 
+from app.models.types import StoreFront
 from app.services.prices.barnesandnoble import BarnesAndNobleScraper
 from app.services.prices.base import PriceScraper
 
 # cspell: ignore barnesandnoble
 
 
-class StoreFront(StrEnum):
-    """A store that prices are fetched from."""
+def get_scraper(store_front: StoreFront) -> PriceScraper:
+    """Get the scraper for a store front.
 
-    BARNES_AND_NOBLE = "Barnes and Noble"
+    Args:
+        store_front: The store to scrape.
 
-    @property
-    def scraper(self) -> PriceScraper:
-        """The scraper for this store."""
-        match self:
-            case StoreFront.BARNES_AND_NOBLE:
-                return BarnesAndNobleScraper()
-            case _:
-                assert_never(self)
+    Returns:
+        The store's scraper.
+    """
+    match store_front:
+        case StoreFront.BARNES_AND_NOBLE:
+            return BarnesAndNobleScraper()
+        case _:
+            assert_never(store_front)

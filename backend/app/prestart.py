@@ -8,7 +8,7 @@ import logging
 
 from sqlmodel import SQLModel
 
-from app.api import models  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
+from app import models  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
 from app.core.db import engine, wait_for_db
 
 

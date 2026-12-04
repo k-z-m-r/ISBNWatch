@@ -5,7 +5,7 @@ from typing import NamedTuple
 import httpx
 from fastapi import HTTPException, status
 
-from app.api.models.types import ISBN
+from app.models.types import ISBN
 
 _OPEN_LIBRARY_URL = "https://openlibrary.org"
 _COVERS_URL = "https://covers.openlibrary.org/b/id"

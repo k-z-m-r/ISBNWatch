@@ -8,19 +8,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from sqlmodel import col, select
 
-from app.api.models.books import (
-    Book,
-    BookCreate,
-    BookPublic,
-    PriceHistoryPublic,
+from app.core.deps import SessionDep
+from app.models.books import Book, BookCreate, BookPublic
+from app.models.interests import (
     PriceInterest,
     PriceInterestCreate,
     PriceInterestPublic,
-    PricePoint,
-    StoreFrontPrices,
 )
-from app.api.models.types import ISBN
-from app.core.deps import SessionDep
+from app.models.prices import PriceHistoryPublic, PricePoint, StoreFrontPrices
+from app.models.types import ISBN
 from app.services.openlibrary import fetch_metadata
 
 # cspell: ignore openlibrary, selectinload
