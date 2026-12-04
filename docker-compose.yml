@@ -13,6 +13,16 @@ services:
       start_period: 30s
     command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
 
+  prestart:
+    build:
+      dockerfile: backend/Dockerfile
+      target: prod
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "app.prestart"]
+
   backend:
     build:
       dockerfile: backend/Dockerfile
@@ -22,8 +32,8 @@ services:
     ports:
       - "127.0.0.1:${BACKEND_PORT}:8000"
     depends_on:
-      db:
-        condition: service_healthy
+      prestart:
+        condition: service_completed_successfully
 
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b

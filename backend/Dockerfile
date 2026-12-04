@@ -65,4 +65,4 @@ USER app
 
 WORKDIR /src/backend
 
-CMD ["fastapi", "run", "app/main.py"]
+CMD ["fastapi", "run", "--workers", "4", "app/main.py"]

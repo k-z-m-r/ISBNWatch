@@ -6,6 +6,10 @@ services:
     volumes:
       - db-data-dev:/var/lib/postgresql
 
+  prestart:
+    build:
+      target: dev
+
   backend:
     build:
       target: dev
