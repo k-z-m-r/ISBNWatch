@@ -1,0 +1,41 @@
+"""Tests for the price history routes."""
+
+from datetime import UTC, datetime, timedelta
+
+from fastapi import status
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.models import Book, PriceHistory
+from app.models.types import StoreFront
+
+
+def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
+    """Prices are grouped by store front, oldest first."""
+    # Newer than any price already saved, so they are the last two.
+    now = datetime.now(UTC)
+    for minutes, cents in [(1, 1299), (0, 1099)]:
+        session.add(
+            PriceHistory(
+                isbn=book.isbn,
+                storeFront=StoreFront.BARNES_AND_NOBLE,
+                priceCents=cents,
+                timestamp=now + timedelta(minutes=minutes),
+            )
+        )
+    session.commit()
+
+    response = client.get("/prices/", params={"isbn": book.isbn})
+    assert response.status_code == status.HTTP_200_OK
+    (store_front,) = response.json()["storeFronts"]
+    assert store_front["storeFront"] == StoreFront.BARNES_AND_NOBLE
+    prices = store_front["prices"]
+    assert [price["priceCents"] for price in prices[-2:]] == [1099, 1299]
+    timestamps = [datetime.fromisoformat(price["timestamp"]) for price in prices]
+    assert timestamps == sorted(timestamps)
+
+
+def test_unknown_book(client: TestClient) -> None:
+    """Prices can't be read for a book that isn't saved."""
+    response = client.get("/prices/", params={"isbn": "9780000000002"})
+    assert response.status_code == status.HTTP_404_NOT_FOUND

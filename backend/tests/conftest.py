@@ -2,16 +2,22 @@
 
 Tests may only reach the database through the `session` fixture. It refuses
 to run unless the stack is the dev stack, and every change a test makes is
-rolled back afterwards.
+rolled back afterwards. Route tests send requests with the `client` fixture,
+whose routes use that same session. Fixtures never delete data a test didn't
+create.
 """
 
 from collections.abc import Generator
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from app.api.deps import get_session
 from app.core.config import settings
 from app.core.db import engine
+from app.main import app
+from app.models import Book
 
 # cspell: ignore savepoint, savepoints
 
@@ -44,3 +50,41 @@ def session() -> Generator[Session]:
         ) as test_session:
             yield test_session
         transaction.rollback()
+
+
+@pytest.fixture
+def client(session: Session) -> Generator[TestClient]:
+    """Send requests to the API, with its routes using the test's session.
+
+    Args:
+        session: The test's database session.
+
+    Yields:
+        The client, with the API prefix as its base URL.
+    """
+    app.dependency_overrides[get_session] = lambda: session
+    with TestClient(
+        app, base_url=f"http://testserver{settings.BACKEND_API_STR}"
+    ) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def book(session: Session) -> Book:
+    """Get Dune, saving it first if the database doesn't have it yet.
+
+    Args:
+        session: The test's database session.
+
+    Returns:
+        The saved book.
+    """
+    if (existing := session.get(Book, "9780441172719")) is not None:
+        return existing
+    book = Book(
+        isbn="9780441172719", title="Dune", author="Frank Herbert", imageUrl=None
+    )
+    session.add(book)
+    session.commit()
+    return book
