@@ -1,0 +1,6 @@
+# Ignore everything, then allow only what the backend image needs.
+*
+!pyproject.toml
+!uv.lock
+!backend/
+backend/**/__pycache__

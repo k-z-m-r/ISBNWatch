@@ -26,13 +26,9 @@ python-check: ## Type check Python code with ty
 ##@ Backend
 # ==============================================================================
 
-.PHONY: backend-run-dev
-backend-run-dev: ## Run the FastAPI app, reloading on code changes
-	uv run --directory backend fastapi run --reload app/main.py
-
 .PHONY: backend-scrape
-backend-scrape: ## Save current prices for every active interest
-	uv run --directory backend python -m app.services.prices.scrape
+backend-scrape: ## Save current prices for every active interest (dev stack)
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python -m app.services.prices.scrape
 
 # ==============================================================================
 ##@ Docker
@@ -44,15 +40,15 @@ docker-volumes-prod: ## Create the external volumes prod needs, if missing
 
 .PHONY: docker-up-dev
 docker-up-dev: ## Start the dev stack and wait until it is healthy
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --wait
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait
 
 .PHONY: docker-down-dev
-docker-down-dev: ## Stop the dev stack
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+docker-down-dev: ## Stop the dev stack and delete its database
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
 
 .PHONY: docker-up-prod
 docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is healthy
-	docker compose -f docker-compose.yml up -d --wait
+	docker compose -f docker-compose.yml up --build -d --wait
 
 .PHONY: docker-down-prod
 docker-down-prod: ## Stop the prod stack

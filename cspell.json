@@ -3,6 +3,7 @@
   "language": "en",
   "useGitignore": true,
   "ignorePaths": [
+    ".devcontainer",
     ".git",
     ".gitignore",
     ".vscode",
@@ -19,6 +20,8 @@
     "pgweb",
     "prek",
     "pydantic",
+    "pyproject",
+    "venv",
     "zizmor"
   ]
 }

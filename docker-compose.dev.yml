@@ -1,9 +1,18 @@
+# cspell: ignore watchfiles
 services:
   db:
     ports:
       - "127.0.0.1:${POSTGRES_PORT}:5432"
     volumes:
       - db-data-dev:/var/lib/postgresql
+
+  backend:
+    build:
+      target: dev
+    environment:
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./:/src/
 
 volumes:
   db-data-dev:
