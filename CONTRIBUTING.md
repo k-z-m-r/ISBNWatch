@@ -55,7 +55,7 @@ title: str = Field(
 )
 ```
 
-When you add a models module under `app/api/models/`, import its models in `app/api/models/__init__.py`. That is what registers their tables.
+When you add a models module under `app/models/`, import its models in `app/models/__init__.py`. That is what registers their tables.
 
 ## Environment variables
 
