@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from app.api.routes import books, utils
+from app.api.routes import books, interests, prices, utils
 from app.core.config import settings
 
 
@@ -26,4 +26,6 @@ app = FastAPI(
 )
 
 app.include_router(books.router, prefix=settings.BACKEND_API_STR)
+app.include_router(prices.router, prefix=settings.BACKEND_API_STR)
+app.include_router(interests.router, prefix=settings.BACKEND_API_STR)
 app.include_router(utils.router, prefix=settings.BACKEND_API_STR)

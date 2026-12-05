@@ -6,9 +6,11 @@ from datetime import UTC, datetime
 import httpx
 from sqlmodel import Session, col, select
 
-from app.api.models import PriceHistory, PriceInterest
 from app.core.db import engine
-from app.services.prices.errors import BookNotFoundError, PriceScrapeError
+from app.models import PriceHistory, PriceInterest
+from app.models.types import StoreFront
+from app.services.scrapers import get_scraper
+from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +27,7 @@ def scrape_prices(session: Session, client: httpx.Client) -> None:
     )
     for isbn, store_front in session.exec(active_interests):
         try:
-            price_cents = store_front.scraper.scrape(isbn, client)  # ty: ignore[missing-attribute]
+            price_cents = get_scraper(StoreFront(store_front)).scrape(isbn, client)
         except BookNotFoundError:
             logger.info("%s doesn't sell %s", store_front, isbn)
             continue

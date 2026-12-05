@@ -28,7 +28,7 @@ python-check: ## Type check Python code with ty
 
 .PHONY: backend-scrape
 backend-scrape: ## Save current prices for every active interest (dev stack)
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python -m app.services.prices.scrape
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python -m app.jobs.scrape
 
 # ==============================================================================
 ##@ Docker
