@@ -1,31 +1,51 @@
 """Tests for the price scraping job, against the live stores."""
 
 import httpx
+import pytest
 from sqlmodel import Session, col, select
 
 from app.jobs.scrape import scrape_prices
 from app.models import Book, PriceHistory, PriceInterest
 from app.models.types import StoreFront
+from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 
-def test_scrape_prices(session: Session, book: Book) -> None:
-    """An active interest gets a new price saved."""
+@pytest.mark.parametrize(
+    ("transport", "expected"),
+    [
+        # Live: Dune gets a price, and the book Barnes & Noble doesn't sell is
+        # skipped.
+        (None, [DUNE_ISBN]),
+        # The site is down: both are skipped.
+        (httpx.MockTransport(lambda _: httpx.Response(500)), []),
+    ],
+)
+def test_scrape_prices(
+    session: Session,
+    book: Book,
+    transport: httpx.MockTransport | None,
+    expected: list[str],
+) -> None:
+    """Active interests get a new price, and failed scrapes are skipped."""
     session.merge(
-        PriceInterest(
-            isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
-        )
+        Book(isbn=UNKNOWN_ISBN, title="Unknown", author="Unknown", imageUrl=None)
     )
     session.commit()
+    for isbn in (book.isbn, UNKNOWN_ISBN):
+        session.merge(
+            PriceInterest(
+                isbn=isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
+            )
+        )
+    session.commit()
 
-    query = (
-        select(PriceHistory)
-        .where(PriceHistory.isbn == book.isbn)
-        .order_by(col(PriceHistory.timestamp))
+    query = select(PriceHistory).where(
+        col(PriceHistory.isbn).in_([book.isbn, UNKNOWN_ISBN])
     )
     before = session.exec(query).all()
-    with httpx.Client(timeout=20) as client:
+    with httpx.Client(transport=transport, timeout=20) as client:
         scrape_prices(session, client)
-    after = session.exec(query).all()
+    added = [price for price in session.exec(query).all() if price not in before]
 
-    assert len(after) == len(before) + 1
-    assert after[-1].priceCents > 0
+    assert [price.isbn for price in added] == expected
+    assert all(price.priceCents > 0 for price in added)
