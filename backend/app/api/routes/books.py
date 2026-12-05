@@ -3,23 +3,29 @@
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
-from app.api.deps import SessionDep
+from app.api.deps import HTTPClientDep, SessionDep
 from app.models.books import Book, BookCreate, BookPublic
 from app.models.types import ISBN
-from app.services.openlibrary import fetch_metadata
-
-# cspell: ignore openlibrary
+from app.services.openlibrary.errors import (
+    IncompleteRecordError,
+    OpenLibraryError,
+    RecordNotFoundError,
+)
+from app.services.openlibrary.metadata import fetch_metadata
 
 router = APIRouter(prefix="/books", tags=["books"])
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-def create_book(book_in: BookCreate, session: SessionDep) -> BookPublic:
+def create_book(
+    book_in: BookCreate, session: SessionDep, http_client: HTTPClientDep
+) -> BookPublic:
     """Add a book by its ISBN.
 
     Args:
         book_in: The book's ISBN.
         session: The database session.
+        http_client: The HTTP client to reach Open Library with.
 
     Returns:
         The new book.
@@ -31,7 +37,24 @@ def create_book(book_in: BookCreate, session: SessionDep) -> BookPublic:
         )
 
     # Fill in the title, author, etc. from the ISBN.
-    book = Book.model_validate(fetch_metadata(book_in.isbn), from_attributes=True)
+    try:
+        metadata = fetch_metadata(book_in.isbn, http_client)
+    except RecordNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="ISBN not found on Open Library",
+        ) from error
+    except IncompleteRecordError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Open Library's record for this ISBN is incomplete",
+        ) from error
+    except OpenLibraryError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not reach Open Library",
+        ) from error
+    book = Book.model_validate(metadata, from_attributes=True)
 
     # Save the book, unless another request saved the same ISBN first.
     session.add(book)
