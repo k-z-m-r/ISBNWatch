@@ -10,8 +10,8 @@ import httpx
 import pytest
 
 from app.models.types import StoreFront
-from app.services.scrapers import get_scraper
 from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
+from app.services.scrapers.registry import get_scraper
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 # cspell: ignore barnesandnoble
