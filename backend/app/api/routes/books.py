@@ -13,8 +13,6 @@ from app.services.openlibrary.errors import (
 )
 from app.services.openlibrary.metadata import fetch_metadata
 
-# cspell: ignore openlibrary
-
 router = APIRouter(prefix="/books", tags=["books"])
 
 
