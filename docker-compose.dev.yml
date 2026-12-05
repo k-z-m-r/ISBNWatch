@@ -9,11 +9,14 @@ services:
   prestart:
     build:
       target: dev
+    environment:
+      ENVIRONMENT: dev
 
   backend:
     build:
       target: dev
     environment:
+      ENVIRONMENT: dev
       WATCHFILES_FORCE_POLLING: "true"
     volumes:
       - ./:/src/

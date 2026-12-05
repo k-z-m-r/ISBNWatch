@@ -12,15 +12,15 @@ help: ## Show this help
 
 .PHONY: python-format
 python-format: ## Format Python code with Ruff
-	uv run --all-packages ruff format
+	uv run --locked --all-packages ruff format
 
 .PHONY: python-lint
 python-lint: ## Lint Python code with Ruff, applying safe fixes
-	uv run --all-packages ruff check --fix
+	uv run --locked --all-packages ruff check --fix
 
 .PHONY: python-check
 python-check: ## Type check Python code with ty
-	uv run --all-packages ty check
+	uv run --locked --all-packages ty check
 
 # ==============================================================================
 ##@ Backend
@@ -29,6 +29,11 @@ python-check: ## Type check Python code with ty
 .PHONY: backend-scrape
 backend-scrape: ## Save current prices for every active interest (dev stack)
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python -m app.jobs.scrape
+
+.PHONY: backend-test
+backend-test: ## Run the backend tests with coverage (inside the backend container)
+	uv run --locked --directory backend coverage run -m pytest
+	uv run --locked --directory backend coverage report
 
 # ==============================================================================
 ##@ Docker
@@ -60,8 +65,8 @@ docker-down-prod: ## Stop the prod stack
 
 .PHONY: project-prek
 project-prek: ## Run all pre-commit hooks on every file with prek
-	uv run prek run --all-files --show-diff-on-failure
+	uv run --locked prek run --all-files --show-diff-on-failure
 
 .PHONY: project-zizmor
 project-zizmor: ## Audit GitHub Actions workflows with zizmor
-	uv run zizmor .
+	uv run --locked zizmor .

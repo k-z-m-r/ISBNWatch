@@ -1,0 +1,89 @@
+"""Shared test fixtures.
+
+Tests may only reach the database through the `session` fixture. It refuses
+to run unless the stack is the dev stack, and every change a test makes is
+rolled back afterwards. Route tests send requests with the `client` fixture,
+whose routes use that same session. Fixtures never delete data a test didn't
+create.
+"""
+
+from collections.abc import Generator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.api.deps import get_session
+from app.core.config import settings
+from app.core.db import engine
+from app.main import app
+from app.models import Book
+from tests.constants import DUNE_ISBN
+
+# cspell: ignore savepoint, savepoints
+
+
+def validate_test_db() -> None:
+    """Refuse to run unless the stack is the dev stack."""
+    if settings.ENVIRONMENT != "dev":
+        raise RuntimeError(
+            f"Tests only run on the dev stack, not {settings.ENVIRONMENT!r}"
+        )
+
+
+@pytest.fixture
+def session() -> Generator[Session]:
+    """Open a database session whose changes are rolled back after the test.
+
+    The routes' own `commit()` and `rollback()` calls only release or roll back
+    savepoints inside the test's transaction, so nothing is ever saved.
+
+    Yields:
+        The session.
+    """
+    validate_test_db()
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        with Session(
+            bind=connection,
+            join_transaction_mode="create_savepoint",
+            expire_on_commit=False,
+        ) as test_session:
+            yield test_session
+        transaction.rollback()
+
+
+@pytest.fixture
+def client(session: Session) -> Generator[TestClient]:
+    """Send requests to the API, with its routes using the test's session.
+
+    Args:
+        session: The test's database session.
+
+    Yields:
+        The client, with the API prefix as its base URL.
+    """
+    app.dependency_overrides[get_session] = lambda: session
+    with TestClient(
+        app, base_url=f"http://testserver{settings.BACKEND_API_STR}"
+    ) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def book(session: Session) -> Book:
+    """Get Dune, saving it first if the database doesn't have it yet.
+
+    Args:
+        session: The test's database session.
+
+    Returns:
+        The saved book.
+    """
+    if (existing := session.get(Book, DUNE_ISBN)) is not None:
+        return existing
+    book = Book(isbn=DUNE_ISBN, title="Dune", author="Frank Herbert", imageUrl=None)
+    session.add(book)
+    session.commit()
+    return book
