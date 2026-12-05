@@ -1,12 +1,14 @@
 """The scraper for each store that book prices are scraped from."""
 
-from typing import assert_never
-
 from app.models.types import StoreFront
 from app.services.scrapers.barnesandnoble import BarnesAndNobleScraper
 from app.services.scrapers.base import PriceScraper
 
 # cspell: ignore barnesandnoble
+
+_REGISTRY: dict[StoreFront, type[PriceScraper]] = {
+    StoreFront.BARNES_AND_NOBLE: BarnesAndNobleScraper,
+}
 
 
 def get_scraper(store_front: StoreFront) -> PriceScraper:
@@ -18,8 +20,4 @@ def get_scraper(store_front: StoreFront) -> PriceScraper:
     Returns:
         The store's scraper.
     """
-    match store_front:
-        case StoreFront.BARNES_AND_NOBLE:
-            return BarnesAndNobleScraper()
-        case _:
-            assert_never(store_front)
+    return _REGISTRY[store_front]()
