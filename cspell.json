@@ -20,8 +20,10 @@
     "openlibrary",
     "pgweb",
     "prek",
+    "prestart",
     "pydantic",
     "pyproject",
+    "pytest",
     "venv",
     "zizmor"
   ]

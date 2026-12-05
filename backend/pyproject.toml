@@ -1,4 +1,4 @@
-# cspell: ignore psycopg, sqlmodel
+# cspell: ignore addopts, filterwarnings, psycopg, sqlmodel, testpaths
 [project]
 name = "isbnwatch-backend"
 version = "0.1.0"
