@@ -21,6 +21,7 @@
     "prek",
     "pydantic",
     "pyproject",
+    "pytest",
     "venv",
     "zizmor"
   ]
