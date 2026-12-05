@@ -1,0 +1,23 @@
+"""The scraper for each store that book prices are scraped from."""
+
+from app.models.types import StoreFront
+from app.services.scrapers.barnesandnoble import BarnesAndNobleScraper
+from app.services.scrapers.base import PriceScraper
+
+# cspell: ignore barnesandnoble
+
+_REGISTRY: dict[StoreFront, type[PriceScraper]] = {
+    StoreFront.BARNES_AND_NOBLE: BarnesAndNobleScraper,
+}
+
+
+def get_scraper(store_front: StoreFront) -> PriceScraper:
+    """Get the scraper for a store front.
+
+    Args:
+        store_front: The store to scrape.
+
+    Returns:
+        The store's scraper.
+    """
+    return _REGISTRY[store_front]()
