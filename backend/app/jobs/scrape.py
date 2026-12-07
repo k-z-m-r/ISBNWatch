@@ -52,7 +52,7 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
             continue
 
         try:
-            price_cents = scraper.scrape(isbn, client)
+            price = scraper.scrape(isbn, client)
         except BookNotFoundError:
             logger.info("%s doesn't sell %s", store_front, isbn)
             continue
@@ -63,14 +63,14 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
             "%s at %s is $%d.%02d",
             isbn,
             store_front,
-            price_cents // 100,
-            price_cents % 100,
+            price.priceCents // 100,
+            price.priceCents % 100,
         )
         session.add(
             PriceHistory(
                 isbn=isbn,
                 storeFront=store_front,
-                priceCents=price_cents,
+                priceCents=price.priceCents,
                 timestamp=datetime.now(UTC),
             )
         )

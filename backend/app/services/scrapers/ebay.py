@@ -6,7 +6,7 @@ from typing import Self, override
 import httpx
 
 from app.core.config import Settings
-from app.services.scrapers.base import PriceScraper
+from app.services.scrapers.base import PriceScraper, ScrapedPrice
 from app.services.scrapers.errors import (
     BookNotFoundError,
     PriceScrapeError,
@@ -67,7 +67,7 @@ class EbayScraper(PriceScraper):
         )
 
     @override
-    def scrape(self, isbn: str, client: httpx.Client) -> int:
+    def scrape(self, isbn: str, client: httpx.Client) -> ScrapedPrice:
         """Scrape a book's current price from eBay."""
         try:
             response = client.get(
@@ -91,9 +91,9 @@ class EbayScraper(PriceScraper):
             )
             response.raise_for_status()
 
-            # Pair each listing's price plus cheapest fixed shipping with its
-            # price alone.
-            offers: list[tuple[float, float]] = []
+            # Pair each listing's price plus cheapest fixed shipping with the
+            # price and shipping alone.
+            offers: list[tuple[float, float, float]] = []
             for listing in response.json().get("itemSummaries", []):
                 shipping = [
                     float(option["shippingCost"]["value"])
@@ -103,7 +103,8 @@ class EbayScraper(PriceScraper):
 
                 if shipping:
                     price = float(listing["price"]["value"])
-                    offers.append((price + min(shipping), price))
+                    cheapest = min(shipping)
+                    offers.append((price + cheapest, price, cheapest))
         except httpx.HTTPError as error:
             raise PriceScrapeError(f"Request for {isbn} failed") from error
         # `ValueError` covers both malformed numbers and malformed JSON.
@@ -113,8 +114,10 @@ class EbayScraper(PriceScraper):
         if not offers:
             raise BookNotFoundError(isbn)
 
-        _, price = min(offers)
-        return round(price * 100)
+        _, price, cheapest = min(offers)
+        return ScrapedPrice(
+            priceCents=round(price * 100), shippingCents=round(cheapest * 100)
+        )
 
     def _get_token(self, client: httpx.Client) -> str:
         """Get an application token, reusing it until shortly before it expires.

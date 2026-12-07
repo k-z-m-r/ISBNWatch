@@ -7,7 +7,7 @@ from typing import override
 
 import httpx
 
-from app.services.scrapers.base import PriceScraper
+from app.services.scrapers.base import PriceScraper, ScrapedPrice
 from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 BASE_URL = "https://www.barnesandnoble.com"
@@ -22,7 +22,7 @@ class BarnesAndNobleScraper(PriceScraper):
     """Scrapes book prices from Barnes & Noble."""
 
     @override
-    def scrape(self, isbn: str, client: httpx.Client) -> int:
+    def scrape(self, isbn: str, client: httpx.Client) -> ScrapedPrice:
         """Scrape a book's current price from Barnes & Noble."""
         content = self._get_page_content(f"{BASE_URL}/s/{isbn}", isbn, client)
         try:
@@ -54,4 +54,5 @@ class BarnesAndNobleScraper(PriceScraper):
             json.JSONDecodeError,
         ) as error:
             raise PriceScrapeError("Page has unexpected JSON-LD") from error
-        return int(price * 100)
+        # Barnes & Noble's shipping depends on the order, so it isn't available.
+        return ScrapedPrice(priceCents=int(price * 100), shippingCents=0)
