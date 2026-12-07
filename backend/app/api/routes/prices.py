@@ -47,7 +47,11 @@ def read_prices(
         StoreFrontPrices(
             storeFront=store_front,
             prices=[
-                PricePoint(priceCents=price.priceCents, timestamp=price.timestamp)
+                PricePoint(
+                    priceCents=price.priceCents,
+                    shippingCents=price.shippingCents,
+                    timestamp=price.timestamp,
+                )
                 for price in store_prices
             ],
         )
