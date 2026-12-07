@@ -4,6 +4,7 @@
 
 from datetime import datetime
 
+from pydantic import computed_field
 from sqlalchemy import CheckConstraint, Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 
@@ -19,11 +20,26 @@ class PricePoint(SQLModel):
         title="Price (cents)",
         description="The observed price, in cents.",
     )
+    shippingCents: int = Field(
+        default=0,
+        ge=0,
+        title="Shipping (cents)",
+        description="The observed shipping cost, in cents.",
+    )
     timestamp: datetime = Field(
         sa_type=UTCDateTime,
         title="Timestamp",
         description="When the price was fetched, in UTC.",
     )
+
+    @computed_field(
+        title="Total (cents)",
+        description="The price plus shipping, in cents.",
+    )
+    @property
+    def totalCents(self) -> int:
+        """The price plus shipping, in cents."""
+        return self.priceCents + self.shippingCents
 
 
 class PriceHistory(PricePoint, table=True):
@@ -32,6 +48,7 @@ class PriceHistory(PricePoint, table=True):
     __table_args__ = (
         PrimaryKeyConstraint("isbn", "storeFront", "timestamp"),
         CheckConstraint('"priceCents" >= 0', name="priceCents_non_negative"),
+        CheckConstraint('"shippingCents" >= 0', name="shippingCents_non_negative"),
     )
 
     isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
