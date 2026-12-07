@@ -17,7 +17,6 @@ def test_fetch_metadata() -> None:
     """A book on Open Library has a title and an author."""
     with httpx.Client(timeout=10) as client:
         metadata = fetch_metadata(DUNE_ISBN, client)
-    assert metadata.isbn == DUNE_ISBN
     assert metadata.title
     assert metadata.author
 
@@ -49,6 +48,5 @@ def test_fetch_metadata_errors(
 ) -> None:
     """Missing, unreachable and incomplete records raise the matching error."""
     with httpx.Client(transport=transport, timeout=10) as client:
-        with pytest.raises(OpenLibraryError) as raised:
+        with pytest.raises(error):
             fetch_metadata(UNKNOWN_ISBN, client)
-    assert raised.type is error

@@ -1,0 +1,143 @@
+"""Book prices from eBay, through its Browse API."""
+
+import time
+from typing import Self, override
+
+import httpx
+
+from app.core.config import Settings
+from app.services.scrapers.base import PriceScraper
+from app.services.scrapers.errors import (
+    BookNotFoundError,
+    PriceScrapeError,
+    ScraperNotConfiguredError,
+)
+
+# cspell: ignore gtin, oauth
+
+PRODUCTION_URL = "https://api.ebay.com"
+SANDBOX_URL = "https://api.sandbox.ebay.com"
+
+_SCOPE = "https://api.ebay.com/oauth/api_scope"
+_NEW_CONDITION_ID = "1000"
+
+
+class EbayScraper(PriceScraper):
+    """Scrapes book prices from eBay.
+
+    The listing chosen is the new, fixed-price one with the lowest price plus
+    shipping, and its price without shipping is returned. Listings without a
+    fixed shipping cost are skipped, since their cost can't be compared.
+    """
+
+    def __init__(self, client_id: str, client_secret: str) -> None:
+        """Set up the scraper with an eBay application's keys.
+
+        Args:
+            client_id: The application's client ID (App ID).
+            client_secret: The application's client secret (Cert ID).
+        """
+        self._client_id = client_id
+        self._client_secret = client_secret
+
+        # Sandbox App IDs contain "-SBX-"; Production ones contain "-PRD-".
+        self._base_url = SANDBOX_URL if "-SBX-" in client_id else PRODUCTION_URL
+
+        self._token: str | None = None
+        self._token_expires_at = 0.0
+
+    @classmethod
+    @override
+    def from_settings(cls, settings: Settings) -> Self:
+        """Build the scraper from the eBay settings.
+
+        Args:
+            settings: The application settings.
+
+        Returns:
+            The scraper.
+        """
+        if settings.EBAY_CLIENT_ID is None or settings.EBAY_CLIENT_SECRET is None:
+            raise ScraperNotConfiguredError("eBay keys are not set")
+
+        return cls(
+            settings.EBAY_CLIENT_ID, settings.EBAY_CLIENT_SECRET.get_secret_value()
+        )
+
+    @override
+    def scrape(self, isbn: str, client: httpx.Client) -> int:
+        """Scrape a book's current price from eBay."""
+        try:
+            response = client.get(
+                f"{self._base_url}/buy/browse/v1/item_summary/search",
+                params={
+                    "gtin": isbn,
+                    "filter": (
+                        f"conditionIds:{{{_NEW_CONDITION_ID}}},"
+                        "buyingOptions:{FIXED_PRICE},"
+                        "deliveryCountry:US,"
+                        "priceCurrency:USD"
+                    ),
+                    # Cheapest first, so the cheapest listings are in the page.
+                    "sort": "price",
+                    "limit": 50,
+                },
+                headers={
+                    "Authorization": f"Bearer {self._get_token(client)}",
+                    "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
+                },
+            )
+            response.raise_for_status()
+
+            # Pair each listing's price plus cheapest fixed shipping with its
+            # price alone.
+            offers: list[tuple[float, float]] = []
+            for listing in response.json().get("itemSummaries", []):
+                shipping = [
+                    float(option["shippingCost"]["value"])
+                    for option in listing.get("shippingOptions", [])
+                    if option["shippingCostType"] == "FIXED"
+                ]
+
+                if shipping:
+                    price = float(listing["price"]["value"])
+                    offers.append((price + min(shipping), price))
+        except httpx.HTTPError as error:
+            raise PriceScrapeError(f"Request for {isbn} failed") from error
+        # `ValueError` covers both malformed numbers and malformed JSON.
+        except (AttributeError, KeyError, TypeError, ValueError) as error:
+            raise PriceScrapeError("Response has unexpected data") from error
+
+        if not offers:
+            raise BookNotFoundError(isbn)
+
+        _, price = min(offers)
+        return round(price * 100)
+
+    def _get_token(self, client: httpx.Client) -> str:
+        """Get an application token, reusing it until shortly before it expires.
+
+        Args:
+            client: The HTTP client to make requests with.
+
+        Returns:
+            The token.
+        """
+        if self._token is not None and time.monotonic() < self._token_expires_at:
+            return self._token
+
+        response = client.post(
+            f"{self._base_url}/identity/v1/oauth2/token",
+            auth=(self._client_id, self._client_secret),
+            data={"grant_type": "client_credentials", "scope": _SCOPE},
+        )
+        response.raise_for_status()
+
+        body = response.json()
+        token: str = body["access_token"]
+        self._token = token
+
+        # Renew a minute early, so a token never expires mid-request.
+        self._token_expires_at = time.monotonic() + body["expires_in"] - 60
+
+        return token

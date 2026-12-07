@@ -5,7 +5,7 @@ class PriceScrapeError(Exception):
     """A price could not be scraped."""
 
 
-class BookNotFoundError(PriceScrapeError):
+class BookNotFoundError(Exception):
     """The store doesn't sell the book."""
 
 

@@ -62,8 +62,6 @@ class Settings(BaseSettings):
     # ==========================================================================
     EBAY_CLIENT_ID: str | None = None
     EBAY_CLIENT_SECRET: SecretStr | None = None
-    # Temporary: remove once Production keys are in use.
-    EBAY_SANDBOX: bool = False
 
     @model_validator(mode="after")
     def _check_ebay_keys(self) -> Self:

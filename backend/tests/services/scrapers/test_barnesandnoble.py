@@ -67,12 +67,10 @@ def product_group(sku: str, currency: str = "USD") -> str:
     ],
 )
 def test_scrape_errors(
-    transport: httpx.MockTransport | None, error: type[PriceScrapeError]
+    transport: httpx.MockTransport | None, error: type[Exception]
 ) -> None:
     """Unsold books, failed requests and unexpected pages raise the matching error."""
     scraper = BarnesAndNobleScraper()
     with httpx.Client(transport=transport, timeout=20) as client:
-        with pytest.raises(PriceScrapeError) as raised:
+        with pytest.raises(error):
             scraper.scrape(UNKNOWN_ISBN, client)
-    # `BookNotFoundError` is a `PriceScrapeError`, so check the exact type.
-    assert raised.type is error
