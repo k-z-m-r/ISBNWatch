@@ -1,6 +1,6 @@
 """Dependencies shared by the routes."""
 
-from collections.abc import Generator
+from collections.abc import AsyncGenerator, Generator
 from typing import Annotated
 
 import httpx
@@ -11,17 +11,17 @@ from app.core.config import Settings, settings
 from app.core.db import engine
 
 
-def get_http_client() -> Generator[httpx.Client]:
+async def get_http_client() -> AsyncGenerator[httpx.AsyncClient]:
     """Open an HTTP client for one request.
 
     Yields:
         The client, closed once the request finishes.
     """
-    with httpx.Client(timeout=10) as client:
+    async with httpx.AsyncClient(timeout=10) as client:
         yield client
 
 
-HTTPClientDep = Annotated[httpx.Client, Depends(get_http_client)]
+HTTPClientDep = Annotated[httpx.AsyncClient, Depends(get_http_client)]
 
 
 def get_session() -> Generator[Session]:

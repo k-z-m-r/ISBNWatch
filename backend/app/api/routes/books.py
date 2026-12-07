@@ -17,7 +17,7 @@ router = APIRouter(prefix="/books", tags=["books"])
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-def create_book(
+async def create_book(
     book_in: BookCreate, session: SessionDep, http_client: HTTPClientDep
 ) -> BookPublic:
     """Add a book by its ISBN.
@@ -38,7 +38,7 @@ def create_book(
 
     # Fill in the title, author, etc. from the ISBN.
     try:
-        metadata = fetch_metadata(book_in.isbn, http_client)
+        metadata = await fetch_metadata(book_in.isbn, http_client)
     except RecordNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

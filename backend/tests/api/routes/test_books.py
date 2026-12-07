@@ -63,7 +63,7 @@ def test_create_book_errors(
     client: TestClient, transport: httpx.MockTransport, status_code: int
 ) -> None:
     """Books Open Library can't provide aren't created."""
-    app.dependency_overrides[get_http_client] = lambda: httpx.Client(
+    app.dependency_overrides[get_http_client] = lambda: httpx.AsyncClient(
         transport=transport
     )
     response = client.post("/books/", json={"isbn": UNKNOWN_ISBN})
