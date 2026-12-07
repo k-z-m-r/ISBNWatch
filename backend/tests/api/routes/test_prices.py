@@ -12,15 +12,16 @@ from tests.constants import UNKNOWN_ISBN
 
 
 def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
-    """Prices are grouped by store front, oldest first."""
+    """Prices are grouped by store front, oldest first, with shipping and totals."""
     # Newer than any price already saved, so they are the last two.
     now = datetime.now(UTC)
-    for minutes, cents in [(1, 1299), (0, 1099)]:
+    for minutes, price_cents, shipping_cents in [(1, 1299, 399), (0, 1099, 0)]:
         session.add(
             PriceHistory(
                 isbn=book.isbn,
                 storeFront=StoreFront.BARNES_AND_NOBLE,
-                priceCents=cents,
+                priceCents=price_cents,
+                shippingCents=shipping_cents,
                 timestamp=now + timedelta(minutes=minutes),
             )
         )
@@ -31,7 +32,10 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
     (store_front,) = response.json()["storeFronts"]
     assert store_front["storeFront"] == StoreFront.BARNES_AND_NOBLE
     prices = store_front["prices"]
-    assert [price["priceCents"] for price in prices[-2:]] == [1099, 1299]
+    assert [
+        (price["priceCents"], price["shippingCents"], price["totalCents"])
+        for price in prices[-2:]
+    ] == [(1099, 0, 1099), (1299, 399, 1698)]
     timestamps = [datetime.fromisoformat(price["timestamp"]) for price in prices]
     assert timestamps == sorted(timestamps)
 
