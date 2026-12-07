@@ -7,3 +7,7 @@ class PriceScrapeError(Exception):
 
 class BookNotFoundError(PriceScrapeError):
     """The store doesn't sell the book."""
+
+
+class ScraperNotConfiguredError(Exception):
+    """A store's scraper is missing the settings it needs."""

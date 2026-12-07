@@ -1,14 +1,33 @@
 """Interface for scraping book prices from a store."""
 
 from abc import ABC, abstractmethod
+from typing import Self
 
 import httpx
 
+from app.core.config import Settings
 from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 
 class PriceScraper(ABC):
     """Scrapes a book's current price from one store."""
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> Self:
+        """Build the scraper from the application settings.
+
+        Scrapers that need settings, such as API keys, override this and raise
+        `ScraperNotConfiguredError` when they are missing.
+
+        Args:
+            settings: The application settings.
+
+        Returns:
+            The scraper.
+        """
+        del settings
+
+        return cls()
 
     @abstractmethod
     def scrape(self, isbn: str, client: httpx.Client) -> int:

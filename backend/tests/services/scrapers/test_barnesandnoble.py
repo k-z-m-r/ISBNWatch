@@ -9,9 +9,8 @@ import json
 import httpx
 import pytest
 
-from app.models.types import StoreFront
+from app.services.scrapers.barnesandnoble import BarnesAndNobleScraper
 from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
-from app.services.scrapers.registry import get_scraper
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 # cspell: ignore barnesandnoble
@@ -19,7 +18,7 @@ from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 def test_scrape() -> None:
     """A book Barnes & Noble sells has a positive price."""
-    scraper = get_scraper(StoreFront.BARNES_AND_NOBLE)
+    scraper = BarnesAndNobleScraper()
     with httpx.Client(timeout=20) as client:
         assert scraper.scrape(DUNE_ISBN, client) > 0
 
@@ -71,7 +70,7 @@ def test_scrape_errors(
     transport: httpx.MockTransport | None, error: type[PriceScrapeError]
 ) -> None:
     """Unsold books, failed requests and unexpected pages raise the matching error."""
-    scraper = get_scraper(StoreFront.BARNES_AND_NOBLE)
+    scraper = BarnesAndNobleScraper()
     with httpx.Client(transport=transport, timeout=20) as client:
         with pytest.raises(PriceScrapeError) as raised:
             scraper.scrape(UNKNOWN_ISBN, client)

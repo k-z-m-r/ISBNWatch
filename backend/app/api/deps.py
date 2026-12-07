@@ -7,7 +7,21 @@ import httpx
 from fastapi import Depends
 from sqlmodel import Session
 
+from app.core.config import Settings, settings
 from app.core.db import engine
+
+
+def get_http_client() -> Generator[httpx.Client]:
+    """Open an HTTP client for one request.
+
+    Yields:
+        The client, closed once the request finishes.
+    """
+    with httpx.Client(timeout=10) as client:
+        yield client
+
+
+HTTPClientDep = Annotated[httpx.Client, Depends(get_http_client)]
 
 
 def get_session() -> Generator[Session]:
@@ -24,14 +38,13 @@ def get_session() -> Generator[Session]:
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
-def get_http_client() -> Generator[httpx.Client]:
-    """Open an HTTP client for one request.
+def get_settings() -> Settings:
+    """Get the application settings.
 
-    Yields:
-        The client, closed once the request finishes.
+    Returns:
+        The settings.
     """
-    with httpx.Client(timeout=10) as client:
-        yield client
+    return settings
 
 
-HTTPClientDep = Annotated[httpx.Client, Depends(get_http_client)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]

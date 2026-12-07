@@ -4,6 +4,7 @@ import httpx
 import pytest
 from sqlmodel import Session, col, select
 
+from app.core.config import settings
 from app.jobs.scrape import scrape_prices
 from app.models import Book, PriceHistory, PriceInterest
 from app.models.types import StoreFront
@@ -44,7 +45,7 @@ def test_scrape_prices(
     )
     before = session.exec(query).all()
     with httpx.Client(transport=transport, timeout=20) as client:
-        scrape_prices(session, client)
+        scrape_prices(session, client, settings)
     added = [price for price in session.exec(query).all() if price not in before]
 
     assert [price.isbn for price in added] == expected

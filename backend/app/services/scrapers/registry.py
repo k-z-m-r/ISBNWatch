@@ -1,5 +1,6 @@
 """The scraper for each store that book prices are scraped from."""
 
+from app.core.config import Settings
 from app.models.types import StoreFront
 from app.services.scrapers.barnesandnoble import BarnesAndNobleScraper
 from app.services.scrapers.base import PriceScraper
@@ -11,13 +12,14 @@ _REGISTRY: dict[StoreFront, type[PriceScraper]] = {
 }
 
 
-def get_scraper(store_front: StoreFront) -> PriceScraper:
+def get_scraper(store_front: StoreFront, settings: Settings) -> PriceScraper:
     """Get the scraper for a store front.
 
     Args:
         store_front: The store to scrape.
+        settings: The application settings.
 
     Returns:
         The store's scraper.
     """
-    return _REGISTRY[store_front]()
+    return _REGISTRY[store_front].from_settings(settings)
