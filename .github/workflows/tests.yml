@@ -27,7 +27,7 @@ jobs:
       - name: Run the backend tests
         run: >-
           docker compose -f docker-compose.yml -f docker-compose.dev.yml
-          exec -T -w /src backend make backend-test
+          exec -T backend make backend-test
 
       - name: Stop the dev stack
         if: always()
