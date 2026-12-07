@@ -24,6 +24,7 @@
     "pydantic",
     "pyproject",
     "pytest",
+    "unconfigured",
     "venv",
     "zizmor"
   ]
