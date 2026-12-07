@@ -2,7 +2,8 @@
 
 import httpx
 import pytest
-from sqlmodel import Session, col, select
+from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import Settings
 from app.jobs.scrape import scrape_prices
@@ -21,37 +22,39 @@ from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
         (httpx.MockTransport(lambda _: httpx.Response(500)), []),
     ],
 )
-def test_scrape_prices(
-    session: Session,
+@pytest.mark.anyio
+async def test_scrape_prices(
+    session: AsyncSession,
     book: Book,
     unconfigured: Settings,
     transport: httpx.MockTransport | None,
     expected: list[str],
 ) -> None:
     """Active interests get a new price, and failed or unconfigured ones are skipped."""
-    session.merge(
+    await session.merge(
         Book(isbn=UNKNOWN_ISBN, title="Unknown", author="Unknown", imageUrl=None)
     )
-    session.commit()
+    await session.commit()
     for isbn in (book.isbn, UNKNOWN_ISBN):
-        session.merge(
+        await session.merge(
             PriceInterest(
                 isbn=isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
             )
         )
     # eBay isn't configured, so this interest is skipped.
-    session.merge(
+    await session.merge(
         PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=True)
     )
-    session.commit()
+    await session.commit()
 
     query = select(PriceHistory).where(
         col(PriceHistory.isbn).in_([book.isbn, UNKNOWN_ISBN])
     )
-    before = session.exec(query).all()
+    before = (await session.exec(query)).all()
     with httpx.Client(transport=transport, timeout=20) as client:
-        scrape_prices(session, client, unconfigured)
-    added = [price for price in session.exec(query).all() if price not in before]
+        await scrape_prices(session, client, unconfigured)
+    after = (await session.exec(query)).all()
+    added = [price for price in after if price not in before]
 
     assert [price.isbn for price in added] == expected
     assert all(price.priceCents > 0 for price in added)

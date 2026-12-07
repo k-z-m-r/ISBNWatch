@@ -1,10 +1,12 @@
 """Record the current price for every active price interest."""
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 
 import httpx
-from sqlmodel import Session, col, select
+from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import Settings, settings
 from app.core.db import engine
@@ -21,7 +23,9 @@ from app.services.scrapers.registry import get_scraper
 logger = logging.getLogger(__name__)
 
 
-def scrape_prices(session: Session, client: httpx.Client, settings: Settings) -> None:
+async def scrape_prices(
+    session: AsyncSession, client: httpx.Client, settings: Settings
+) -> None:
     """Add a price history row for every active price interest.
 
     Interests at store fronts whose scraper isn't configured are skipped.
@@ -37,7 +41,8 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
         col(PriceInterest.active)
     )
     scrapers: dict[StoreFront, PriceScraper] = {}
-    for store_front in map(StoreFront, session.exec(active_store_fronts.distinct())):
+    store_fronts = await session.exec(active_store_fronts.distinct())
+    for store_front in map(StoreFront, store_fronts):
         try:
             scrapers[store_front] = get_scraper(store_front, settings)
         except ScraperNotConfiguredError:
@@ -46,7 +51,7 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
     active_interests = select(PriceInterest.isbn, PriceInterest.storeFront).where(
         col(PriceInterest.active)
     )
-    for isbn, store_front in session.exec(active_interests):
+    for isbn, store_front in await session.exec(active_interests):
         scraper = scrapers.get(StoreFront(store_front))
         if scraper is None:
             continue
@@ -77,14 +82,21 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
                 timestamp=datetime.now(UTC),
             )
         )
-    session.commit()
+    await session.commit()
+
+
+async def run_once() -> None:
+    """Scrape and save the current prices."""
+    async with AsyncSession(engine) as session:
+        with httpx.Client(timeout=20) as client:
+            await scrape_prices(session, client, settings)
+    await engine.dispose()
 
 
 def main() -> None:
-    """Scrape and save the current prices."""
+    """Scrape and save the current prices, logging each one."""
     logging.basicConfig(level=logging.INFO)
-    with Session(engine) as session, httpx.Client(timeout=20) as client:
-        scrape_prices(session, client, settings)
+    asyncio.run(run_once())
 
 
 if __name__ == "__main__":

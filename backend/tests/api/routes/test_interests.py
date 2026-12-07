@@ -1,8 +1,10 @@
 """Tests for the price interest routes."""
 
+import httpx
+import pytest
 from fastapi import status
-from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.api.deps import get_settings
 from app.core.config import Settings
@@ -13,53 +15,61 @@ from app.models.types import StoreFront
 from tests.constants import UNKNOWN_ISBN
 
 
-def test_create_interests(client: TestClient, session: Session, book: Book) -> None:
+@pytest.mark.anyio
+async def test_create_interests(
+    client: httpx.AsyncClient, session: AsyncSession, book: Book
+) -> None:
     """Repeated store fronts are collapsed, and inactive interests reactivated."""
     request = {
         "isbn": book.isbn,
         "storeFronts": [StoreFront.BARNES_AND_NOBLE] * 2,
     }
-    response = client.post("/interests/", json=request)
+    response = await client.post("/interests/", json=request)
     assert response.status_code == status.HTTP_201_CREATED
     (interest,) = response.json()
     assert interest["storeFront"] == StoreFront.BARNES_AND_NOBLE
     assert interest["active"]
 
-    saved = session.get(PriceInterest, (book.isbn, StoreFront.BARNES_AND_NOBLE))
+    saved = await session.get(PriceInterest, (book.isbn, StoreFront.BARNES_AND_NOBLE))
     assert saved is not None
     saved.active = False
-    session.commit()
+    await session.commit()
 
-    response = client.post("/interests/", json=request)
+    response = await client.post("/interests/", json=request)
     assert response.status_code == status.HTTP_201_CREATED
     (interest,) = response.json()
     assert interest["active"]
 
 
-def test_unknown_book(client: TestClient) -> None:
+@pytest.mark.anyio
+async def test_unknown_book(client: httpx.AsyncClient) -> None:
     """Interests can't be added for a book that isn't saved."""
     request = {
         "isbn": UNKNOWN_ISBN,
         "storeFronts": [StoreFront.BARNES_AND_NOBLE],
     }
-    response = client.post("/interests/", json=request)
+    response = await client.post("/interests/", json=request)
     assert response.status_code == status.HTTP_404_NOT_FOUND
 
 
-def test_unconfigured_store_front(
-    client: TestClient, session: Session, book: Book, unconfigured: Settings
+@pytest.mark.anyio
+async def test_unconfigured_store_front(
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    book: Book,
+    unconfigured: Settings,
 ) -> None:
     """Interests can't be added at a store front that isn't configured."""
     app.dependency_overrides[get_settings] = lambda: unconfigured
     query = select(PriceInterest).where(PriceInterest.isbn == book.isbn)
-    before = session.exec(query).all()
+    before = (await session.exec(query)).all()
 
     request = {
         "isbn": book.isbn,
         "storeFronts": [StoreFront.BARNES_AND_NOBLE, StoreFront.EBAY],
     }
-    response = client.post("/interests/", json=request)
+    response = await client.post("/interests/", json=request)
     assert response.status_code == status.HTTP_400_BAD_REQUEST
 
     # Not even the configured store front's interest is saved.
-    assert session.exec(query).all() == before
+    assert (await session.exec(query)).all() == before

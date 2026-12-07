@@ -2,8 +2,9 @@
 
 import logging
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from tenacity import (
     after_log,
     before_log,
@@ -17,7 +18,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-engine = create_engine(settings.POSTGRES_URI)
+engine = create_async_engine(settings.POSTGRES_URI)
 
 MAX_TRIES = 60 * 5  # 5 minutes
 WAIT_SECONDS = 1
@@ -31,8 +32,8 @@ WAIT_SECONDS = 1
     after=after_log(logger, logging.WARNING),
     reraise=True,
 )
-def wait_for_db(db_engine: Engine) -> None:
-    """Block until the database accepts connections.
+async def wait_for_db(db_engine: AsyncEngine) -> None:
+    """Wait until the database accepts connections.
 
     Runs `SELECT 1`, retrying every `WAIT_SECONDS` seconds for up to
     `MAX_TRIES` attempts.
@@ -40,5 +41,5 @@ def wait_for_db(db_engine: Engine) -> None:
     Args:
         db_engine: The engine to connect with.
     """
-    with db_engine.connect() as connection:
-        connection.execute(text("SELECT 1"))
+    async with db_engine.connect() as connection:
+        await connection.execute(text("SELECT 1"))

@@ -25,7 +25,7 @@ class BookMetadata(NamedTuple):
     imageUrl: str | None
 
 
-def fetch_metadata(isbn: ISBN, client: httpx.Client) -> BookMetadata:
+async def fetch_metadata(isbn: ISBN, client: httpx.AsyncClient) -> BookMetadata:
     """Look up a book's metadata on Open Library by its ISBN.
 
     Args:
@@ -38,7 +38,7 @@ def fetch_metadata(isbn: ISBN, client: httpx.Client) -> BookMetadata:
     try:
         # Get the edition with this ISBN.
         # `/isbn/{isbn}.json` redirects to the edition's `/books/...` URL.
-        response = client.get(
+        response = await client.get(
             f"{_OPEN_LIBRARY_URL}/isbn/{isbn}.json", follow_redirects=True
         )
         if response.status_code == httpx.codes.NOT_FOUND:
@@ -48,7 +48,7 @@ def fetch_metadata(isbn: ISBN, client: httpx.Client) -> BookMetadata:
 
         # Get the edition's work, which lists the authors more reliably.
         work_key = edition["works"][0]["key"]
-        response = client.get(
+        response = await client.get(
             f"{_OPEN_LIBRARY_URL}{work_key}.json", follow_redirects=True
         )
         response.raise_for_status()
@@ -56,7 +56,7 @@ def fetch_metadata(isbn: ISBN, client: httpx.Client) -> BookMetadata:
 
         # Get the name of the work's first author.
         author_key = work["authors"][0]["author"]["key"]
-        response = client.get(
+        response = await client.get(
             f"{_OPEN_LIBRARY_URL}{author_key}.json", follow_redirects=True
         )
         response.raise_for_status()

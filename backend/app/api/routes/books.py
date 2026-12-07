@@ -17,7 +17,7 @@ router = APIRouter(prefix="/books", tags=["books"])
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-def create_book(
+async def create_book(
     book_in: BookCreate, session: SessionDep, http_client: HTTPClientDep
 ) -> BookPublic:
     """Add a book by its ISBN.
@@ -31,14 +31,14 @@ def create_book(
         The new book.
     """
     # Each ISBN can only be added once.
-    if session.get(Book, book_in.isbn) is not None:
+    if await session.get(Book, book_in.isbn) is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         )
 
     # Fill in the title, author, etc. from the ISBN.
     try:
-        metadata = fetch_metadata(book_in.isbn, http_client)
+        metadata = await fetch_metadata(book_in.isbn, http_client)
     except RecordNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -59,9 +59,9 @@ def create_book(
     # Save the book, unless another request saved the same ISBN first.
     session.add(book)
     try:
-        session.commit()
+        await session.commit()
     except IntegrityError as error:
-        session.rollback()
+        await session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         ) from error
@@ -70,7 +70,7 @@ def create_book(
 
 
 @router.get("/{isbn}")
-def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
+async def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
     """Get a book by its ISBN.
 
     Args:
@@ -81,7 +81,7 @@ def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
         The book.
     """
     # Look up the book by its primary key.
-    book = session.get(Book, isbn)
+    book = await session.get(Book, isbn)
     if book is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"

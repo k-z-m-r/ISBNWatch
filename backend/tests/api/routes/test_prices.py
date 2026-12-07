@@ -2,16 +2,20 @@
 
 from datetime import UTC, datetime, timedelta
 
+import httpx
+import pytest
 from fastapi import status
-from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models import Book, PriceHistory
 from app.models.types import StoreFront
 from tests.constants import UNKNOWN_ISBN
 
 
-def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
+@pytest.mark.anyio
+async def test_read_prices(
+    client: httpx.AsyncClient, session: AsyncSession, book: Book
+) -> None:
     """Prices are grouped by store front, oldest first, with shipping and totals."""
     # Newer than any price already saved, so they are the last two.
     now = datetime.now(UTC)
@@ -25,9 +29,9 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
                 timestamp=now + timedelta(minutes=minutes),
             )
         )
-    session.commit()
+    await session.commit()
 
-    response = client.get("/prices/", params={"isbn": book.isbn})
+    response = await client.get("/prices/", params={"isbn": book.isbn})
     assert response.status_code == status.HTTP_200_OK
     (store_front,) = response.json()["storeFronts"]
     assert store_front["storeFront"] == StoreFront.BARNES_AND_NOBLE
@@ -40,7 +44,8 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
     assert timestamps == sorted(timestamps)
 
 
-def test_unknown_book(client: TestClient) -> None:
+@pytest.mark.anyio
+async def test_unknown_book(client: httpx.AsyncClient) -> None:
     """Prices can't be read for a book that isn't saved."""
-    response = client.get("/prices/", params={"isbn": UNKNOWN_ISBN})
+    response = await client.get("/prices/", params={"isbn": UNKNOWN_ISBN})
     assert response.status_code == status.HTTP_404_NOT_FOUND

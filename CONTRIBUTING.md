@@ -1,4 +1,4 @@
-<!-- cspell: ignore docstrings, pyproject -->
+<!-- cspell: ignore docstrings, pyproject, selectinload -->
 # Contributing to ISBNWatch
 
 Thanks for your interest in contributing! This guide covers the conventions the project follows.
@@ -56,6 +56,15 @@ title: str = Field(
 ```
 
 When you add a models module under `app/models/`, import its models in `app/models/__init__.py`. That is what registers their tables.
+
+## Database
+
+The backend talks to Postgres asynchronously, through SQLModel's `AsyncSession`.
+
+- Await every database call, such as `get`, `exec`, `merge`, `commit` and `rollback`. `add` is the exception, since it doesn't reach the database until the next commit.
+- Load relationships up front with `selectinload`. In async code, reading a relationship that wasn't loaded raises an error instead of quietly running a query.
+- Keep blocking calls, such as synchronous HTTP requests or `time.sleep`, out of `async` functions. They stall everything else running on the event loop.
+- Tests that use the database are async and marked `@pytest.mark.anyio`.
 
 ## Scrapers
 
