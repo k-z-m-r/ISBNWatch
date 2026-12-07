@@ -57,6 +57,15 @@ title: str = Field(
 
 When you add a models module under `app/models/`, import its models in `app/models/__init__.py`. That is what registers their tables.
 
+## Scrapers
+
+Each store front has a scraper in `app/services/scrapers/`. To add one:
+
+- Add the store to `StoreFront` in `app/models/types.py`.
+- Subclass `PriceScraper` and implement `scrape`, which returns the price in cents. Raise `BookNotFoundError` when the store doesn't sell the book, and `PriceScrapeError` when the price can't be scraped.
+- If the scraper needs settings, such as API keys, add them as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. Store fronts without their settings can't be tracked, and the scrape job skips them.
+- Register the scraper in `_REGISTRY` in `app/services/scrapers/registry.py`.
+
 ## Environment variables
 
 Settings are read from a `.env` file at the repository root and loaded by `backend/app/core/config.py`.

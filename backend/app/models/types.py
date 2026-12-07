@@ -96,3 +96,4 @@ class StoreFront(StrEnum):
     """A store that prices are fetched from."""
 
     BARNES_AND_NOBLE = "Barnes and Noble"
+    EBAY = "eBay"

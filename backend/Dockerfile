@@ -36,9 +36,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --locked --package isbnwatch-backend
 
-WORKDIR /src/backend
-
-CMD ["fastapi", "run", "--reload", "app/main.py"]
+CMD ["fastapi", "run", "--reload", "backend/app/main.py"]
 
 # ==============================================================================
 # Prod: backend dependencies and source only
@@ -63,6 +61,4 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 RUN useradd --system --no-create-home app
 USER app
 
-WORKDIR /src/backend
-
-CMD ["fastapi", "run", "--workers", "4", "app/main.py"]
+CMD ["fastapi", "run", "--workers", "4", "backend/app/main.py"]
