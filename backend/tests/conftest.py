@@ -23,7 +23,7 @@ from app.main import app
 from app.models import Book
 from tests.constants import DUNE_ISBN
 
-# cspell: ignore savepoint, savepoints
+# cspell: ignore poolclass, savepoint, savepoints
 
 
 def validate_test_db() -> None:
