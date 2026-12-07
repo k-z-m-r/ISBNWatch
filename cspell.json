@@ -12,6 +12,7 @@
     "uv.lock"
   ],
   "words": [
+    "anyio",
     "fastapi",
     "healthcheck",
     "isbnwatch",
