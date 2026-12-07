@@ -40,8 +40,10 @@ class EbayScraper(PriceScraper):
         self._client_id = client_id
         self._client_secret = client_secret
 
-        # Sandbox App IDs contain "-SBX-"; Production ones contain "-PRD-".
-        self._base_url = SANDBOX_URL if "-SBX-" in client_id else PRODUCTION_URL
+        # Sandbox client secrets start with "SBX"; Production ones with "PRD".
+        self._base_url = (
+            SANDBOX_URL if client_secret.startswith("SBX") else PRODUCTION_URL
+        )
 
         self._token: str | None = None
         self._token_expires_at = 0.0

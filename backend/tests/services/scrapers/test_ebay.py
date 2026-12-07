@@ -71,13 +71,10 @@ def listing(price: str, shipping: str | None) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize(
-    ("client_id", "host"),
-    [
-        ("Me-App-PRD-1a2b3c4d5-6e7f8a9b", "api.ebay.com"),
-        ("Me-App-SBX-1a2b3c4d5-6e7f8a9b", "api.sandbox.ebay.com"),
-    ],
+    ("client_secret", "host"),
+    [("PRD-secret", "api.ebay.com"), ("SBX-secret", "api.sandbox.ebay.com")],
 )
-def test_scrape(client_id: str, host: str) -> None:
+def test_scrape(client_secret: str, host: str) -> None:
     """The listing with the lowest price plus shipping wins, without shipping."""
     listings = [
         listing("5.00", "10.00"),  # Cheapest item, but $15 with shipping.
@@ -85,7 +82,7 @@ def test_scrape(client_id: str, host: str) -> None:
         listing("1.00", None),  # Calculated shipping: skipped.
     ]
     urls: list[httpx.URL] = []
-    scraper = EbayScraper(client_id, "secret")
+    scraper = EbayScraper("id", client_secret)
     with httpx.Client(transport=ebay(listings, urls=urls)) as client:
         assert scraper.scrape(DUNE_ISBN, client) == 800
         assert scraper.scrape(DUNE_ISBN, client) == 800
@@ -109,7 +106,7 @@ def test_scrape_errors(transport: httpx.MockTransport, error: type[Exception]) -
     """Missing listings and failed or unexpected responses raise the matching error."""
     with httpx.Client(transport=transport) as client:
         with pytest.raises(error):
-            EbayScraper("Me-App-PRD-1", "secret").scrape(DUNE_ISBN, client)
+            EbayScraper("id", "PRD-secret").scrape(DUNE_ISBN, client)
 
 
 def test_from_settings_not_configured(unconfigured: Settings) -> None:
