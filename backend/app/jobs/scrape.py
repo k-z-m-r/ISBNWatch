@@ -31,13 +31,17 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
         client: The HTTP client to make requests with.
         settings: The application settings.
     """
-    # Build each configured store front's scraper once per run.
+    # Build the scraper of each store front that has active interests, once per
+    # run.
+    active_store_fronts = select(PriceInterest.storeFront).where(
+        col(PriceInterest.active)
+    )
     scrapers: dict[StoreFront, PriceScraper] = {}
-    for store_front in StoreFront:
+    for store_front in map(StoreFront, session.exec(active_store_fronts.distinct())):
         try:
             scrapers[store_front] = get_scraper(store_front, settings)
         except ScraperNotConfiguredError:
-            logger.info("%s is not configured, skipping it", store_front)
+            logger.warning("%s is not configured, skipping it", store_front)
 
     active_interests = select(PriceInterest.isbn, PriceInterest.storeFront).where(
         col(PriceInterest.active)
