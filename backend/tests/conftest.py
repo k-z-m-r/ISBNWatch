@@ -5,17 +5,20 @@ to run unless the stack is the dev stack, and every change a test makes is
 rolled back afterwards. Route tests send requests with the `client` fixture,
 whose routes use that same session. Fixtures never delete data a test didn't
 create.
+
+Tests that use the database are async, and marked `@pytest.mark.anyio`.
 """
 
-from collections.abc import Generator
+from collections.abc import AsyncGenerator
 
+import httpx
 import pytest
-from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.api.deps import get_session
 from app.core.config import Settings, settings
-from app.core.db import engine
 from app.main import app
 from app.models import Book
 from tests.constants import DUNE_ISBN
@@ -32,25 +35,30 @@ def validate_test_db() -> None:
 
 
 @pytest.fixture
-def session() -> Generator[Session]:
+async def session() -> AsyncGenerator[AsyncSession]:
     """Open a database session whose changes are rolled back after the test.
 
     The routes' own `commit()` and `rollback()` calls only release or roll back
     savepoints inside the test's transaction, so nothing is ever saved.
 
+    Each test gets its own engine without a connection pool, since a
+    connection can't be reused across the event loops of different tests.
+
     Yields:
         The session.
     """
     validate_test_db()
-    with engine.connect() as connection:
-        transaction = connection.begin()
-        with Session(
+    engine = create_async_engine(settings.POSTGRES_URI, poolclass=NullPool)
+    async with engine.connect() as connection:
+        transaction = await connection.begin()
+        async with AsyncSession(
             bind=connection,
             join_transaction_mode="create_savepoint",
             expire_on_commit=False,
         ) as test_session:
             yield test_session
-        transaction.rollback()
+        await transaction.rollback()
+    await engine.dispose()
 
 
 @pytest.fixture(scope="session")
@@ -66,7 +74,7 @@ def unconfigured() -> Settings:
 
 
 @pytest.fixture
-def client(session: Session) -> Generator[TestClient]:
+async def client(session: AsyncSession) -> AsyncGenerator[httpx.AsyncClient]:
     """Send requests to the API, with its routes using the test's session.
 
     Args:
@@ -76,15 +84,16 @@ def client(session: Session) -> Generator[TestClient]:
         The client, with the API prefix as its base URL.
     """
     app.dependency_overrides[get_session] = lambda: session
-    with TestClient(
-        app, base_url=f"http://testserver{settings.BACKEND_API_STR}"
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app),
+        base_url=f"http://testserver{settings.BACKEND_API_STR}",
     ) as test_client:
         yield test_client
     app.dependency_overrides.clear()
 
 
 @pytest.fixture
-def book(session: Session) -> Book:
+async def book(session: AsyncSession) -> Book:
     """Get Dune, saving it first if the database doesn't have it yet.
 
     Args:
@@ -93,9 +102,9 @@ def book(session: Session) -> Book:
     Returns:
         The saved book.
     """
-    if (existing := session.get(Book, DUNE_ISBN)) is not None:
+    if (existing := await session.get(Book, DUNE_ISBN)) is not None:
         return existing
     book = Book(isbn=DUNE_ISBN, title="Dune", author="Frank Herbert", imageUrl=None)
     session.add(book)
-    session.commit()
+    await session.commit()
     return book

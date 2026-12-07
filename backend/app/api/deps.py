@@ -1,11 +1,11 @@
 """Dependencies shared by the routes."""
 
-from collections.abc import AsyncGenerator, Generator
+from collections.abc import AsyncGenerator
 from typing import Annotated
 
 import httpx
 from fastapi import Depends
-from sqlmodel import Session
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import Settings, settings
 from app.core.db import engine
@@ -24,18 +24,18 @@ async def get_http_client() -> AsyncGenerator[httpx.AsyncClient]:
 HTTPClientDep = Annotated[httpx.AsyncClient, Depends(get_http_client)]
 
 
-def get_session() -> Generator[Session]:
+async def get_session() -> AsyncGenerator[AsyncSession]:
     """Open a database session for one request.
 
     Yields:
         The session, closed once the request finishes.
     """
     # Keep saved objects loaded after commit so returning them needs no query.
-    with Session(engine, expire_on_commit=False) as session:
+    async with AsyncSession(engine, expire_on_commit=False) as session:
         yield session
 
 
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
 def get_settings() -> Settings:
