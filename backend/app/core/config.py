@@ -1,8 +1,8 @@
 """Application settings, loaded from the environment and `.env`."""
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import SecretStr, computed_field
+from pydantic import SecretStr, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -56,6 +56,27 @@ class Settings(BaseSettings):
             # minutes, stalling `wait_for_db` between retries.
             query={"connect_timeout": "5"},
         ).render_as_string(hide_password=False)
+
+    # ==========================================================================
+    # eBay (optional)
+    # ==========================================================================
+    EBAY_CLIENT_ID: str | None = None
+    EBAY_CLIENT_SECRET: SecretStr | None = None
+    # Temporary: remove once Production keys are in use.
+    EBAY_SANDBOX: bool = False
+
+    @model_validator(mode="after")
+    def _check_ebay_keys(self) -> Self:
+        """Require both eBay keys, or neither.
+
+        Returns:
+            The settings.
+        """
+        if bool(self.EBAY_CLIENT_ID) != bool(self.EBAY_CLIENT_SECRET):
+            raise ValueError(
+                "Set both EBAY_CLIENT_ID and EBAY_CLIENT_SECRET, or neither"
+            )
+        return self
 
 
 settings = Settings()
