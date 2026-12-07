@@ -20,7 +20,9 @@ def test_scrape() -> None:
     """A book Barnes & Noble sells has a positive price."""
     scraper = BarnesAndNobleScraper()
     with httpx.Client(timeout=20) as client:
-        assert scraper.scrape(DUNE_ISBN, client) > 0
+        price = scraper.scrape(DUNE_ISBN, client)
+    assert price.priceCents > 0
+    assert price.shippingCents == 0
 
 
 def page(*blocks: str) -> httpx.MockTransport:

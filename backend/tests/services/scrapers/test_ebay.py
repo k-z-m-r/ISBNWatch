@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from app.core.config import Settings
+from app.services.scrapers.base import ScrapedPrice
 from app.services.scrapers.ebay import EbayScraper
 from app.services.scrapers.errors import (
     BookNotFoundError,
@@ -84,8 +85,8 @@ def test_scrape(client_secret: str, host: str) -> None:
     urls: list[httpx.URL] = []
     scraper = EbayScraper("id", client_secret)
     with httpx.Client(transport=ebay(listings, urls=urls)) as client:
-        assert scraper.scrape(DUNE_ISBN, client) == 800
-        assert scraper.scrape(DUNE_ISBN, client) == 800
+        assert scraper.scrape(DUNE_ISBN, client) == ScrapedPrice(800, 0)
+        assert scraper.scrape(DUNE_ISBN, client) == ScrapedPrice(800, 0)
     # Every request goes to the key's environment.
     assert {url.host for url in urls} == {host}
     # The token is fetched once and reused for the second search.

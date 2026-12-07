@@ -1,12 +1,19 @@
 """Interface for scraping book prices from a store."""
 
 from abc import ABC, abstractmethod
-from typing import Self
+from typing import NamedTuple, Self
 
 import httpx
 
 from app.core.config import Settings
 from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
+
+
+class ScrapedPrice(NamedTuple):
+    """A book's current price and shipping cost at a store, in cents."""
+
+    priceCents: int
+    shippingCents: int
 
 
 class PriceScraper(ABC):
@@ -30,15 +37,15 @@ class PriceScraper(ABC):
         return cls()
 
     @abstractmethod
-    def scrape(self, isbn: str, client: httpx.Client) -> int:
-        """Scrape a book's current price.
+    def scrape(self, isbn: str, client: httpx.Client) -> ScrapedPrice:
+        """Scrape a book's current price and shipping cost.
 
         Args:
             isbn: The book's ISBN-13.
             client: The HTTP client to make requests with.
 
         Returns:
-            The book's current price in cents.
+            The book's current price and shipping cost.
         """
         ...
 
