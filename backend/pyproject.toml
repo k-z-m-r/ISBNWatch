@@ -8,7 +8,7 @@ dependencies = [
     "fastapi[standard]~=0.165.0",
     "psycopg[binary]~=3.3.9",
     "pydantic-settings~=2.16.3",
-    "sqlmodel~=0.0.50",
+    "sqlmodel[asyncio]~=0.0.50",
     "tenacity~=9.2.1",
 ]
 
