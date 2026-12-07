@@ -5,7 +5,7 @@ from typing import Any
 import httpx
 import pytest
 
-from app.core.config import settings
+from app.core.config import Settings
 from app.services.scrapers.ebay import EbayScraper
 from app.services.scrapers.errors import (
     BookNotFoundError,
@@ -112,10 +112,7 @@ def test_scrape_errors(transport: httpx.MockTransport, error: type[Exception]) -
             EbayScraper("Me-App-PRD-1", "secret").scrape(DUNE_ISBN, client)
 
 
-def test_from_settings_not_configured() -> None:
+def test_from_settings_not_configured(unconfigured: Settings) -> None:
     """Without keys, the scraper can't be built."""
-    unconfigured = settings.model_copy(
-        update={"EBAY_CLIENT_ID": None, "EBAY_CLIENT_SECRET": None}
-    )
     with pytest.raises(ScraperNotConfiguredError):
         EbayScraper.from_settings(unconfigured)

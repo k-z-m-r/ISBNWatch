@@ -4,7 +4,7 @@ import httpx
 import pytest
 from sqlmodel import Session, col, select
 
-from app.core.config import settings
+from app.core.config import Settings
 from app.jobs.scrape import scrape_prices
 from app.models import Book, PriceHistory, PriceInterest
 from app.models.types import StoreFront
@@ -24,10 +24,11 @@ from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 def test_scrape_prices(
     session: Session,
     book: Book,
+    unconfigured: Settings,
     transport: httpx.MockTransport | None,
     expected: list[str],
 ) -> None:
-    """Active interests get a new price, and failed scrapes are skipped."""
+    """Active interests get a new price, and failed or unconfigured ones are skipped."""
     session.merge(
         Book(isbn=UNKNOWN_ISBN, title="Unknown", author="Unknown", imageUrl=None)
     )
@@ -38,6 +39,10 @@ def test_scrape_prices(
                 isbn=isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
             )
         )
+    # eBay isn't configured, so this interest is skipped.
+    session.merge(
+        PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=True)
+    )
     session.commit()
 
     query = select(PriceHistory).where(
@@ -45,7 +50,7 @@ def test_scrape_prices(
     )
     before = session.exec(query).all()
     with httpx.Client(transport=transport, timeout=20) as client:
-        scrape_prices(session, client, settings)
+        scrape_prices(session, client, unconfigured)
     added = [price for price in session.exec(query).all() if price not in before]
 
     assert [price.isbn for price in added] == expected
