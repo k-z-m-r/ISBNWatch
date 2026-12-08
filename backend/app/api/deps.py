@@ -9,6 +9,9 @@ from sqlmodel import Session
 
 from app.core.db import engine
 
+# Open Library asks apps to identify themselves with a name and a contact.
+USER_AGENT = "ISBNWatch (jeremykazimer@gmail.com)"
+
 
 def get_http_client() -> Generator[httpx.Client]:
     """Open an HTTP client for one request.
@@ -16,7 +19,8 @@ def get_http_client() -> Generator[httpx.Client]:
     Yields:
         The client, closed once the request finishes.
     """
-    with httpx.Client(timeout=10) as client:
+    headers = {"User-Agent": USER_AGENT}
+    with httpx.Client(timeout=10, headers=headers) as client:
         yield client
 
 
