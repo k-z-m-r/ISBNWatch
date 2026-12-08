@@ -1,3 +1,4 @@
+# cspell: ignore pycache
 # Ignore everything, then allow only what the images need.
 *
 !pyproject.toml
