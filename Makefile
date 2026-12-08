@@ -73,6 +73,11 @@ docker-up-dev: ## Start the dev stack and wait until it is healthy
 docker-down-dev: ## Stop the dev stack and delete its database
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
 
+.PHONY: docker-restart-dev
+docker-restart-dev: ## Stop the dev stack, deleting its database, then start it again
+	$(MAKE) docker-down-dev
+	$(MAKE) docker-up-dev
+
 .PHONY: docker-up-prod
 docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is healthy
 	docker compose -f docker-compose.yml up --build -d --wait
@@ -80,6 +85,11 @@ docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is
 .PHONY: docker-down-prod
 docker-down-prod: ## Stop the prod stack
 	docker compose -f docker-compose.yml down
+
+.PHONY: docker-restart-prod
+docker-restart-prod: ## Stop the prod stack, then start it again
+	$(MAKE) docker-down-prod
+	$(MAKE) docker-up-prod
 
 # ==============================================================================
 ##@ Project
