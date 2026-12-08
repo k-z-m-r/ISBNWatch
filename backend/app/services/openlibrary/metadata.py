@@ -10,7 +10,7 @@ from app.services.openlibrary.errors import (
     OpenLibraryUnreachableError,
     RecordNotFoundError,
 )
-from shared.models.types import ISBN
+from shared.models.types import ISBN13
 
 _OPEN_LIBRARY_URL = "https://openlibrary.org"
 _COVERS_URL = "https://covers.openlibrary.org/b/id"
@@ -25,7 +25,7 @@ class BookMetadata(NamedTuple):
     imageUrl: str | None
 
 
-def fetch_metadata(isbn: ISBN, client: httpx.Client) -> BookMetadata:
+def fetch_metadata(isbn: ISBN13, client: httpx.Client) -> BookMetadata:
     """Look up a book's metadata on Open Library by its ISBN.
 
     Args:

@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import PrimaryKeyConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
-from shared.models.types import ISBN
+from shared.models.types import ISBN13
 
 if TYPE_CHECKING:
     from shared.models.interests import PriceInterest
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 class BookBase(SQLModel):
     """A book's fields, shared by the table and the API's book models."""
 
-    isbn: ISBN
+    isbn: ISBN13
     title: str = Field(
         title="Title",
         description="The book's title.",

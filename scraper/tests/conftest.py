@@ -20,7 +20,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from scraper.config import Settings, settings
 from shared.models import Book
-from tests.constants import DUNE_ISBN
+from tests.constants import DUNE_ISBN13
 
 # cspell: ignore poolclass, savepoint, savepoints
 
@@ -82,9 +82,9 @@ async def book(session: AsyncSession) -> Book:
     Returns:
         The saved book.
     """
-    if (existing := await session.get(Book, DUNE_ISBN)) is not None:
+    if (existing := await session.get(Book, DUNE_ISBN13)) is not None:
         return existing
-    book = Book(isbn=DUNE_ISBN, title="Dune", author="Frank Herbert", imageUrl=None)
+    book = Book(isbn=DUNE_ISBN13, title="Dune", author="Frank Herbert", imageUrl=None)
     session.add(book)
     await session.commit()
     return book

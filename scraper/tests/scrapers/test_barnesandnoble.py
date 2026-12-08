@@ -11,7 +11,7 @@ import pytest
 
 from scraper.scrapers.barnesandnoble import BarnesAndNobleScraper
 from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
-from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
+from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
 
 # cspell: ignore barnesandnoble
 
@@ -21,7 +21,7 @@ async def test_scrape() -> None:
     """A book Barnes & Noble sells has a positive price."""
     scraper = BarnesAndNobleScraper()
     async with httpx.AsyncClient(timeout=20) as client:
-        price = await scraper.scrape(DUNE_ISBN, client)
+        price = await scraper.scrape(DUNE_ISBN13, client)
     assert price.priceCents > 0
     assert price.shippingCents == 0
 
@@ -59,7 +59,7 @@ def product_group(sku: str, currency: str = "USD") -> str:
     ("transport", "error"),
     [
         (None, BookNotFoundError),  # Live: an ISBN Barnes & Noble doesn't sell.
-        (page(product_group(DUNE_ISBN)), BookNotFoundError),  # Another edition.
+        (page(product_group(DUNE_ISBN13)), BookNotFoundError),  # Another edition.
         (
             httpx.MockTransport(lambda _: httpx.Response(500)),
             PriceScrapeError,

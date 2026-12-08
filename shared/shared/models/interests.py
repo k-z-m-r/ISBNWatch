@@ -5,7 +5,7 @@
 from sqlalchemy import Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 
-from shared.models.types import ISBN, StoreFront
+from shared.models.types import ISBN13, StoreFront
 
 
 class PriceInterestBase(SQLModel):
@@ -35,4 +35,4 @@ class PriceInterest(PriceInterestBase, table=True):
 
     __table_args__ = (PrimaryKeyConstraint("isbn", "storeFront"),)
 
-    isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
+    isbn: ISBN13 = Field(foreign_key="book.isbn", ondelete="CASCADE")
