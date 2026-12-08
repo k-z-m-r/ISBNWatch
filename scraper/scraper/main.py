@@ -4,6 +4,7 @@ import asyncio
 import logging
 
 from scraper.config import settings
+from scraper.health import start_health_server
 from scraper.scrape import run
 
 logger = logging.getLogger(__name__)
@@ -27,9 +28,22 @@ async def schedule(interval_minutes: int) -> None:
 
 
 def main() -> None:
-    """Scrape prices on the configured interval."""
+    """Start the health server, then scrape on the configured interval."""
     logging.basicConfig(level=logging.INFO)
-    asyncio.run(schedule(settings.SCRAPER_INTERVAL_MINUTES))
+
+    # One event loop for both, so the health server keeps answering while the
+    # scheduler runs.
+    with asyncio.Runner() as runner:
+        # Start answering health checks.
+        server = runner.run(start_health_server())
+        logger.info("Health server listening")
+
+        # Scrape until stopped, then stop answering health checks.
+        try:
+            runner.run(schedule(settings.SCRAPER_INTERVAL_MINUTES))
+        finally:
+            server.close()
+            runner.run(server.wait_closed())
 
 
 if __name__ == "__main__":

@@ -12,6 +12,14 @@ x-after-prestart: &after-prestart
     prestart:
       condition: service_completed_successfully
 
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+  # Check often while starting, so `up --wait` doesn't wait a full interval.
+  start_interval: 2s
+
 services:
   db:
     image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
@@ -42,6 +50,13 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${BACKEND_PORT}:8000"
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:8000{os.environ['BACKEND_API_STR']}/utils/health-check/", timeout=5)
 
   scraper:
     <<: [*app, *after-prestart]
@@ -50,6 +65,13 @@ services:
       target: prod
     restart: unless-stopped
     init: true
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/", timeout=5)
 
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
