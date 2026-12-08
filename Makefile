@@ -36,8 +36,12 @@ backend-test: ## Run the backend tests with coverage (inside the backend contain
 # ==============================================================================
 
 .PHONY: scraper-scrape
-scraper-scrape: ## Save current prices for every active interest (dev stack)
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm scraper python -m scraper.scrape
+scraper-scrape: ## Save current prices now, by restarting the schedule (dev stack)
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml restart scraper
+
+.PHONY: scraper-logs
+scraper-logs: ## Follow the scraper's logs (dev stack)
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f scraper
 
 .PHONY: scraper-test
 scraper-test: ## Run the scraper tests with coverage (inside the scraper container)

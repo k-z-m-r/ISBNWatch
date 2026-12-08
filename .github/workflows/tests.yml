@@ -67,7 +67,7 @@ jobs:
       - name: Run the scraper tests
         run: >-
           docker compose -f docker-compose.yml -f docker-compose.dev.yml
-          run --rm -T scraper make scraper-test
+          exec -T scraper make scraper-test
 
       - name: Stop the dev stack
         if: always()

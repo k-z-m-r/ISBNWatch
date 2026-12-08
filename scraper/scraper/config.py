@@ -14,6 +14,14 @@ class Settings(DatabaseSettings):
     """
 
     # ==========================================================================
+    # Scraper
+    # ==========================================================================
+    # Each run makes one eBay search per active eBay interest, and eBay allows
+    # 5,000 searches a day, so keep active eBay interests times runs a day
+    # under that.
+    SCRAPER_INTERVAL_MINUTES: int
+
+    # ==========================================================================
     # eBay (optional)
     # ==========================================================================
     EBAY_CLIENT_ID: str | None = None

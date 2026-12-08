@@ -43,14 +43,15 @@ services:
     build:
       dockerfile: backend/Dockerfile
       target: prod
-    restart: "no"
+    restart: unless-stopped
+    init: true
     env_file: .env
     environment:
       ENVIRONMENT: prod
     depends_on:
       prestart:
         condition: service_completed_successfully
-    command: ["python", "-m", "scraper.scrape"]
+    command: ["python", "-m", "scraper.scheduler"]
 
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
