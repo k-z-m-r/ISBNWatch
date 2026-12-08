@@ -13,7 +13,7 @@ x-source: &source
 services:
   db:
     ports:
-      - "127.0.0.1:${POSTGRES_PORT}:5432"
+      - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
     volumes:
       - db-data-dev:/var/lib/postgresql
 

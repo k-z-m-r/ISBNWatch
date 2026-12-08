@@ -35,8 +35,8 @@ def main() -> None:
     # scheduler runs.
     with asyncio.Runner() as runner:
         # Start answering health checks.
-        server = runner.run(start_health_server())
-        logger.info("Health server listening")
+        server = runner.run(start_health_server(settings.SCRAPER_HEALTH_PORT))
+        logger.info("Health server listening on port %d", settings.SCRAPER_HEALTH_PORT)
 
         # Scrape until stopped, then stop answering health checks.
         try:

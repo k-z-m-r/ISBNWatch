@@ -16,6 +16,8 @@ class Settings(DatabaseSettings):
     # ==========================================================================
     # Scraper
     # ==========================================================================
+    SCRAPER_HEALTH_PORT: int
+
     # Each run makes one eBay search per active eBay interest, and eBay allows
     # 5,000 searches a day, so keep active eBay interests times runs a day
     # under that.

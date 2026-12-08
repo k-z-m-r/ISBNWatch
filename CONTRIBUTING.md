@@ -108,6 +108,10 @@ BACKEND_API_STR=/api/v1
 - Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section).
 - Keep the sections in the same order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
 
+### Ports
+
+Set each port once in `.env`. A service listens on the same port inside its container as the one published on the host, and its healthcheck reads it from the environment, so no port is written into the code or the Compose files.
+
 ## Pull requests
 
 - Keep each pull request focused on a single change.

@@ -2,8 +2,6 @@
 
 import asyncio
 
-HEALTH_PORT = 8000
-
 _RESPONSE = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
 
 
@@ -21,7 +19,7 @@ async def _respond(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -
     await writer.wait_closed()
 
 
-async def start_health_server(port: int = HEALTH_PORT) -> asyncio.Server:
+async def start_health_server(port: int) -> asyncio.Server:
     """Start answering health checks on localhost.
 
     The server shares the scheduler's event loop, so it stops answering if the
