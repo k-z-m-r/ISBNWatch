@@ -1,33 +1,33 @@
 # cspell: ignore watchfiles
+# Settings shared by the services.
+x-dev: &dev
+  build:
+    target: dev
+  environment: &dev-env
+    ENVIRONMENT: dev
+
+x-source: &source
+  volumes:
+    - ./:/src/
+
 services:
   db:
     ports:
-      - "127.0.0.1:${POSTGRES_PORT}:5432"
+      - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
     volumes:
       - db-data-dev:/var/lib/postgresql
 
   prestart:
-    build:
-      target: dev
-    environment:
-      ENVIRONMENT: dev
+    <<: *dev
 
   backend:
-    build:
-      target: dev
+    <<: [*dev, *source]
     environment:
-      ENVIRONMENT: dev
+      <<: *dev-env
       WATCHFILES_FORCE_POLLING: "true"
-    volumes:
-      - ./:/src/
 
   scraper:
-    build:
-      target: dev
-    environment:
-      ENVIRONMENT: dev
-    volumes:
-      - ./:/src/
+    <<: [*dev, *source]
 
 volumes:
   db-data-dev:

@@ -40,9 +40,7 @@ jobs:
         run: make docker-up-dev
 
       - name: Run the backend tests
-        run: >-
-          docker compose -f docker-compose.yml -f docker-compose.dev.yml
-          exec -T backend make backend-test
+        run: make backend-test-dev
 
       - name: Stop the dev stack
         if: always()
@@ -65,9 +63,7 @@ jobs:
         run: make docker-up-dev
 
       - name: Run the scraper tests
-        run: >-
-          docker compose -f docker-compose.yml -f docker-compose.dev.yml
-          exec -T scraper make scraper-test
+        run: make scraper-test-dev
 
       - name: Stop the dev stack
         if: always()

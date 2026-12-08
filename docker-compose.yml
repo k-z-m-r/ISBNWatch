@@ -1,11 +1,33 @@
-# cspell: ignore isready, sosedoff, sslmode
+# cspell: ignore isready, pgport, sosedoff, sslmode, urllib, urlopen
 name: isbnwatch
+
+# Settings shared by the services.
+x-app: &app
+  env_file: .env
+  environment:
+    ENVIRONMENT: prod
+
+x-after-prestart: &after-prestart
+  depends_on:
+    prestart:
+      condition: service_completed_successfully
+
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+  # Check often while starting, so `up --wait` doesn't wait a full interval.
+  start_interval: 2s
 
 services:
   db:
     image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     restart: unless-stopped
     env_file: .env
+    environment:
+      # Postgres and `pg_isready` both read their port from `PGPORT`.
+      PGPORT: ${POSTGRES_PORT}
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
@@ -14,43 +36,45 @@ services:
     command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
 
   prestart:
+    <<: *app
     build:
       dockerfile: backend/Dockerfile
       target: prod
-    env_file: .env
-    environment:
-      ENVIRONMENT: prod
     depends_on:
       db:
         condition: service_healthy
     command: ["python", "-m", "app.jobs.prestart"]
 
   backend:
+    <<: [*app, *after-prestart]
     build:
       dockerfile: backend/Dockerfile
       target: prod
     restart: unless-stopped
-    env_file: .env
-    environment:
-      ENVIRONMENT: prod
     ports:
-      - "127.0.0.1:${BACKEND_PORT}:8000"
-    depends_on:
-      prestart:
-        condition: service_completed_successfully
+      - "127.0.0.1:${BACKEND_PORT}:${BACKEND_PORT}"
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ['BACKEND_PORT']}{os.environ['BACKEND_API_STR']}/utils/health-check/", timeout=5)
 
   scraper:
+    <<: [*app, *after-prestart]
     build:
       dockerfile: scraper/Dockerfile
       target: prod
     restart: unless-stopped
     init: true
-    env_file: .env
-    environment:
-      ENVIRONMENT: prod
-    depends_on:
-      prestart:
-        condition: service_completed_successfully
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ['SCRAPER_HEALTH_PORT']}/", timeout=5)
 
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
@@ -59,11 +83,11 @@ services:
     environment:
       PGWEB_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
     ports:
-      - "127.0.0.1:${PGWEB_PORT}:8081"
+      - "127.0.0.1:${PGWEB_PORT}:${PGWEB_PORT}"
     depends_on:
       db:
         condition: service_healthy
-    command: ["--readonly"]
+    command: ["--readonly", "--bind=0.0.0.0", "--listen=${PGWEB_PORT}"]
 
 volumes:
   db-data:

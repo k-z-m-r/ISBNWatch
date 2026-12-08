@@ -41,7 +41,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=scraper/pyproject.toml,target=scraper/pyproject.toml \
     uv sync --locked --package isbnwatch-backend
 
-CMD ["fastapi", "run", "--reload", "backend/app/main.py"]
+# The shell expands `BACKEND_PORT`, then `exec` hands its PID to fastapi.
+CMD ["sh", "-c", "exec fastapi run --reload --port \"$BACKEND_PORT\" backend/app/main.py"]
 
 # ==============================================================================
 # Prod: backend dependencies and source only
@@ -70,4 +71,5 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 RUN useradd --system --no-create-home app
 USER app
 
-CMD ["fastapi", "run", "--workers", "4", "backend/app/main.py"]
+# The shell expands `BACKEND_PORT`, then `exec` hands its PID to fastapi.
+CMD ["sh", "-c", "exec fastapi run --workers 4 --port \"$BACKEND_PORT\" backend/app/main.py"]

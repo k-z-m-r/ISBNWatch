@@ -1,11 +1,11 @@
-<!-- cspell: ignore docstrings, pyproject -->
+<!-- cspell: ignore docstrings, healthchecks, pyproject -->
 # Contributing to ISBNWatch
 
 Thanks for your interest in contributing! This guide covers the conventions the project follows.
 
 ## Spell checking
 
-The repository is spell checked with [CSpell](https://cspell.org). Configuration lives in `cspell.json`.
+The repository is spell checked with [CSpell](https://cspell.org), as a prek hook, so `make project-prek` and every commit check spelling. Configuration lives in `cspell.json`.
 
 ### Keep the dictionary small
 
@@ -34,7 +34,22 @@ The repository is a uv workspace with three Python packages:
 - `backend/` (`isbnwatch-backend`) holds the API, its request and response models, and the prestart job. It depends on `shared`.
 - `scraper/` (`isbnwatch-scraper`) holds the scrapers and the scheduler that runs them. It depends on `shared`.
 
-Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them with `make shared-test`, `make backend-test` inside the backend container, or `make scraper-test` inside the scraper container.
+Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them from the host with `make shared-test`, and, with the dev stack up, `make backend-test-dev` and `make scraper-test-dev`.
+
+## Makefile targets
+
+The Makefile is the one place project commands live. Any command run more than once gets a target, and CI and these docs call the target instead of repeating the command. Run `make help` to list them.
+
+Name targets `<service>-<action>`, adding `-<deployment>` when the target runs from the host against the `dev` or `prod` stack:
+
+- `<service>-<action>` runs where you call it. For example, `python-lint` and `shared-test` run on the host, and `backend-test` runs inside the backend container.
+- `<service>-<action>-<deployment>` runs from the host against that stack. For example, `backend-test-dev` runs `backend-test` in the dev stack's backend container, and `docker-up-prod` starts the prod stack.
+
+Targets that only work inside a container say so in their help text, such as "(inside the backend container)".
+
+Each package has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for every package.
+
+Dockerfile `CMD`s, Compose `command:`s and healthchecks stay as they are: they define how containers run, not commands people type.
 
 ## Docstrings
 
@@ -107,6 +122,10 @@ BACKEND_API_STR=/api/v1
 
 - Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section).
 - Keep the sections in the same order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
+
+### Ports
+
+Set each port once in `.env`. A service listens on the same port inside its container as the one published on the host, and its healthcheck reads it from the environment, so no port is written into the code or the Compose files.
 
 ## Pull requests
 
