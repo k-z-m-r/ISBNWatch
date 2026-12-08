@@ -1,10 +1,10 @@
-# cspell: ignore addopts, filterwarnings, sqlmodel, testpaths
 [project]
 name = "isbnwatch-shared"
 version = "0.1.0"
 description = "Models shared by the ISBNWatch services."
 requires-python = ">=3.14"
 dependencies = [
+    "pydantic-settings~=2.16.3",
     "sqlmodel~=0.0.50",
 ]
 

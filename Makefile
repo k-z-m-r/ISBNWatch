@@ -26,14 +26,27 @@ python-check: ## Type check Python code with ty
 ##@ Backend
 # ==============================================================================
 
-.PHONY: backend-scrape
-backend-scrape: ## Save current prices for every active interest (dev stack)
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python -m app.jobs.scrape
-
 .PHONY: backend-test
 backend-test: ## Run the backend tests with coverage (inside the backend container)
 	uv run --locked --directory backend coverage run -m pytest
 	uv run --locked --directory backend coverage report
+
+# ==============================================================================
+##@ Scraper
+# ==============================================================================
+
+.PHONY: scraper-scrape
+scraper-scrape: ## Save current prices now, by restarting the schedule (dev stack)
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml restart scraper
+
+.PHONY: scraper-logs
+scraper-logs: ## Follow the scraper's logs (dev stack)
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f scraper
+
+.PHONY: scraper-test
+scraper-test: ## Run the scraper tests with coverage (inside the scraper container)
+	uv run --locked --directory scraper coverage run -m pytest
+	uv run --locked --directory scraper coverage report
 
 # ==============================================================================
 ##@ Shared
@@ -60,6 +73,11 @@ docker-up-dev: ## Start the dev stack and wait until it is healthy
 docker-down-dev: ## Stop the dev stack and delete its database
 	docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
 
+.PHONY: docker-restart-dev
+docker-restart-dev: ## Stop the dev stack, deleting its database, then start it again
+	$(MAKE) docker-down-dev
+	$(MAKE) docker-up-dev
+
 .PHONY: docker-up-prod
 docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is healthy
 	docker compose -f docker-compose.yml up --build -d --wait
@@ -67,6 +85,11 @@ docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is
 .PHONY: docker-down-prod
 docker-down-prod: ## Stop the prod stack
 	docker compose -f docker-compose.yml down
+
+.PHONY: docker-restart-prod
+docker-restart-prod: ## Stop the prod stack, then start it again
+	$(MAKE) docker-down-prod
+	$(MAKE) docker-up-prod
 
 # ==============================================================================
 ##@ Project

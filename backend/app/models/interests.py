@@ -1,0 +1,21 @@
+"""Request and response models for interests in tracking a book's price."""
+
+from sqlmodel import Field, SQLModel
+
+from shared.models.interests import PriceInterestBase
+from shared.models.types import ISBN, StoreFront
+
+
+class PriceInterestCreate(SQLModel):
+    """A book and the store fronts to track its price at."""
+
+    isbn: ISBN
+    storeFronts: list[StoreFront] = Field(
+        min_length=1,
+        title="Store Fronts",
+        description="The stores to track the book's price at.",
+    )
+
+
+class PriceInterestPublic(PriceInterestBase):
+    """An interest in a book's price at a store front, as returned by the API."""

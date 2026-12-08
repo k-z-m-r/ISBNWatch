@@ -9,18 +9,19 @@ import json
 import httpx
 import pytest
 
-from app.services.scrapers.barnesandnoble import BarnesAndNobleScraper
-from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
+from scraper.scrapers.barnesandnoble import BarnesAndNobleScraper
+from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 # cspell: ignore barnesandnoble
 
 
-def test_scrape() -> None:
+@pytest.mark.anyio
+async def test_scrape() -> None:
     """A book Barnes & Noble sells has a positive price."""
     scraper = BarnesAndNobleScraper()
-    with httpx.Client(timeout=20) as client:
-        price = scraper.scrape(DUNE_ISBN, client)
+    async with httpx.AsyncClient(timeout=20) as client:
+        price = await scraper.scrape(DUNE_ISBN, client)
     assert price.priceCents > 0
     assert price.shippingCents == 0
 
@@ -68,11 +69,12 @@ def product_group(sku: str, currency: str = "USD") -> str:
         (page("{"), PriceScrapeError),  # Malformed JSON-LD.
     ],
 )
-def test_scrape_errors(
+@pytest.mark.anyio
+async def test_scrape_errors(
     transport: httpx.MockTransport | None, error: type[Exception]
 ) -> None:
     """Unsold books, failed requests and unexpected pages raise the matching error."""
     scraper = BarnesAndNobleScraper()
-    with httpx.Client(transport=transport, timeout=20) as client:
+    async with httpx.AsyncClient(transport=transport, timeout=20) as client:
         with pytest.raises(error):
-            scraper.scrape(UNKNOWN_ISBN, client)
+            await scraper.scrape(UNKNOWN_ISBN, client)

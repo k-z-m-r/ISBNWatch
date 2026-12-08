@@ -7,7 +7,6 @@ import httpx
 from fastapi import Depends
 from sqlmodel import Session
 
-from app.core.config import Settings, settings
 from app.core.db import engine
 
 
@@ -36,15 +35,3 @@ def get_session() -> Generator[Session]:
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
-
-
-def get_settings() -> Settings:
-    """Get the application settings.
-
-    Returns:
-        The settings.
-    """
-    return settings
-
-
-SettingsDep = Annotated[Settings, Depends(get_settings)]

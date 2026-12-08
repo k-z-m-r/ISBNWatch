@@ -47,3 +47,28 @@ jobs:
       - name: Stop the dev stack
         if: always()
         run: make docker-down-dev
+
+  scraper:
+    name: Scraper
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create the environment file
+        run: cp .env.example .env
+
+      - name: Start the dev stack
+        run: make docker-up-dev
+
+      - name: Run the scraper tests
+        run: >-
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml
+          exec -T scraper make scraper-test
+
+      - name: Stop the dev stack
+        if: always()
+        run: make docker-down-dev

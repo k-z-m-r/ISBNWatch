@@ -21,5 +21,13 @@ services:
     volumes:
       - ./:/src/
 
+  scraper:
+    build:
+      target: dev
+    environment:
+      ENVIRONMENT: dev
+    volumes:
+      - ./:/src/
+
 volumes:
   db-data-dev:

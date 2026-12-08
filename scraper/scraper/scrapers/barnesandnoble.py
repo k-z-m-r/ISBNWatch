@@ -7,8 +7,8 @@ from typing import override
 
 import httpx
 
-from app.services.scrapers.base import PriceScraper, ScrapedPrice
-from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
+from scraper.scrapers.base import PriceScraper, ScrapedPrice
+from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 BASE_URL = "https://www.barnesandnoble.com"
 
@@ -22,9 +22,9 @@ class BarnesAndNobleScraper(PriceScraper):
     """Scrapes book prices from Barnes & Noble."""
 
     @override
-    def scrape(self, isbn: str, client: httpx.Client) -> ScrapedPrice:
+    async def scrape(self, isbn: str, client: httpx.AsyncClient) -> ScrapedPrice:
         """Scrape a book's current price from Barnes & Noble."""
-        content = self._get_page_content(f"{BASE_URL}/s/{isbn}", isbn, client)
+        content = await self._get_page_content(f"{BASE_URL}/s/{isbn}", isbn, client)
         try:
             group = next(
                 (

@@ -39,6 +39,19 @@ services:
       prestart:
         condition: service_completed_successfully
 
+  scraper:
+    build:
+      dockerfile: scraper/Dockerfile
+      target: prod
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      ENVIRONMENT: prod
+    depends_on:
+      prestart:
+        condition: service_completed_successfully
+
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
     restart: unless-stopped

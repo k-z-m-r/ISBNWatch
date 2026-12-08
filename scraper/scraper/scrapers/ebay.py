@@ -1,13 +1,14 @@
 """Book prices from eBay, through its Browse API."""
 
+import asyncio
 import time
 from typing import Self, override
 
 import httpx
 
-from app.core.config import Settings
-from app.services.scrapers.base import PriceScraper, ScrapedPrice
-from app.services.scrapers.errors import (
+from scraper.config import Settings
+from scraper.scrapers.base import PriceScraper, ScrapedPrice
+from scraper.scrapers.errors import (
     BookNotFoundError,
     PriceScrapeError,
     ScraperNotConfiguredError,
@@ -47,6 +48,7 @@ class EbayScraper(PriceScraper):
 
         self._token: str | None = None
         self._token_expires_at = 0.0
+        self._token_lock = asyncio.Lock()
 
     @classmethod
     @override
@@ -67,10 +69,11 @@ class EbayScraper(PriceScraper):
         )
 
     @override
-    def scrape(self, isbn: str, client: httpx.Client) -> ScrapedPrice:
+    async def scrape(self, isbn: str, client: httpx.AsyncClient) -> ScrapedPrice:
         """Scrape a book's current price from eBay."""
         try:
-            response = client.get(
+            token = await self._get_token(client)
+            response = await client.get(
                 f"{self._base_url}/buy/browse/v1/item_summary/search",
                 params={
                     "gtin": isbn,
@@ -85,7 +88,7 @@ class EbayScraper(PriceScraper):
                     "limit": 50,
                 },
                 headers={
-                    "Authorization": f"Bearer {self._get_token(client)}",
+                    "Authorization": f"Bearer {token}",
                     "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
                 },
             )
@@ -119,8 +122,11 @@ class EbayScraper(PriceScraper):
             priceCents=round(price * 100), shippingCents=round(cheapest * 100)
         )
 
-    def _get_token(self, client: httpx.Client) -> str:
+    async def _get_token(self, client: httpx.AsyncClient) -> str:
         """Get an application token, reusing it until shortly before it expires.
+
+        Concurrent searches wait for one token request instead of each making
+        their own.
 
         Args:
             client: The HTTP client to make requests with.
@@ -128,21 +134,22 @@ class EbayScraper(PriceScraper):
         Returns:
             The token.
         """
-        if self._token is not None and time.monotonic() < self._token_expires_at:
-            return self._token
+        async with self._token_lock:
+            if self._token is not None and time.monotonic() < self._token_expires_at:
+                return self._token
 
-        response = client.post(
-            f"{self._base_url}/identity/v1/oauth2/token",
-            auth=(self._client_id, self._client_secret),
-            data={"grant_type": "client_credentials", "scope": _SCOPE},
-        )
-        response.raise_for_status()
+            response = await client.post(
+                f"{self._base_url}/identity/v1/oauth2/token",
+                auth=(self._client_id, self._client_secret),
+                data={"grant_type": "client_credentials", "scope": _SCOPE},
+            )
+            response.raise_for_status()
 
-        body = response.json()
-        token: str = body["access_token"]
-        self._token = token
+            body = response.json()
+            token: str = body["access_token"]
+            self._token = token
 
-        # Renew a minute early, so a token never expires mid-request.
-        self._token_expires_at = time.monotonic() + body["expires_in"] - 60
+            # Renew a minute early, so a token never expires mid-request.
+            self._token_expires_at = time.monotonic() + body["expires_in"] - 60
 
-        return token
+            return token

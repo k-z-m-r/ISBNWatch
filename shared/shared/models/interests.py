@@ -8,19 +8,8 @@ from sqlmodel import Field, SQLModel
 from shared.models.types import ISBN, StoreFront
 
 
-class PriceInterestCreate(SQLModel):
-    """A book and the store fronts to track its price at."""
-
-    isbn: ISBN
-    storeFronts: list[StoreFront] = Field(
-        min_length=1,
-        title="Store Fronts",
-        description="The stores to track the book's price at.",
-    )
-
-
-class PriceInterestPublic(SQLModel):
-    """An interest in a book's price at a store front."""
+class PriceInterestBase(SQLModel):
+    """An interest's fields, shared by the table and the API's interest models."""
 
     storeFront: StoreFront = Field(
         sa_type=Enum(
@@ -41,7 +30,7 @@ class PriceInterestPublic(SQLModel):
     )
 
 
-class PriceInterest(PriceInterestPublic, table=True):
+class PriceInterest(PriceInterestBase, table=True):
     """An interest in a book's price at a store front."""
 
     __table_args__ = (PrimaryKeyConstraint("isbn", "storeFront"),)

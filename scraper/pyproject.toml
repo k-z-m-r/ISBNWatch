@@ -1,0 +1,43 @@
+# cspell: ignore asyncio
+[project]
+name = "isbnwatch-scraper"
+version = "0.1.0"
+description = "Scrapes book prices for ISBNWatch."
+requires-python = ">=3.14"
+dependencies = [
+    "httpx~=0.29.0",
+    "isbnwatch-shared",
+    "psycopg[binary]~=3.3.9",
+    "sqlmodel[asyncio]~=0.0.50",
+]
+
+[dependency-groups]
+dev = [
+    "coverage~=7.18.0",
+    "pytest~=9.2.0",
+]
+
+[build-system]
+requires = ["uv_build~=0.13.10"]
+build-backend = "uv_build"
+
+[tool.coverage.run]
+source = ["scraper"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-config", "--strict-markers", "-ra"]
+filterwarnings = ["error"]
+
+[tool.uv.build-backend]
+module-name = "scraper"
+module-root = ""
+
+[tool.uv.sources]
+isbnwatch-shared = { workspace = true }

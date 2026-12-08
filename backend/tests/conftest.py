@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.api.deps import get_session
-from app.core.config import Settings, settings
+from app.core.config import settings
 from app.core.db import engine
 from app.main import app
 from shared.models import Book
@@ -51,18 +51,6 @@ def session() -> Generator[Session]:
         ) as test_session:
             yield test_session
         transaction.rollback()
-
-
-@pytest.fixture(scope="session")
-def unconfigured() -> Settings:
-    """Copy the settings, leaving every optional store unconfigured.
-
-    Returns:
-        The copy. The shared settings are left unchanged.
-    """
-    return settings.model_copy(
-        update={"EBAY_CLIENT_ID": None, "EBAY_CLIENT_SECRET": None}
-    )
 
 
 @pytest.fixture
