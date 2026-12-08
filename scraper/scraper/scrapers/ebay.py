@@ -5,9 +5,9 @@ from typing import Self, override
 
 import httpx
 
-from app.core.config import Settings
-from app.services.scrapers.base import PriceScraper, ScrapedPrice
-from app.services.scrapers.errors import (
+from scraper.config import Settings
+from scraper.scrapers.base import PriceScraper, ScrapedPrice
+from scraper.scrapers.errors import (
     BookNotFoundError,
     PriceScrapeError,
     ScraperNotConfiguredError,

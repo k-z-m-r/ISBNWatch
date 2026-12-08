@@ -5,8 +5,8 @@ from typing import NamedTuple, Self
 
 import httpx
 
-from app.core.config import Settings
-from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
+from scraper.config import Settings
+from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 
 class ScrapedPrice(NamedTuple):

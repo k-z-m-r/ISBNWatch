@@ -5,10 +5,10 @@ from typing import Any
 import httpx
 import pytest
 
-from app.core.config import Settings
-from app.services.scrapers.base import ScrapedPrice
-from app.services.scrapers.ebay import EbayScraper
-from app.services.scrapers.errors import (
+from scraper.config import Settings
+from scraper.scrapers.base import ScrapedPrice
+from scraper.scrapers.ebay import EbayScraper
+from scraper.scrapers.errors import (
     BookNotFoundError,
     PriceScrapeError,
     ScraperNotConfiguredError,

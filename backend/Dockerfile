@@ -27,21 +27,23 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
+    --mount=type=bind,source=scraper/pyproject.toml,target=scraper/pyproject.toml \
     --mount=type=bind,source=shared/pyproject.toml,target=shared/pyproject.toml \
-    uv sync --locked --package isbnwatch-backend --no-install-workspace
+    uv sync --locked --package isbnwatch-backend --package isbnwatch-scraper --no-install-workspace
 
 COPY backend/ /src/backend/
+COPY scraper/ /src/scraper/
 COPY shared/ /src/shared/
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --locked --package isbnwatch-backend
+    uv sync --locked --package isbnwatch-backend --package isbnwatch-scraper
 
 CMD ["fastapi", "run", "--reload", "backend/app/main.py"]
 
 # ==============================================================================
-# Prod: backend dependencies and source only
+# Prod: backend and scraper dependencies and source only
 # ==============================================================================
 FROM base AS prod
 
@@ -51,16 +53,18 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
+    --mount=type=bind,source=scraper/pyproject.toml,target=scraper/pyproject.toml \
     --mount=type=bind,source=shared/pyproject.toml,target=shared/pyproject.toml \
-    uv sync --locked --no-dev --package isbnwatch-backend --no-install-workspace
+    uv sync --locked --no-dev --package isbnwatch-backend --package isbnwatch-scraper --no-install-workspace
 
 COPY backend/ /src/backend/
+COPY scraper/ /src/scraper/
 COPY shared/ /src/shared/
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --locked --no-dev --package isbnwatch-backend --no-editable
+    uv sync --locked --no-dev --package isbnwatch-backend --package isbnwatch-scraper --no-editable
 
 RUN useradd --system --no-create-home app
 USER app

@@ -26,14 +26,23 @@ python-check: ## Type check Python code with ty
 ##@ Backend
 # ==============================================================================
 
-.PHONY: backend-scrape
-backend-scrape: ## Save current prices for every active interest (dev stack)
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python -m app.jobs.scrape
-
 .PHONY: backend-test
 backend-test: ## Run the backend tests with coverage (inside the backend container)
 	uv run --locked --directory backend coverage run -m pytest
 	uv run --locked --directory backend coverage report
+
+# ==============================================================================
+##@ Scraper
+# ==============================================================================
+
+.PHONY: scraper-scrape
+scraper-scrape: ## Save current prices for every active interest (dev stack)
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm scraper python -m scraper.scrape
+
+.PHONY: scraper-test
+scraper-test: ## Run the scraper tests with coverage (inside the scraper container)
+	uv run --locked --directory scraper coverage run -m pytest
+	uv run --locked --directory scraper coverage report
 
 # ==============================================================================
 ##@ Shared

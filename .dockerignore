@@ -3,8 +3,11 @@
 !pyproject.toml
 !uv.lock
 !backend/
+!scraper/
 !shared/
 backend/**/__pycache__
 backend/tests
+scraper/**/__pycache__
+scraper/tests
 shared/**/__pycache__
 shared/tests

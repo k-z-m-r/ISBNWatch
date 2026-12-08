@@ -6,6 +6,7 @@ requires-python = ">=3.14"
 members = [
     "isbnwatch",
     "isbnwatch-backend",
+    "isbnwatch-scraper",
     "isbnwatch-shared",
 ]
 
@@ -640,6 +641,37 @@ requires-dist = [
     { name = "pydantic-settings", specifier = "~=2.16.3" },
     { name = "sqlmodel", specifier = "~=0.0.50" },
     { name = "tenacity", specifier = "~=9.2.1" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "coverage", specifier = "~=7.18.0" },
+    { name = "pytest", specifier = "~=9.2.0" },
+]
+
+[[package]]
+name = "isbnwatch-scraper"
+version = "0.1.0"
+source = { editable = "scraper" }
+dependencies = [
+    { name = "httpx" },
+    { name = "isbnwatch-shared" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "sqlmodel" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "coverage" },
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = "~=0.29.0" },
+    { name = "isbnwatch-shared", editable = "shared" },
+    { name = "psycopg", extras = ["binary"], specifier = "~=3.3.9" },
+    { name = "sqlmodel", specifier = "~=0.0.50" },
 ]
 
 [package.metadata.requires-dev]

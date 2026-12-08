@@ -7,8 +7,8 @@ from typing import override
 
 import httpx
 
-from app.services.scrapers.base import PriceScraper, ScrapedPrice
-from app.services.scrapers.errors import BookNotFoundError, PriceScrapeError
+from scraper.scrapers.base import PriceScraper, ScrapedPrice
+from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 BASE_URL = "https://www.barnesandnoble.com"
 

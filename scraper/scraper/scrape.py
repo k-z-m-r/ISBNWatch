@@ -6,15 +6,15 @@ from datetime import UTC, datetime
 import httpx
 from sqlmodel import Session, col, select
 
-from app.core.config import Settings, settings
-from app.core.db import engine
-from app.services.scrapers.base import PriceScraper
-from app.services.scrapers.errors import (
+from scraper.config import Settings, settings
+from scraper.db import engine
+from scraper.scrapers.base import PriceScraper
+from scraper.scrapers.errors import (
     BookNotFoundError,
     PriceScrapeError,
     ScraperNotConfiguredError,
 )
-from app.services.scrapers.registry import get_scraper
+from scraper.scrapers.registry import get_scraper
 from shared.models import PriceHistory, PriceInterest
 from shared.models.types import StoreFront
 

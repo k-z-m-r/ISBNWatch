@@ -36,7 +36,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "shared", "tests"]
+known-first-party = ["app", "scraper", "shared", "tests"]
 
 [tool.uv.workspace]
-members = ["backend", "shared"]
+members = ["backend", "scraper", "shared"]
