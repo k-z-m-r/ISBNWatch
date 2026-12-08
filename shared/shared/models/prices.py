@@ -2,13 +2,11 @@
 
 # cspell: ignore ondelete
 
-from datetime import datetime
-
-from pydantic import computed_field
+from pydantic import AwareDatetime, computed_field
 from sqlalchemy import CheckConstraint, Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 
-from shared.models.types import ISBN13, StoreFront, UTCDateTime
+from shared.models.types import ISBN13, StoreFront
 
 
 class PriceHistoryBase(SQLModel):
@@ -25,8 +23,7 @@ class PriceHistoryBase(SQLModel):
         title="Shipping (cents)",
         description="The observed shipping cost, in cents.",
     )
-    timestamp: datetime = Field(
-        sa_type=UTCDateTime,
+    timestamp: AwareDatetime = Field(
         title="Timestamp",
         description="When the price was fetched, in UTC.",
     )
