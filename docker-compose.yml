@@ -1,6 +1,17 @@
 # cspell: ignore isready, sosedoff, sslmode
 name: isbnwatch
 
+# Settings shared by the services.
+x-app: &app
+  env_file: .env
+  environment:
+    ENVIRONMENT: prod
+
+x-after-prestart: &after-prestart
+  depends_on:
+    prestart:
+      condition: service_completed_successfully
+
 services:
   db:
     image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
@@ -14,43 +25,31 @@ services:
     command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
 
   prestart:
+    <<: *app
     build:
       dockerfile: backend/Dockerfile
       target: prod
-    env_file: .env
-    environment:
-      ENVIRONMENT: prod
     depends_on:
       db:
         condition: service_healthy
     command: ["python", "-m", "app.jobs.prestart"]
 
   backend:
+    <<: [*app, *after-prestart]
     build:
       dockerfile: backend/Dockerfile
       target: prod
     restart: unless-stopped
-    env_file: .env
-    environment:
-      ENVIRONMENT: prod
     ports:
       - "127.0.0.1:${BACKEND_PORT}:8000"
-    depends_on:
-      prestart:
-        condition: service_completed_successfully
 
   scraper:
+    <<: [*app, *after-prestart]
     build:
       dockerfile: scraper/Dockerfile
       target: prod
     restart: unless-stopped
     init: true
-    env_file: .env
-    environment:
-      ENVIRONMENT: prod
-    depends_on:
-      prestart:
-        condition: service_completed_successfully
 
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
