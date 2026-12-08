@@ -9,7 +9,7 @@ from scraper.config import Settings
 from scraper.scrape import scrape_prices
 from shared.models import Book, PriceHistory, PriceInterest
 from shared.models.types import StoreFront
-from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
+from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
 
 
 @pytest.mark.parametrize(
@@ -17,7 +17,7 @@ from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
     [
         # Live: Dune gets a price, and the book Barnes & Noble doesn't sell is
         # skipped.
-        (None, [DUNE_ISBN]),
+        (None, [DUNE_ISBN13]),
         # The site is down: both are skipped.
         (httpx.MockTransport(lambda _: httpx.Response(500)), []),
     ],

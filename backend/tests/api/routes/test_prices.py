@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from shared.models import Book, PriceHistory
 from shared.models.types import StoreFront
-from tests.constants import UNKNOWN_ISBN
+from tests.constants import DUNE_ISBN10, UNKNOWN_ISBN
 
 
 def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
@@ -38,6 +38,13 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
     ] == [(1099, 0, 1099), (1299, 399, 1698)]
     timestamps = [datetime.fromisoformat(price["timestamp"]) for price in prices]
     assert timestamps == sorted(timestamps)
+
+
+def test_read_prices_by_isbn10(client: TestClient, book: Book) -> None:
+    """Prices can be read by the book's ISBN-10."""
+    response = client.get("/prices/", params={"isbn": DUNE_ISBN10})
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["isbn"] == book.isbn
 
 
 def test_unknown_book(client: TestClient) -> None:

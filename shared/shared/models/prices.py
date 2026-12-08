@@ -8,7 +8,7 @@ from pydantic import computed_field
 from sqlalchemy import CheckConstraint, Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 
-from shared.models.types import ISBN, StoreFront, UTCDateTime
+from shared.models.types import ISBN13, StoreFront, UTCDateTime
 
 
 class PriceHistoryBase(SQLModel):
@@ -50,7 +50,7 @@ class PriceHistory(PriceHistoryBase, table=True):
         CheckConstraint('"shippingCents" >= 0', name="shippingCents_non_negative"),
     )
 
-    isbn: ISBN = Field(foreign_key="book.isbn", ondelete="CASCADE")
+    isbn: ISBN13 = Field(foreign_key="book.isbn", ondelete="CASCADE")
     storeFront: StoreFront = Field(
         sa_type=Enum(
             StoreFront,

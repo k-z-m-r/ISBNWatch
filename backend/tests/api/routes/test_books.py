@@ -9,19 +9,21 @@ from sqlmodel import Session
 from app.api.deps import get_http_client
 from app.main import app
 from shared.models import Book
-from tests.constants import UNKNOWN_ISBN
+from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 HOBBIT = "9780547928227"
+HOBBIT_ISBN10 = "054792822X"
 
 
 def test_create_and_read_book(client: TestClient, session: Session) -> None:
-    """A book is created from Open Library, read back, and can't be added twice."""
+    """A book added by its ISBN-10 is saved as its ISBN-13, and only once."""
     if session.get(Book, HOBBIT) is not None:
         pytest.fail(f"Remove {HOBBIT} from the dev database to run this test")
 
-    response = client.post("/books/", json={"isbn": HOBBIT})
+    response = client.post("/books/", json={"isbn": HOBBIT_ISBN10})
     assert response.status_code == status.HTTP_201_CREATED
     created = response.json()
+    assert created["isbn"] == HOBBIT
 
     response = client.get(f"/books/{HOBBIT}")
     assert response.status_code == status.HTTP_200_OK
@@ -29,6 +31,13 @@ def test_create_and_read_book(client: TestClient, session: Session) -> None:
 
     response = client.post("/books/", json={"isbn": HOBBIT})
     assert response.status_code == status.HTTP_409_CONFLICT
+
+
+def test_read_book_by_isbn10(client: TestClient, book: Book) -> None:
+    """A book can be read by its ISBN-10."""
+    response = client.get(f"/books/{DUNE_ISBN10}")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["isbn"] == book.isbn == DUNE_ISBN13
 
 
 @pytest.mark.parametrize(

@@ -14,7 +14,7 @@ from scraper.scrapers.errors import (
     PriceScrapeError,
     ScraperNotConfiguredError,
 )
-from tests.constants import DUNE_ISBN
+from tests.constants import DUNE_ISBN13
 
 # cspell: ignore oauth
 
@@ -88,7 +88,7 @@ async def test_scrape(client_secret: str, host: str) -> None:
     scraper = EbayScraper("id", client_secret)
     async with httpx.AsyncClient(transport=ebay(listings, urls=urls)) as client:
         prices = await asyncio.gather(
-            scraper.scrape(DUNE_ISBN, client), scraper.scrape(DUNE_ISBN, client)
+            scraper.scrape(DUNE_ISBN13, client), scraper.scrape(DUNE_ISBN13, client)
         )
     assert prices == [ScrapedPrice(800, 0)] * 2
     # Every request goes to the key's environment.
@@ -114,7 +114,7 @@ async def test_scrape_errors(
     """Missing listings and failed or unexpected responses raise the matching error."""
     async with httpx.AsyncClient(transport=transport) as client:
         with pytest.raises(error):
-            await EbayScraper("id", "PRD-secret").scrape(DUNE_ISBN, client)
+            await EbayScraper("id", "PRD-secret").scrape(DUNE_ISBN13, client)
 
 
 def test_from_settings_not_configured(unconfigured: Settings) -> None:

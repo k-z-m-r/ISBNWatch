@@ -10,13 +10,13 @@ from app.services.openlibrary.errors import (
     RecordNotFoundError,
 )
 from app.services.openlibrary.metadata import fetch_metadata
-from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
+from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
 
 
 def test_fetch_metadata() -> None:
     """A book on Open Library has a title and an author."""
     with httpx.Client(timeout=10) as client:
-        metadata = fetch_metadata(DUNE_ISBN, client)
+        metadata = fetch_metadata(DUNE_ISBN13, client)
     assert metadata.title
     assert metadata.author
 
