@@ -6,7 +6,7 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.dialects import postgresql
 
-from app.models.types import ISBN, UTCDateTime
+from core.models.types import ISBN, UTCDateTime
 
 EASTERN = timezone(timedelta(hours=-5))
 

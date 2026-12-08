@@ -7,9 +7,9 @@ from sqlmodel import Session, select
 from app.api.deps import get_settings
 from app.core.config import Settings
 from app.main import app
-from app.models import Book
-from app.models.interests import PriceInterest
-from app.models.types import StoreFront
+from core.models import Book
+from core.models.interests import PriceInterest
+from core.models.types import StoreFront
 from tests.constants import UNKNOWN_ISBN
 
 

@@ -1,10 +1,10 @@
 """The scraper for each store that book prices are scraped from."""
 
 from app.core.config import Settings
-from app.models.types import StoreFront
 from app.services.scrapers.barnesandnoble import BarnesAndNobleScraper
 from app.services.scrapers.base import PriceScraper
 from app.services.scrapers.ebay import EbayScraper
+from core.models.types import StoreFront
 
 # cspell: ignore barnesandnoble
 

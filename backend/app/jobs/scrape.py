@@ -8,8 +8,6 @@ from sqlmodel import Session, col, select
 
 from app.core.config import Settings, settings
 from app.core.db import engine
-from app.models import PriceHistory, PriceInterest
-from app.models.types import StoreFront
 from app.services.scrapers.base import PriceScraper
 from app.services.scrapers.errors import (
     BookNotFoundError,
@@ -17,6 +15,8 @@ from app.services.scrapers.errors import (
     ScraperNotConfiguredError,
 )
 from app.services.scrapers.registry import get_scraper
+from core.models import PriceHistory, PriceInterest
+from core.models.types import StoreFront
 
 logger = logging.getLogger(__name__)
 

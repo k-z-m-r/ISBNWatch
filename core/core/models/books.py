@@ -5,11 +5,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import PrimaryKeyConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
-from app.models.types import ISBN
+from core.models.types import ISBN
 
 if TYPE_CHECKING:
-    from app.models.interests import PriceInterest
-    from app.models.prices import PriceHistory
+    from core.models.interests import PriceInterest
+    from core.models.prices import PriceHistory
 
 
 class BookCreate(SQLModel):

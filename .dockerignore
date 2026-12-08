@@ -3,5 +3,8 @@
 !pyproject.toml
 !uv.lock
 !backend/
+!core/
 backend/**/__pycache__
 backend/tests
+core/**/__pycache__
+core/tests

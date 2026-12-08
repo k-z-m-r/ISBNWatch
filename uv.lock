@@ -6,6 +6,7 @@ requires-python = ">=3.14"
 members = [
     "isbnwatch",
     "isbnwatch-backend",
+    "isbnwatch-core",
 ]
 
 [[package]]
@@ -618,6 +619,7 @@ version = "0.1.0"
 source = { editable = "backend" }
 dependencies = [
     { name = "fastapi", extra = ["standard"] },
+    { name = "isbnwatch-core" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "sqlmodel" },
@@ -633,11 +635,35 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = "~=0.165.0" },
+    { name = "isbnwatch-core", editable = "core" },
     { name = "psycopg", extras = ["binary"], specifier = "~=3.3.9" },
     { name = "pydantic-settings", specifier = "~=2.16.3" },
     { name = "sqlmodel", specifier = "~=0.0.50" },
     { name = "tenacity", specifier = "~=9.2.1" },
 ]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "coverage", specifier = "~=7.18.0" },
+    { name = "pytest", specifier = "~=9.2.0" },
+]
+
+[[package]]
+name = "isbnwatch-core"
+version = "0.1.0"
+source = { editable = "core" }
+dependencies = [
+    { name = "sqlmodel" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "coverage" },
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sqlmodel", specifier = "~=0.0.50" }]
 
 [package.metadata.requires-dev]
 dev = [

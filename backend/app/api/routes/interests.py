@@ -5,14 +5,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 
 from app.api.deps import SessionDep, SettingsDep
-from app.models.books import Book
-from app.models.interests import (
+from app.services.scrapers.errors import ScraperNotConfiguredError
+from app.services.scrapers.registry import get_scraper
+from core.models.books import Book
+from core.models.interests import (
     PriceInterest,
     PriceInterestCreate,
     PriceInterestPublic,
 )
-from app.services.scrapers.errors import ScraperNotConfiguredError
-from app.services.scrapers.registry import get_scraper
 
 router = APIRouter(prefix="/interests", tags=["interests"])
 

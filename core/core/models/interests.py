@@ -5,7 +5,7 @@
 from sqlalchemy import Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 
-from app.models.types import ISBN, StoreFront
+from core.models.types import ISBN, StoreFront
 
 
 class PriceInterestCreate(SQLModel):

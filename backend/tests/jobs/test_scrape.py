@@ -6,8 +6,8 @@ from sqlmodel import Session, col, select
 
 from app.core.config import Settings
 from app.jobs.scrape import scrape_prices
-from app.models import Book, PriceHistory, PriceInterest
-from app.models.types import StoreFront
+from core.models import Book, PriceHistory, PriceInterest
+from core.models.types import StoreFront
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 

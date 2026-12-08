@@ -6,8 +6,8 @@ from fastapi import status
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from app.models import Book, PriceHistory
-from app.models.types import StoreFront
+from core.models import Book, PriceHistory
+from core.models.types import StoreFront
 from tests.constants import UNKNOWN_ISBN
 
 

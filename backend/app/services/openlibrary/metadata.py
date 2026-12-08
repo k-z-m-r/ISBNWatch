@@ -5,12 +5,12 @@ from typing import NamedTuple
 
 import httpx
 
-from app.models.types import ISBN
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
     OpenLibraryUnreachableError,
     RecordNotFoundError,
 )
+from core.models.types import ISBN
 
 _OPEN_LIBRARY_URL = "https://openlibrary.org"
 _COVERS_URL = "https://covers.openlibrary.org/b/id"

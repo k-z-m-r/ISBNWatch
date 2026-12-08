@@ -4,14 +4,14 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import HTTPClientDep, SessionDep
-from app.models.books import Book, BookCreate, BookPublic
-from app.models.types import ISBN
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
     OpenLibraryError,
     RecordNotFoundError,
 )
 from app.services.openlibrary.metadata import fetch_metadata
+from core.models.books import Book, BookCreate, BookPublic
+from core.models.types import ISBN
 
 router = APIRouter(prefix="/books", tags=["books"])
 

@@ -6,6 +6,7 @@ description = "FastAPI backend for ISBNWatch."
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]~=0.165.0",
+    "isbnwatch-core",
     "psycopg[binary]~=3.3.9",
     "pydantic-settings~=2.16.3",
     "sqlmodel~=0.0.50",
@@ -39,3 +40,6 @@ filterwarnings = ["error"]
 [tool.uv.build-backend]
 module-name = "app"
 module-root = ""
+
+[tool.uv.sources]
+isbnwatch-core = { workspace = true }
