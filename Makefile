@@ -1,5 +1,8 @@
 .DEFAULT_GOAL := help
 
+COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml
+COMPOSE_PROD := docker compose -f docker-compose.yml
+
 .PHONY: help
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} \
@@ -10,49 +13,73 @@ help: ## Show this help
 ##@ Python
 # ==============================================================================
 
-.PHONY: python-format
-python-format: ## Format Python code with Ruff
-	uv run --locked --all-packages ruff format
+.PHONY: python-check python-format python-lint
 
-.PHONY: python-lint
-python-lint: ## Lint Python code with Ruff, applying safe fixes
-	uv run --locked --all-packages ruff check --fix
+python-check: backend-check scraper-check shared-check ## Type check every package with ty
 
-.PHONY: python-check
-python-check: ## Type check Python code with ty
-	uv run --locked --all-packages ty check
+python-format: backend-format scraper-format shared-format ## Format every package with Ruff
+
+python-lint: backend-lint scraper-lint shared-lint ## Lint every package with Ruff, applying safe fixes
 
 # ==============================================================================
 ##@ Backend
 # ==============================================================================
 
-.PHONY: backend-test
+.PHONY: backend-check backend-format backend-lint backend-test backend-test-dev
+
+backend-check: ## Type check the backend code with ty
+	uv run --locked --all-packages ty check backend
+
+backend-format: ## Format the backend code with Ruff
+	uv run --locked --all-packages ruff format backend
+
+backend-lint: ## Lint the backend code with Ruff, applying safe fixes
+	uv run --locked --all-packages ruff check --fix backend
+
 backend-test: ## Run the backend tests with coverage (inside the backend container)
 	uv run --locked --directory backend coverage run -m pytest
 	uv run --locked --directory backend coverage report
+
+backend-test-dev: ## Run the backend tests in the dev stack's backend container
+	$(COMPOSE_DEV) exec -T backend make backend-test
 
 # ==============================================================================
 ##@ Scraper
 # ==============================================================================
 
-.PHONY: scraper-scrape
-scraper-scrape: ## Save current prices now, by restarting the schedule (dev stack)
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml restart scraper
+.PHONY: scraper-check scraper-format scraper-lint scraper-test scraper-test-dev
 
-.PHONY: scraper-logs
-scraper-logs: ## Follow the scraper's logs (dev stack)
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f scraper
+scraper-check: ## Type check the scraper code with ty
+	uv run --locked --all-packages ty check scraper
 
-.PHONY: scraper-test
+scraper-format: ## Format the scraper code with Ruff
+	uv run --locked --all-packages ruff format scraper
+
+scraper-lint: ## Lint the scraper code with Ruff, applying safe fixes
+	uv run --locked --all-packages ruff check --fix scraper
+
 scraper-test: ## Run the scraper tests with coverage (inside the scraper container)
 	uv run --locked --directory scraper coverage run -m pytest
 	uv run --locked --directory scraper coverage report
+
+scraper-test-dev: ## Run the scraper tests in the dev stack's scraper container
+	$(COMPOSE_DEV) exec -T scraper make scraper-test
 
 # ==============================================================================
 ##@ Shared
 # ==============================================================================
 
-.PHONY: shared-test
+.PHONY: shared-check shared-format shared-lint shared-test
+
+shared-check: ## Type check the shared code with ty
+	uv run --locked --all-packages ty check shared
+
+shared-format: ## Format the shared code with Ruff
+	uv run --locked --all-packages ruff format shared
+
+shared-lint: ## Lint the shared code with Ruff, applying safe fixes
+	uv run --locked --all-packages ruff check --fix shared
+
 shared-test: ## Run the shared tests with coverage
 	uv run --locked --directory shared coverage run -m pytest
 	uv run --locked --directory shared coverage report
@@ -61,32 +88,27 @@ shared-test: ## Run the shared tests with coverage
 ##@ Docker
 # ==============================================================================
 
-.PHONY: docker-volumes-prod
+.PHONY: docker-volumes-prod docker-up-dev docker-down-dev docker-restart-dev docker-up-prod docker-down-prod docker-restart-prod
+
 docker-volumes-prod: ## Create the external volumes prod needs, if missing
 	docker volume inspect db-data > /dev/null 2>&1 || docker volume create db-data
 
-.PHONY: docker-up-dev
 docker-up-dev: ## Start the dev stack and wait until it is healthy
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait
+	$(COMPOSE_DEV) up --build -d --wait
 
-.PHONY: docker-down-dev
 docker-down-dev: ## Stop the dev stack and delete its database
-	docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
+	$(COMPOSE_DEV) down -v
 
-.PHONY: docker-restart-dev
 docker-restart-dev: ## Stop the dev stack, deleting its database, then start it again
 	$(MAKE) docker-down-dev
 	$(MAKE) docker-up-dev
 
-.PHONY: docker-up-prod
 docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is healthy
-	docker compose -f docker-compose.yml up --build -d --wait
+	$(COMPOSE_PROD) up --build -d --wait
 
-.PHONY: docker-down-prod
 docker-down-prod: ## Stop the prod stack
-	docker compose -f docker-compose.yml down
+	$(COMPOSE_PROD) down
 
-.PHONY: docker-restart-prod
 docker-restart-prod: ## Stop the prod stack, then start it again
 	$(MAKE) docker-down-prod
 	$(MAKE) docker-up-prod
@@ -95,10 +117,10 @@ docker-restart-prod: ## Stop the prod stack, then start it again
 ##@ Project
 # ==============================================================================
 
-.PHONY: project-prek
+.PHONY: project-prek project-zizmor
+
 project-prek: ## Run all pre-commit hooks on every file with prek
 	uv run --locked prek run --all-files --show-diff-on-failure
 
-.PHONY: project-zizmor
 project-zizmor: ## Audit GitHub Actions workflows with zizmor
 	uv run --locked zizmor .
