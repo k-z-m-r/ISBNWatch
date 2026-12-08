@@ -1,4 +1,4 @@
-# Ignore everything, then allow only what the backend image needs.
+# Ignore everything, then allow only what the images need.
 *
 !pyproject.toml
 !uv.lock
