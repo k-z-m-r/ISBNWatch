@@ -1,4 +1,4 @@
-# cspell: ignore addopts, asyncio, filterwarnings, psycopg, sqlmodel, testpaths
+# cspell: ignore asyncio
 [project]
 name = "isbnwatch-scraper"
 version = "0.1.0"

@@ -28,12 +28,13 @@ The exception is `requires-python`, which stays a lower bound (`>=`). The exact 
 
 ## Packages
 
-The repository is a uv workspace with two Python packages:
+The repository is a uv workspace with three Python packages:
 
-- `shared/` (`isbnwatch-shared`) holds what the services share: the table models, in `shared/shared/models/`.
-- `backend/` (`isbnwatch-backend`) holds the API, the scrapers and the jobs. It depends on `shared`.
+- `shared/` (`isbnwatch-shared`) holds what the services share: the table models, in `shared/shared/models/`, and `DatabaseSettings`, in `shared/shared/config.py`.
+- `backend/` (`isbnwatch-backend`) holds the API, its request and response models, and the prestart job. It depends on `shared`.
+- `scraper/` (`isbnwatch-scraper`) holds the scrapers and the scheduler that runs them. It depends on `shared`.
 
-Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them with `make shared-test`, or `make backend-test` inside the backend container.
+Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them with `make shared-test`, `make backend-test` inside the backend container, or `make scraper-test` inside the scraper container.
 
 ## Docstrings
 
@@ -64,27 +65,34 @@ title: str = Field(
 )
 ```
 
+Table models and the base models they build on go in `shared/shared/models/`. Models only the API uses, such as `BookCreate` and `BookPublic`, go in `backend/app/models/`.
+
 When you add a models module under `shared/shared/models/`, import its models in `shared/shared/models/__init__.py`. That is what registers their tables.
 
 ## Scrapers
 
-Each store front has a scraper in `app/services/scrapers/`. To add one:
+Each store front has a scraper in `scraper/scraper/scrapers/`. To add one:
 
 - Add the store to `StoreFront` in `shared/shared/models/types.py`.
-- Subclass `PriceScraper` and implement `scrape`, which returns a `ScrapedPrice`: the price and shipping cost in cents, with shipping `0` when it's free or not available. Raise `BookNotFoundError` when the store doesn't sell the book, and `PriceScrapeError` when the price can't be scraped.
-- If the scraper needs settings, such as API keys, add them as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. Store fronts without their settings can't be tracked, and the scrape job skips them.
-- Register the scraper in `_REGISTRY` in `app/services/scrapers/registry.py`.
+- Subclass `PriceScraper` and implement the async `scrape` method, which takes an `httpx.AsyncClient` and returns a `ScrapedPrice`: the price and shipping cost in cents, with shipping `0` when it's free or not available. Raise `BookNotFoundError` when the store doesn't sell the book, and `PriceScrapeError` when the price can't be scraped.
+- If the scraper needs settings, such as API keys, add them to `scraper/scraper/config.py` as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. The scrape job skips store fronts without their settings.
+- Register the scraper in `_REGISTRY` in `scraper/scraper/scrapers/registry.py`.
+
+The scraper service scrapes every active interest each `SCRAPER_INTERVAL_MINUTES`, up to four requests at a time per store front.
 
 ## Environment variables
 
-Settings are read from a `.env` file at the repository root and loaded by `backend/app/core/config.py`.
+Settings are read from a `.env` file at the repository root. `DatabaseSettings` in `shared/shared/config.py` holds the settings every service needs, and each service subclasses it with its own sections:
+
+- `backend/app/core/config.py` for the backend.
+- `scraper/scraper/config.py` for the scraper.
 
 ### `.env` and `.env.example`
 
 - `.env` holds your local values and is ignored by git. Never commit it.
 - `.env.example` is committed and lists every variable with a safe default or placeholder. Never put real secrets in it.
 - To get started, copy `.env.example` to `.env` and fill in your values.
-- When you add, rename or remove a variable, update `.env.example` and `config.py` in the same pull request.
+- When you add, rename or remove a variable, update `.env.example` and the `config.py` that reads it in the same pull request.
 
 ### Sections and prefixes
 
@@ -98,7 +106,7 @@ BACKEND_API_STR=/api/v1
 ```
 
 - Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section).
-- Keep the sections in the same order in `.env`, `.env.example` and `config.py`, and use the same banner comments in `config.py`.
+- Keep the sections in the same order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
 
 ## Pull requests
 

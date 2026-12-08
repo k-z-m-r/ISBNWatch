@@ -13,7 +13,7 @@ from scraper.scrapers.barnesandnoble import BarnesAndNobleScraper
 from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
-# cspell: ignore anyio, barnesandnoble
+# cspell: ignore barnesandnoble
 
 
 @pytest.mark.anyio

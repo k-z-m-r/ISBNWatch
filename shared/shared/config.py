@@ -6,7 +6,7 @@ from pydantic import SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
-# cspell: ignore drivername, psycopg
+# cspell: ignore drivername
 
 
 class DatabaseSettings(BaseSettings):

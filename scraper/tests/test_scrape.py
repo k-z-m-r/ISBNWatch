@@ -11,8 +11,6 @@ from shared.models import Book, PriceHistory, PriceInterest
 from shared.models.types import StoreFront
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
-# cspell: ignore anyio
-
 
 @pytest.mark.parametrize(
     ("transport", "expected"),

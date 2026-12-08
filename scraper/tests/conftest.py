@@ -22,7 +22,7 @@ from scraper.config import Settings, settings
 from shared.models import Book
 from tests.constants import DUNE_ISBN
 
-# cspell: ignore anyio, poolclass, savepoint, savepoints
+# cspell: ignore poolclass, savepoint, savepoints
 
 
 def validate_test_db() -> None:

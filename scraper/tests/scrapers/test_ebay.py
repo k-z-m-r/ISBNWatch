@@ -16,7 +16,7 @@ from scraper.scrapers.errors import (
 )
 from tests.constants import DUNE_ISBN
 
-# cspell: ignore anyio, oauth
+# cspell: ignore oauth
 
 
 def ebay(

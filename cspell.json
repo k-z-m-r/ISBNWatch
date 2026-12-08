@@ -12,7 +12,10 @@
     "uv.lock"
   ],
   "words": [
+    "addopts",
+    "anyio",
     "fastapi",
+    "filterwarnings",
     "healthcheck",
     "isbnwatch",
     "jeremykazimer",
@@ -21,9 +24,12 @@
     "pgweb",
     "prek",
     "prestart",
+    "psycopg",
     "pydantic",
     "pyproject",
     "pytest",
+    "sqlmodel",
+    "testpaths",
     "unconfigured",
     "venv",
     "zizmor"
