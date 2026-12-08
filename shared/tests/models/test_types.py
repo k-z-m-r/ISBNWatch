@@ -1,14 +1,9 @@
 """Tests for the shared field types."""
 
-from datetime import UTC, datetime, timedelta, timezone
-
 import pytest
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy.dialects import postgresql
 
-from shared.models.types import ISBN, ISBN10, ISBN13, UTCDateTime
-
-EASTERN = timezone(timedelta(hours=-5))
+from shared.models.types import ISBN, ISBN10, ISBN13
 
 
 @pytest.mark.parametrize(
@@ -82,26 +77,3 @@ def test_isbn_invalid(value: str, error: str) -> None:
     """An invalid ISBN is rejected with the error for its length."""
     with pytest.raises(ValidationError, match=error):
         TypeAdapter(ISBN).validate_python(value)
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        (None, None),
-        (datetime(2026, 1, 1, 7, tzinfo=EASTERN), datetime(2026, 1, 1, 12, tzinfo=UTC)),
-        (datetime(2026, 1, 1, 12), datetime(2026, 1, 1, 12, tzinfo=UTC)),
-    ],
-)
-def test_utc_datetime(value: datetime | None, expected: datetime | None) -> None:
-    """Loaded datetimes come back in UTC, and saved ones are converted to UTC."""
-    column = UTCDateTime()
-    dialect = postgresql.dialect()
-    loaded = column.process_result_value(value, dialect)
-    assert loaded == expected
-    if loaded is not None:
-        assert loaded.tzinfo == UTC
-    if value is not None and value.tzinfo is None:
-        with pytest.raises(ValueError, match="no time zone"):
-            column.process_bind_param(value, dialect)
-    else:
-        assert column.process_bind_param(value, dialect) == expected

@@ -1,13 +1,10 @@
 """Field types shared by the table models."""
 
-from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator
 from pydantic import Field as PydanticField
-from sqlalchemy import DateTime, Dialect
-from sqlalchemy.types import TypeDecorator
 
 
 def _isbn10_to_isbn13(value: str) -> str:
@@ -112,58 +109,6 @@ ISBN = Annotated[
     AfterValidator(_normalize_isbn),
     PydanticField(title="ISBN", description="An ISBN-10 or ISBN-13."),
 ]
-
-
-class UTCDateTime(TypeDecorator[datetime]):
-    """A timezone-aware datetime column that is stored in UTC.
-
-    Values are converted to UTC before saving and when loaded, since Postgres
-    returns them in the session's time zone. A naive `datetime` is rejected.
-    """
-
-    impl = DateTime(timezone=True)
-    cache_ok = True
-
-    def process_bind_param(
-        self, value: datetime | None, dialect: Dialect
-    ) -> datetime | None:
-        """Convert a datetime to UTC before saving it.
-
-        Args:
-            value: The datetime to save.
-            dialect: The database dialect in use (unused).
-
-        Returns:
-            The datetime in UTC.
-        """
-        del dialect
-
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            msg = f"Naive datetime {value!r} has no time zone"
-            raise ValueError(msg)
-        return value.astimezone(UTC)
-
-    def process_result_value(
-        self, value: datetime | None, dialect: Dialect
-    ) -> datetime | None:
-        """Convert a loaded datetime to UTC.
-
-        Args:
-            value: The datetime as loaded from the database.
-            dialect: The database dialect in use (unused).
-
-        Returns:
-            The datetime in UTC.
-        """
-        del dialect
-
-        if value is None:
-            return None
-        if value.tzinfo is None:
-            return value.replace(tzinfo=UTC)
-        return value.astimezone(UTC)
 
 
 class StoreFront(StrEnum):
