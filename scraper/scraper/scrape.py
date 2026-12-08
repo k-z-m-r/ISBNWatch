@@ -104,4 +104,3 @@ async def run() -> None:
     """Scrape and save the current prices."""
     async with AsyncSession(engine) as session, httpx.AsyncClient(timeout=20) as client:
         await scrape_prices(session, client, settings)
-    await engine.dispose()
