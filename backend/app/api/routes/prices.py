@@ -19,7 +19,7 @@ router = APIRouter(prefix="/prices", tags=["prices"])
 
 
 @router.get("/")
-async def read_prices(
+def read_prices(
     isbn: Annotated[ISBN, Query()], session: SessionDep
 ) -> PriceHistoryPublic:
     """Get a book and its price history by its ISBN.
@@ -33,10 +33,9 @@ async def read_prices(
     """
     # Load the book and its prices together.
     load_prices = selectinload(col(Book.prices))  # ty: ignore[invalid-argument-type]
-    result = await session.exec(
+    book = session.exec(
         select(Book).where(Book.isbn == isbn).options(load_prices)
-    )
-    book = result.first()
+    ).first()
     if book is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
