@@ -13,11 +13,10 @@ from app.services.openlibrary.metadata import fetch_metadata
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 
-@pytest.mark.anyio
-async def test_fetch_metadata() -> None:
+def test_fetch_metadata() -> None:
     """A book on Open Library has a title and an author."""
-    async with httpx.AsyncClient(timeout=10) as client:
-        metadata = await fetch_metadata(DUNE_ISBN, client)
+    with httpx.Client(timeout=10) as client:
+        metadata = fetch_metadata(DUNE_ISBN, client)
     assert metadata.title
     assert metadata.author
 
@@ -44,11 +43,10 @@ async def test_fetch_metadata() -> None:
         ),  # The edition has no work.
     ],
 )
-@pytest.mark.anyio
-async def test_fetch_metadata_errors(
+def test_fetch_metadata_errors(
     transport: httpx.MockTransport | None, error: type[OpenLibraryError]
 ) -> None:
     """Missing, unreachable and incomplete records raise the matching error."""
-    async with httpx.AsyncClient(transport=transport, timeout=10) as client:
+    with httpx.Client(transport=transport, timeout=10) as client:
         with pytest.raises(error):
-            await fetch_metadata(UNKNOWN_ISBN, client)
+            fetch_metadata(UNKNOWN_ISBN, client)

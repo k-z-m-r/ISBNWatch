@@ -1,0 +1,37 @@
+# cspell: ignore addopts, filterwarnings, sqlmodel, testpaths
+[project]
+name = "isbnwatch-shared"
+version = "0.1.0"
+description = "Models shared by the ISBNWatch services."
+requires-python = ">=3.14"
+dependencies = [
+    "sqlmodel~=0.0.50",
+]
+
+[dependency-groups]
+dev = [
+    "coverage~=7.18.0",
+    "pytest~=9.2.0",
+]
+
+[build-system]
+requires = ["uv_build~=0.13.10"]
+build-backend = "uv_build"
+
+[tool.coverage.run]
+source = ["shared"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-config", "--strict-markers", "-ra"]
+filterwarnings = ["error"]
+
+[tool.uv.build-backend]
+module-name = "shared"
+module-root = ""

@@ -2,13 +2,12 @@
 
 import httpx
 import pytest
-from sqlmodel import col, select
-from sqlmodel.ext.asyncio.session import AsyncSession
+from sqlmodel import Session, col, select
 
 from app.core.config import Settings
 from app.jobs.scrape import scrape_prices
-from app.models import Book, PriceHistory, PriceInterest
-from app.models.types import StoreFront
+from shared.models import Book, PriceHistory, PriceInterest
+from shared.models.types import StoreFront
 from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
 
 
@@ -22,39 +21,37 @@ from tests.constants import DUNE_ISBN, UNKNOWN_ISBN
         (httpx.MockTransport(lambda _: httpx.Response(500)), []),
     ],
 )
-@pytest.mark.anyio
-async def test_scrape_prices(
-    session: AsyncSession,
+def test_scrape_prices(
+    session: Session,
     book: Book,
     unconfigured: Settings,
     transport: httpx.MockTransport | None,
     expected: list[str],
 ) -> None:
     """Active interests get a new price, and failed or unconfigured ones are skipped."""
-    await session.merge(
+    session.merge(
         Book(isbn=UNKNOWN_ISBN, title="Unknown", author="Unknown", imageUrl=None)
     )
-    await session.commit()
+    session.commit()
     for isbn in (book.isbn, UNKNOWN_ISBN):
-        await session.merge(
+        session.merge(
             PriceInterest(
                 isbn=isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
             )
         )
     # eBay isn't configured, so this interest is skipped.
-    await session.merge(
+    session.merge(
         PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=True)
     )
-    await session.commit()
+    session.commit()
 
     query = select(PriceHistory).where(
         col(PriceHistory.isbn).in_([book.isbn, UNKNOWN_ISBN])
     )
-    before = (await session.exec(query)).all()
+    before = session.exec(query).all()
     with httpx.Client(transport=transport, timeout=20) as client:
-        await scrape_prices(session, client, unconfigured)
-    after = (await session.exec(query)).all()
-    added = [price for price in after if price not in before]
+        scrape_prices(session, client, unconfigured)
+    added = [price for price in session.exec(query).all() if price not in before]
 
     assert [price.isbn for price in added] == expected
     assert all(price.priceCents > 0 for price in added)

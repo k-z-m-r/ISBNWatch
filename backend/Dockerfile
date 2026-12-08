@@ -27,9 +27,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
+    --mount=type=bind,source=shared/pyproject.toml,target=shared/pyproject.toml \
     uv sync --locked --package isbnwatch-backend --no-install-workspace
 
 COPY backend/ /src/backend/
+COPY shared/ /src/shared/
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
@@ -49,9 +51,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
+    --mount=type=bind,source=shared/pyproject.toml,target=shared/pyproject.toml \
     uv sync --locked --no-dev --package isbnwatch-backend --no-install-workspace
 
 COPY backend/ /src/backend/
+COPY shared/ /src/shared/
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \

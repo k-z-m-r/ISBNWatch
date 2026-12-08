@@ -5,20 +5,20 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 
 from app.api.deps import SessionDep, SettingsDep
-from app.models.books import Book
-from app.models.interests import (
+from app.services.scrapers.errors import ScraperNotConfiguredError
+from app.services.scrapers.registry import get_scraper
+from shared.models.books import Book
+from shared.models.interests import (
     PriceInterest,
     PriceInterestCreate,
     PriceInterestPublic,
 )
-from app.services.scrapers.errors import ScraperNotConfiguredError
-from app.services.scrapers.registry import get_scraper
 
 router = APIRouter(prefix="/interests", tags=["interests"])
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def create_interests(
+def create_interests(
     interests_in: PriceInterestCreate, session: SessionDep, settings: SettingsDep
 ) -> list[PriceInterestPublic]:
     """Start tracking a book's price at the given store fronts.
@@ -33,7 +33,7 @@ async def create_interests(
     """
     # Interests can only be added to a saved book.
     isbn = interests_in.isbn
-    if await session.get(Book, isbn) is None:
+    if session.get(Book, isbn) is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
         )
@@ -54,7 +54,7 @@ async def create_interests(
     # Find the store fronts that already have an interest, active or not.
     interests = {
         interest.storeFront: interest
-        for interest in await session.exec(
+        for interest in session.exec(
             select(PriceInterest).where(
                 PriceInterest.isbn == isbn,
                 col(PriceInterest.storeFront).in_(store_fronts),
@@ -74,9 +74,9 @@ async def create_interests(
 
     # Save the new interests, unless another request saved the same ones first.
     try:
-        await session.commit()
+        session.commit()
     except IntegrityError as error:
-        await session.rollback()
+        session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Interest already exists"
         ) from error

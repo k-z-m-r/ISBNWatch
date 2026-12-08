@@ -4,20 +4,20 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import HTTPClientDep, SessionDep
-from app.models.books import Book, BookCreate, BookPublic
-from app.models.types import ISBN
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
     OpenLibraryError,
     RecordNotFoundError,
 )
 from app.services.openlibrary.metadata import fetch_metadata
+from shared.models.books import Book, BookCreate, BookPublic
+from shared.models.types import ISBN
 
 router = APIRouter(prefix="/books", tags=["books"])
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def create_book(
+def create_book(
     book_in: BookCreate, session: SessionDep, http_client: HTTPClientDep
 ) -> BookPublic:
     """Add a book by its ISBN.
@@ -31,14 +31,14 @@ async def create_book(
         The new book.
     """
     # Each ISBN can only be added once.
-    if await session.get(Book, book_in.isbn) is not None:
+    if session.get(Book, book_in.isbn) is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         )
 
     # Fill in the title, author, etc. from the ISBN.
     try:
-        metadata = await fetch_metadata(book_in.isbn, http_client)
+        metadata = fetch_metadata(book_in.isbn, http_client)
     except RecordNotFoundError as error:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -59,9 +59,9 @@ async def create_book(
     # Save the book, unless another request saved the same ISBN first.
     session.add(book)
     try:
-        await session.commit()
+        session.commit()
     except IntegrityError as error:
-        await session.rollback()
+        session.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         ) from error
@@ -70,7 +70,7 @@ async def create_book(
 
 
 @router.get("/{isbn}")
-async def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
+def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
     """Get a book by its ISBN.
 
     Args:
@@ -81,7 +81,7 @@ async def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
         The book.
     """
     # Look up the book by its primary key.
-    book = await session.get(Book, isbn)
+    book = session.get(Book, isbn)
     if book is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"

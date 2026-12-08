@@ -1,4 +1,4 @@
-<!-- cspell: ignore docstrings, pyproject, selectinload -->
+<!-- cspell: ignore docstrings, pyproject -->
 # Contributing to ISBNWatch
 
 Thanks for your interest in contributing! This guide covers the conventions the project follows.
@@ -25,6 +25,15 @@ When a word reaches three files, move it into `cspell.json` and remove the inlin
 Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`) and a full version, for example `ruff~=0.17.2`. This allows patch updates (`>=0.17.2, <0.18`) while blocking upgrades that may break things.
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
+
+## Packages
+
+The repository is a uv workspace with two Python packages:
+
+- `shared/` (`isbnwatch-shared`) holds what the services share: the table models, in `shared/shared/models/`.
+- `backend/` (`isbnwatch-backend`) holds the API, the scrapers and the jobs. It depends on `shared`.
+
+Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them with `make shared-test`, or `make backend-test` inside the backend container.
 
 ## Docstrings
 
@@ -55,22 +64,13 @@ title: str = Field(
 )
 ```
 
-When you add a models module under `app/models/`, import its models in `app/models/__init__.py`. That is what registers their tables.
-
-## Database
-
-The backend talks to Postgres asynchronously, through SQLModel's `AsyncSession`.
-
-- Await every database call, such as `get`, `exec`, `merge`, `commit` and `rollback`. `add` is the exception, since it doesn't reach the database until the next commit.
-- Load relationships up front with `selectinload`. In async code, reading a relationship that wasn't loaded raises an error instead of quietly running a query.
-- Keep blocking calls, such as synchronous HTTP requests or `time.sleep`, out of `async` functions. They stall everything else running on the event loop.
-- Tests that use the database are async and marked `@pytest.mark.anyio`.
+When you add a models module under `shared/shared/models/`, import its models in `shared/shared/models/__init__.py`. That is what registers their tables.
 
 ## Scrapers
 
 Each store front has a scraper in `app/services/scrapers/`. To add one:
 
-- Add the store to `StoreFront` in `app/models/types.py`.
+- Add the store to `StoreFront` in `shared/shared/models/types.py`.
 - Subclass `PriceScraper` and implement `scrape`, which returns a `ScrapedPrice`: the price and shipping cost in cents, with shipping `0` when it's free or not available. Raise `BookNotFoundError` when the store doesn't sell the book, and `PriceScrapeError` when the price can't be scraped.
 - If the scraper needs settings, such as API keys, add them as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. Store fronts without their settings can't be tracked, and the scrape job skips them.
 - Register the scraper in `_REGISTRY` in `app/services/scrapers/registry.py`.

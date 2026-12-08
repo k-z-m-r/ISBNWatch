@@ -1,4 +1,4 @@
-# cspell: ignore addopts, asyncio, filterwarnings, psycopg, sqlmodel, testpaths
+# cspell: ignore addopts, filterwarnings, psycopg, sqlmodel, testpaths
 [project]
 name = "isbnwatch-backend"
 version = "0.1.0"
@@ -6,9 +6,10 @@ description = "FastAPI backend for ISBNWatch."
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]~=0.165.0",
+    "isbnwatch-shared",
     "psycopg[binary]~=3.3.9",
     "pydantic-settings~=2.16.3",
-    "sqlmodel[asyncio]~=0.0.50",
+    "sqlmodel~=0.0.50",
     "tenacity~=9.2.1",
 ]
 
@@ -39,3 +40,6 @@ filterwarnings = ["error"]
 [tool.uv.build-backend]
 module-name = "app"
 module-root = ""
+
+[tool.uv.sources]
+isbnwatch-shared = { workspace = true }
