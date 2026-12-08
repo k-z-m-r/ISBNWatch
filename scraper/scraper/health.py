@@ -2,8 +2,6 @@
 
 import asyncio
 
-_RESPONSE = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-
 
 async def _respond(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
     """Answer any request with `200 OK`, then close the connection.
@@ -12,9 +10,12 @@ async def _respond(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -
         reader: The connection's incoming stream.
         writer: The connection's outgoing stream.
     """
+    # Wait for the end of the request's headers; their content doesn't matter.
     await reader.readuntil(b"\r\n\r\n")
-    writer.write(_RESPONSE)
+
+    writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
     await writer.drain()
+
     writer.close()
     await writer.wait_closed()
 

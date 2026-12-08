@@ -1,4 +1,4 @@
-<!-- cspell: ignore docstrings, pyproject -->
+<!-- cspell: ignore docstrings, healthchecks, pyproject -->
 # Contributing to ISBNWatch
 
 Thanks for your interest in contributing! This guide covers the conventions the project follows.
