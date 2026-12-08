@@ -8,12 +8,11 @@ from pydantic import computed_field
 from sqlalchemy import CheckConstraint, Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 
-from shared.models.books import BookPublic
 from shared.models.types import ISBN, StoreFront, UTCDateTime
 
 
-class PricePoint(SQLModel):
-    """A price observed at a given time."""
+class PriceHistoryBase(SQLModel):
+    """A price's fields, shared by the table and the API's price models."""
 
     priceCents: int = Field(
         ge=0,
@@ -42,7 +41,7 @@ class PricePoint(SQLModel):
         return self.priceCents + self.shippingCents
 
 
-class PriceHistory(PricePoint, table=True):
+class PriceHistory(PriceHistoryBase, table=True):
     """One observed price for a book from a store front at a given time."""
 
     __table_args__ = (
@@ -64,26 +63,4 @@ class PriceHistory(PricePoint, table=True):
         ),
         title="Store Front",
         description="The store the price was fetched from.",
-    )
-
-
-class StoreFrontPrices(SQLModel):
-    """A store front and the prices observed there."""
-
-    storeFront: StoreFront = Field(
-        title="Store Front",
-        description="The store the prices were fetched from.",
-    )
-    prices: list[PricePoint] = Field(
-        title="Prices",
-        description="The prices observed at the store front.",
-    )
-
-
-class PriceHistoryPublic(BookPublic):
-    """A book and its price history as returned by the API."""
-
-    storeFronts: list[StoreFrontPrices] = Field(
-        title="Store Fronts",
-        description="The book's observed prices, grouped by store front.",
     )

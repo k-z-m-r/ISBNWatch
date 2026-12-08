@@ -12,15 +12,10 @@ if TYPE_CHECKING:
     from shared.models.prices import PriceHistory
 
 
-class BookCreate(SQLModel):
-    """A book's ISBN."""
+class BookBase(SQLModel):
+    """A book's fields, shared by the table and the API's book models."""
 
     isbn: ISBN
-
-
-class BookPublic(BookCreate):
-    """A book as returned by the API."""
-
     title: str = Field(
         title="Title",
         description="The book's title.",
@@ -35,7 +30,7 @@ class BookPublic(BookCreate):
     )
 
 
-class Book(BookPublic, table=True):
+class Book(BookBase, table=True):
     """A book, identified by its ISBN."""
 
     __table_args__ = (PrimaryKeyConstraint("isbn"),)

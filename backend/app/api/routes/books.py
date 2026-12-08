@@ -4,13 +4,14 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import HTTPClientDep, SessionDep
+from app.models.books import BookCreate, BookPublic
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
     OpenLibraryError,
     RecordNotFoundError,
 )
 from app.services.openlibrary.metadata import fetch_metadata
-from shared.models.books import Book, BookCreate, BookPublic
+from shared.models.books import Book
 from shared.models.types import ISBN
 
 router = APIRouter(prefix="/books", tags=["books"])
@@ -66,7 +67,7 @@ def create_book(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         ) from error
 
-    return book
+    return BookPublic.model_validate(book, from_attributes=True)
 
 
 @router.get("/{isbn}")
@@ -87,4 +88,4 @@ def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
         )
 
-    return book
+    return BookPublic.model_validate(book, from_attributes=True)
