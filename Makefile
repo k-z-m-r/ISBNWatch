@@ -36,6 +36,15 @@ backend-test: ## Run the backend tests with coverage (inside the backend contain
 	uv run --locked --directory backend coverage report
 
 # ==============================================================================
+##@ Core
+# ==============================================================================
+
+.PHONY: core-test
+core-test: ## Run the core tests with coverage
+	uv run --locked --directory core coverage run -m pytest
+	uv run --locked --directory core coverage report
+
+# ==============================================================================
 ##@ Docker
 # ==============================================================================
 
