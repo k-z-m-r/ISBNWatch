@@ -9,9 +9,9 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import col, select
 
 from app.api.deps import SessionDep
-from core.models.books import Book
-from core.models.prices import PriceHistoryPublic, PricePoint, StoreFrontPrices
-from core.models.types import ISBN
+from shared.models.books import Book
+from shared.models.prices import PriceHistoryPublic, PricePoint, StoreFrontPrices
+from shared.models.types import ISBN
 
 # cspell: ignore selectinload
 

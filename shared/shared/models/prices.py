@@ -8,8 +8,8 @@ from pydantic import computed_field
 from sqlalchemy import CheckConstraint, Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 
-from core.models.books import BookPublic
-from core.models.types import ISBN, StoreFront, UTCDateTime
+from shared.models.books import BookPublic
+from shared.models.types import ISBN, StoreFront, UTCDateTime
 
 
 class PricePoint(SQLModel):

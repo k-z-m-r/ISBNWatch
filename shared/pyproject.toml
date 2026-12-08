@@ -1,6 +1,6 @@
 # cspell: ignore addopts, filterwarnings, sqlmodel, testpaths
 [project]
-name = "isbnwatch-core"
+name = "isbnwatch-shared"
 version = "0.1.0"
 description = "Models shared by the ISBNWatch services."
 requires-python = ">=3.14"
@@ -19,7 +19,7 @@ requires = ["uv_build~=0.13.10"]
 build-backend = "uv_build"
 
 [tool.coverage.run]
-source = ["core"]
+source = ["shared"]
 branch = true
 
 [tool.coverage.report]
@@ -33,5 +33,5 @@ addopts = ["--strict-config", "--strict-markers", "-ra"]
 filterwarnings = ["error"]
 
 [tool.uv.build-backend]
-module-name = "core"
+module-name = "shared"
 module-root = ""

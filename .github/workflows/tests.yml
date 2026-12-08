@@ -8,8 +8,8 @@ on:
 permissions: {}
 
 jobs:
-  core:
-    name: Core
+  shared:
+    name: Shared
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -20,8 +20,8 @@ jobs:
 
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
 
-      - name: Run the core tests
-        run: make core-test
+      - name: Run the shared tests
+        run: make shared-test
 
   backend:
     name: Backend

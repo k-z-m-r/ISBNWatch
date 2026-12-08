@@ -17,7 +17,7 @@ from app.api.deps import get_session
 from app.core.config import Settings, settings
 from app.core.db import engine
 from app.main import app
-from core.models import Book
+from shared.models import Book
 from tests.constants import DUNE_ISBN
 
 # cspell: ignore savepoint, savepoints

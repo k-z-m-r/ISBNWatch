@@ -15,8 +15,8 @@ from app.services.scrapers.errors import (
     ScraperNotConfiguredError,
 )
 from app.services.scrapers.registry import get_scraper
-from core.models import PriceHistory, PriceInterest
-from core.models.types import StoreFront
+from shared.models import PriceHistory, PriceInterest
+from shared.models.types import StoreFront
 
 logger = logging.getLogger(__name__)
 

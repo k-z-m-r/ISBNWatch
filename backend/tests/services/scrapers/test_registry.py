@@ -5,7 +5,7 @@ from pydantic import SecretStr
 
 from app.core.config import Settings, settings
 from app.services.scrapers.registry import get_scraper
-from core.models.types import StoreFront
+from shared.models.types import StoreFront
 
 
 @pytest.fixture(scope="module")

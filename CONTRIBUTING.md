@@ -26,6 +26,15 @@ Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`)
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
 
+## Packages
+
+The repository is a uv workspace with two Python packages:
+
+- `shared/` (`isbnwatch-shared`) holds what the services share: the table models, in `shared/shared/models/`.
+- `backend/` (`isbnwatch-backend`) holds the API, the scrapers and the jobs. It depends on `shared`.
+
+Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them with `make shared-test`, or `make backend-test` inside the backend container.
+
 ## Docstrings
 
 Write docstrings in [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings), without types. The type hints already give them.
@@ -55,13 +64,13 @@ title: str = Field(
 )
 ```
 
-When you add a models module under `app/models/`, import its models in `app/models/__init__.py`. That is what registers their tables.
+When you add a models module under `shared/shared/models/`, import its models in `shared/shared/models/__init__.py`. That is what registers their tables.
 
 ## Scrapers
 
 Each store front has a scraper in `app/services/scrapers/`. To add one:
 
-- Add the store to `StoreFront` in `app/models/types.py`.
+- Add the store to `StoreFront` in `shared/shared/models/types.py`.
 - Subclass `PriceScraper` and implement `scrape`, which returns a `ScrapedPrice`: the price and shipping cost in cents, with shipping `0` when it's free or not available. Raise `BookNotFoundError` when the store doesn't sell the book, and `PriceScrapeError` when the price can't be scraped.
 - If the scraper needs settings, such as API keys, add them as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. Store fronts without their settings can't be tracked, and the scrape job skips them.
 - Register the scraper in `_REGISTRY` in `app/services/scrapers/registry.py`.

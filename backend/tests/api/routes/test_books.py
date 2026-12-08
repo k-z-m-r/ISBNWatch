@@ -8,7 +8,7 @@ from sqlmodel import Session
 
 from app.api.deps import get_http_client
 from app.main import app
-from core.models import Book
+from shared.models import Book
 from tests.constants import UNKNOWN_ISBN
 
 HOBBIT = "9780547928227"

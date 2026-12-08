@@ -10,8 +10,8 @@ from app.services.openlibrary.errors import (
     RecordNotFoundError,
 )
 from app.services.openlibrary.metadata import fetch_metadata
-from core.models.books import Book, BookCreate, BookPublic
-from core.models.types import ISBN
+from shared.models.books import Book, BookCreate, BookPublic
+from shared.models.types import ISBN
 
 router = APIRouter(prefix="/books", tags=["books"])
 
