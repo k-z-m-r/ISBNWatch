@@ -1,5 +1,6 @@
 """Tests for the eBay scraper, using made-up API responses."""
 
+import asyncio
 from typing import Any
 
 import httpx
@@ -15,7 +16,7 @@ from scraper.scrapers.errors import (
 )
 from tests.constants import DUNE_ISBN
 
-# cspell: ignore oauth
+# cspell: ignore anyio, oauth
 
 
 def ebay(
@@ -75,7 +76,8 @@ def listing(price: str, shipping: str | None) -> dict[str, Any]:
     ("client_secret", "host"),
     [("PRD-secret", "api.ebay.com"), ("SBX-secret", "api.sandbox.ebay.com")],
 )
-def test_scrape(client_secret: str, host: str) -> None:
+@pytest.mark.anyio
+async def test_scrape(client_secret: str, host: str) -> None:
     """The listing with the lowest price plus shipping wins, without shipping."""
     listings = [
         listing("5.00", "10.00"),  # Cheapest item, but $15 with shipping.
@@ -84,12 +86,14 @@ def test_scrape(client_secret: str, host: str) -> None:
     ]
     urls: list[httpx.URL] = []
     scraper = EbayScraper("id", client_secret)
-    with httpx.Client(transport=ebay(listings, urls=urls)) as client:
-        assert scraper.scrape(DUNE_ISBN, client) == ScrapedPrice(800, 0)
-        assert scraper.scrape(DUNE_ISBN, client) == ScrapedPrice(800, 0)
+    async with httpx.AsyncClient(transport=ebay(listings, urls=urls)) as client:
+        prices = await asyncio.gather(
+            scraper.scrape(DUNE_ISBN, client), scraper.scrape(DUNE_ISBN, client)
+        )
+    assert prices == [ScrapedPrice(800, 0)] * 2
     # Every request goes to the key's environment.
     assert {url.host for url in urls} == {host}
-    # The token is fetched once and reused for the second search.
+    # The token is fetched once and shared by both concurrent searches.
     assert sum(url.path.endswith("/oauth2/token") for url in urls) == 1
 
 
@@ -103,11 +107,14 @@ def test_scrape(client_secret: str, host: str) -> None:
         (ebay([listing("free", "0.00")]), PriceScrapeError),  # Malformed price.
     ],
 )
-def test_scrape_errors(transport: httpx.MockTransport, error: type[Exception]) -> None:
+@pytest.mark.anyio
+async def test_scrape_errors(
+    transport: httpx.MockTransport, error: type[Exception]
+) -> None:
     """Missing listings and failed or unexpected responses raise the matching error."""
-    with httpx.Client(transport=transport) as client:
+    async with httpx.AsyncClient(transport=transport) as client:
         with pytest.raises(error):
-            EbayScraper("id", "PRD-secret").scrape(DUNE_ISBN, client)
+            await EbayScraper("id", "PRD-secret").scrape(DUNE_ISBN, client)
 
 
 def test_from_settings_not_configured(unconfigured: Settings) -> None:

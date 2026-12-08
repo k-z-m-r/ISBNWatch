@@ -1,30 +1,35 @@
 """Record the current price for every active price interest."""
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 
 import httpx
-from sqlmodel import Session, col, select
+from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from scraper.config import Settings, settings
 from scraper.db import engine
 from scraper.scrapers.base import PriceScraper
-from scraper.scrapers.errors import (
-    BookNotFoundError,
-    PriceScrapeError,
-    ScraperNotConfiguredError,
-)
+from scraper.scrapers.errors import BookNotFoundError, ScraperNotConfiguredError
 from scraper.scrapers.registry import get_scraper
 from shared.models import PriceHistory, PriceInterest
 from shared.models.types import StoreFront
 
 logger = logging.getLogger(__name__)
 
+CONCURRENCY = 4
 
-def scrape_prices(session: Session, client: httpx.Client, settings: Settings) -> None:
+
+async def scrape_prices(
+    session: AsyncSession, client: httpx.AsyncClient, settings: Settings
+) -> None:
     """Add a price history row for every active price interest.
 
-    Interests at store fronts whose scraper isn't configured are skipped.
+    Interests are scraped concurrently, up to `CONCURRENCY` at a time per store
+    front, and saved together once all of them finish. Interests at store fronts
+    whose scraper isn't configured are skipped, and an interest that fails is
+    logged without stopping the others.
 
     Args:
         session: The database session to save rows with.
@@ -37,28 +42,22 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
         col(PriceInterest.active)
     )
     scrapers: dict[StoreFront, PriceScraper] = {}
-    for store_front in map(StoreFront, session.exec(active_store_fronts.distinct())):
+    for store_front in map(
+        StoreFront, await session.exec(active_store_fronts.distinct())
+    ):
         try:
             scrapers[store_front] = get_scraper(store_front, settings)
         except ScraperNotConfiguredError:
             logger.warning("%s is not configured, skipping it", store_front)
+    limits = {store_front: asyncio.Semaphore(CONCURRENCY) for store_front in scrapers}
 
-    active_interests = select(PriceInterest.isbn, PriceInterest.storeFront).where(
-        col(PriceInterest.active)
-    )
-    for isbn, store_front in session.exec(active_interests):
-        scraper = scrapers.get(StoreFront(store_front))
-        if scraper is None:
-            continue
-
-        try:
-            price = scraper.scrape(isbn, client)
-        except BookNotFoundError:
-            logger.info("%s doesn't sell %s", store_front, isbn)
-            continue
-        except PriceScrapeError:
-            logger.exception("Could not scrape %s from %s", isbn, store_front)
-            continue
+    async def scrape(isbn: str, store_front: StoreFront) -> PriceHistory | None:
+        async with limits[store_front]:
+            try:
+                price = await scrapers[store_front].scrape(isbn, client)
+            except BookNotFoundError:
+                logger.info("%s doesn't sell %s", store_front, isbn)
+                return None
         logger.info(
             "%s at %s is $%d.%02d + $%d.%02d shipping",
             isbn,
@@ -68,23 +67,50 @@ def scrape_prices(session: Session, client: httpx.Client, settings: Settings) ->
             price.shippingCents // 100,
             price.shippingCents % 100,
         )
-        session.add(
-            PriceHistory(
-                isbn=isbn,
-                storeFront=store_front,
-                priceCents=price.priceCents,
-                shippingCents=price.shippingCents,
-                timestamp=datetime.now(UTC),
-            )
+        return PriceHistory(
+            isbn=isbn,
+            storeFront=store_front,
+            priceCents=price.priceCents,
+            shippingCents=price.shippingCents,
+            timestamp=datetime.now(UTC),
         )
-    session.commit()
+
+    active_interests = select(PriceInterest.isbn, PriceInterest.storeFront).where(
+        col(PriceInterest.active)
+    )
+    interests = [
+        (isbn, StoreFront(store_front))
+        for isbn, store_front in await session.exec(active_interests)
+        if StoreFront(store_front) in scrapers
+    ]
+    results = await asyncio.gather(
+        *(scrape(isbn, store_front) for isbn, store_front in interests),
+        return_exceptions=True,
+    )
+
+    # The session isn't safe to share between tasks, so rows are only added
+    # once every task has finished.
+    for (isbn, store_front), result in zip(interests, results, strict=True):
+        if isinstance(result, BaseException):
+            logger.error(
+                "Could not scrape %s from %s", isbn, store_front, exc_info=result
+            )
+        elif result is not None:
+            session.add(result)
+    await session.commit()
+
+
+async def run() -> None:
+    """Scrape and save the current prices."""
+    async with AsyncSession(engine) as session, httpx.AsyncClient(timeout=20) as client:
+        await scrape_prices(session, client, settings)
+    await engine.dispose()
 
 
 def main() -> None:
-    """Scrape and save the current prices."""
+    """Scrape and save the current prices, logging each one."""
     logging.basicConfig(level=logging.INFO)
-    with Session(engine) as session, httpx.Client(timeout=20) as client:
-        scrape_prices(session, client, settings)
+    asyncio.run(run())
 
 
 if __name__ == "__main__":

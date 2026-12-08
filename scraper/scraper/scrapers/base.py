@@ -37,7 +37,7 @@ class PriceScraper(ABC):
         return cls()
 
     @abstractmethod
-    def scrape(self, isbn: str, client: httpx.Client) -> ScrapedPrice:
+    async def scrape(self, isbn: str, client: httpx.AsyncClient) -> ScrapedPrice:
         """Scrape a book's current price and shipping cost.
 
         Args:
@@ -49,7 +49,9 @@ class PriceScraper(ABC):
         """
         ...
 
-    def _get_page_content(self, url: str, isbn: str, client: httpx.Client) -> str:
+    async def _get_page_content(
+        self, url: str, isbn: str, client: httpx.AsyncClient
+    ) -> str:
         """Get the text of a store's page for a book.
 
         Args:
@@ -61,7 +63,7 @@ class PriceScraper(ABC):
             The page's text.
         """
         try:
-            response = client.get(url, follow_redirects=True)
+            response = await client.get(url, follow_redirects=True)
             if response.status_code == httpx.codes.NOT_FOUND:
                 raise BookNotFoundError(isbn)
             response.raise_for_status()
