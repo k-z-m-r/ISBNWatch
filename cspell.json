@@ -17,6 +17,7 @@
     "fastapi",
     "filterwarnings",
     "healthcheck",
+    "httpx",
     "isbnwatch",
     "jeremykazimer",
     "kazimer",
