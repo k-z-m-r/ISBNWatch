@@ -5,7 +5,7 @@ Thanks for your interest in contributing! This guide covers the conventions the 
 
 ## Spell checking
 
-The repository is spell checked with [CSpell](https://cspell.org). Configuration lives in `cspell.json`.
+The repository is spell checked with [CSpell](https://cspell.org), as a prek hook, so `make project-prek` and every commit check spelling. Configuration lives in `cspell.json`.
 
 ### Keep the dictionary small
 
