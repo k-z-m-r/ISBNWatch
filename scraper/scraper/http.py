@@ -1,13 +1,10 @@
 """The HTTP client for the stores."""
 
-from importlib.metadata import version
-
 import httpx
 
 # Identify ISBNWatch, with a link and a contact, to the stores it scrapes.
 USER_AGENT = (
-    f"ISBNWatch/{version('isbnwatch-scraper')} "
-    "(+https://github.com/k-z-m-r/ISBNWatch; jeremykazimer@gmail.com)"
+    "ISBNWatch (+https://github.com/k-z-m-r/ISBNWatch; jeremykazimer@gmail.com)"
 )
 
 

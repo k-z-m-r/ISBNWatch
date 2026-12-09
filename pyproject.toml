@@ -31,7 +31,6 @@ select = [
     "T201",   # print statements are not allowed
 ]
 ignore = [
-    "E501", # line too long
     "B008", # do not perform function calls in argument defaults
 ]
 
