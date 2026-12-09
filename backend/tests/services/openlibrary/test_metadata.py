@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app.api.deps import USER_AGENT
+from app.core.http import open_client
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
     OpenLibraryError,
@@ -16,8 +16,7 @@ from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
 
 def test_fetch_metadata() -> None:
     """A book on Open Library has a title and an author."""
-    headers = {"User-Agent": USER_AGENT}
-    with httpx.Client(timeout=10, headers=headers) as client:
+    with open_client() as client:
         metadata = fetch_metadata(DUNE_ISBN13, client)
     assert metadata.title
     assert metadata.author

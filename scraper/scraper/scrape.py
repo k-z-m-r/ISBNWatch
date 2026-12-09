@@ -10,6 +10,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from scraper.config import Settings, settings
 from scraper.db import engine
+from scraper.http import open_client
 from scraper.scrapers.base import PriceScraper
 from scraper.scrapers.errors import BookNotFoundError, ScraperNotConfiguredError
 from scraper.scrapers.registry import get_scraper
@@ -102,5 +103,5 @@ async def scrape_prices(
 
 async def run() -> None:
     """Scrape and save the current prices."""
-    async with AsyncSession(engine) as session, httpx.AsyncClient(timeout=20) as client:
+    async with AsyncSession(engine) as session, open_client() as client:
         await scrape_prices(session, client, settings)
