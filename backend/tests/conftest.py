@@ -11,7 +11,7 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.api.deps import get_session
 from app.core.config import settings
@@ -79,7 +79,8 @@ def book(session: Session) -> Book:
     Returns:
         The saved book.
     """
-    if (existing := session.get(Book, DUNE_ISBN13)) is not None:
+    existing = session.exec(select(Book).where(Book.isbn == DUNE_ISBN13)).first()
+    if existing is not None:
         return existing
     book = Book(isbn=DUNE_ISBN13, title="Dune", author="Frank Herbert", imageUrl=None)
     session.add(book)

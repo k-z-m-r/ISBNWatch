@@ -18,7 +18,7 @@ async def test_schedule(
     monkeypatch: pytest.MonkeyPatch, session: AsyncSession, book: Book
 ) -> None:
     """A run saves the book's price, then a set `stop` ends the schedule."""
-    await session.merge(
+    session.add(
         PriceInterest(
             isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
         )
