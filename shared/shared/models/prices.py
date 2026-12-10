@@ -1,7 +1,9 @@
 """Table models for book price history."""
 
+from uuid import UUID, uuid7
+
 from pydantic import AwareDatetime, computed_field
-from sqlalchemy import CheckConstraint, Enum, PrimaryKeyConstraint
+from sqlalchemy import CheckConstraint, Enum
 from sqlmodel import Field, SQLModel
 
 from shared.models.types import ISBN13, StoreFront
@@ -40,11 +42,16 @@ class PriceHistory(PriceHistoryBase, table=True):
     """One observed price for a book from a store front at a given time."""
 
     __table_args__ = (
-        PrimaryKeyConstraint("isbn", "storeFront", "timestamp"),
         CheckConstraint('"priceCents" >= 0', name="priceCents_non_negative"),
         CheckConstraint('"shippingCents" >= 0', name="shippingCents_non_negative"),
     )
 
+    id: UUID = Field(
+        default_factory=uuid7,
+        primary_key=True,
+        title="ID",
+        description="The price's unique ID.",
+    )
     isbn: ISBN13 = Field(foreign_key="book.isbn", ondelete="CASCADE")
     storeFront: StoreFront = Field(
         sa_type=Enum(
