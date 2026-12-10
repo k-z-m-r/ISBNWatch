@@ -13,8 +13,6 @@ from app.models.prices import PriceHistoryPublic, PricePoint, StoreFrontPrices
 from shared.models.books import Book
 from shared.models.types import ISBN
 
-# cspell: ignore selectinload
-
 router = APIRouter(prefix="/prices", tags=["prices"])
 
 

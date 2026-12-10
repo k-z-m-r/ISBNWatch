@@ -14,11 +14,6 @@ repos:
         args: [--fix=lf]
       - id: trailing-whitespace
 
-  - repo: https://github.com/streetsidesoftware/cspell-cli
-    rev: 30de585c7ffa37640fa93b739f9cb442bbaad235 # frozen: v10.5.0
-    hooks:
-      - id: cspell
-
   - repo: local
     hooks:
       - id: ruff-check
@@ -38,6 +33,11 @@ repos:
         entry: make python-check
         language: system
         types_or: [python, pyi]
+        pass_filenames: false
+      - id: typos
+        name: typos
+        entry: make project-typos
+        language: system
         pass_filenames: false
       - id: zizmor
         name: zizmor

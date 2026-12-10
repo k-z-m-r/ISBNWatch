@@ -117,10 +117,13 @@ docker-restart-prod: ## Stop the prod stack, then start it again
 ##@ Project
 # ==============================================================================
 
-.PHONY: project-prek project-zizmor
+.PHONY: project-prek project-typos project-zizmor
 
 project-prek: ## Run all pre-commit hooks on every file with prek
 	uv run --locked prek run --all-files --show-diff-on-failure
+
+project-typos: ## Check spelling with Typos
+	uv run --locked typos
 
 project-zizmor: ## Audit GitHub Actions workflows with zizmor
 	uv run --locked zizmor .

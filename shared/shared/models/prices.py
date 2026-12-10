@@ -1,7 +1,5 @@
 """Table models for book price history."""
 
-# cspell: ignore ondelete
-
 from pydantic import AwareDatetime, computed_field
 from sqlalchemy import CheckConstraint, Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel

@@ -16,8 +16,6 @@ from scraper.scrapers.errors import (
 )
 from tests.constants import DUNE_ISBN13
 
-# cspell: ignore oauth
-
 
 def ebay(
     listings: list[dict[str, Any]],

@@ -1,4 +1,3 @@
-# cspell: ignore isready, pgport, sosedoff, sslmode, urllib, urlopen
 name: isbnwatch
 
 # Settings shared by the services.
