@@ -41,6 +41,12 @@ Each package has its own `-check`, `-format` and `-lint` targets, such as `backe
 
 Dockerfile `CMD`s, Compose `command:`s and healthchecks stay as they are: they define how containers run, not commands people type.
 
+## Dev containers
+
+There is a dev container for each service, in `.devcontainer/backend/` and `.devcontainer/scraper/`. Open the one for the package you're working on; VS Code asks which when you reopen the repository in a container.
+
+Each container has only its own package's dependencies, plus `shared`. Imports from the other service show as unresolved there, which is expected: work on that code in its own container.
+
 ## Docstrings
 
 Write docstrings in [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings), without types. The type hints already give them.
