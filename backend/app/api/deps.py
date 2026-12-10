@@ -8,9 +8,7 @@ from fastapi import Depends
 from sqlmodel import Session
 
 from app.core.db import engine
-
-# Open Library asks apps to identify themselves with a name and a contact.
-USER_AGENT = "ISBNWatch (jeremykazimer@gmail.com)"
+from app.core.http import open_client
 
 
 def get_http_client() -> Generator[httpx.Client]:
@@ -19,8 +17,7 @@ def get_http_client() -> Generator[httpx.Client]:
     Yields:
         The client, closed once the request finishes.
     """
-    headers = {"User-Agent": USER_AGENT}
-    with httpx.Client(timeout=10, headers=headers) as client:
+    with open_client() as client:
         yield client
 
 

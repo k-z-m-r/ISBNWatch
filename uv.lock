@@ -732,6 +732,7 @@ name = "isbnwatch-shared"
 version = "0.1.0"
 source = { editable = "shared" }
 dependencies = [
+    { name = "email-validator" },
     { name = "pydantic-settings" },
     { name = "sqlmodel" },
 ]
@@ -744,6 +745,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "email-validator", specifier = "~=2.4.0" },
     { name = "pydantic-settings", specifier = "~=2.16.3" },
     { name = "sqlmodel", specifier = "~=0.0.50" },
 ]

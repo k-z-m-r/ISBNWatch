@@ -4,13 +4,14 @@ from typing import Self
 
 from pydantic import SecretStr, model_validator
 
-from shared.config import DatabaseSettings
+from shared.config import DatabaseSettings, ProjectSettings
 
 
-class Settings(DatabaseSettings):
+class Settings(ProjectSettings, DatabaseSettings):
     """Settings for the ISBNWatch scraper.
 
-    The `ENVIRONMENT` and Postgres settings come from `DatabaseSettings`.
+    The `ENVIRONMENT`, Project and Postgres settings come from `ProjectSettings`
+    and `DatabaseSettings`.
     """
 
     # ==========================================================================

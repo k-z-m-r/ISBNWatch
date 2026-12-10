@@ -1,18 +1,14 @@
 """Application settings, loaded from the environment and `.env`."""
 
-from shared.config import DatabaseSettings
+from shared.config import DatabaseSettings, ProjectSettings
 
 
-class Settings(DatabaseSettings):
+class Settings(ProjectSettings, DatabaseSettings):
     """Settings for the ISBNWatch backend.
 
-    The `ENVIRONMENT` and Postgres settings come from `DatabaseSettings`.
+    The `ENVIRONMENT`, Project and Postgres settings come from `ProjectSettings`
+    and `DatabaseSettings`.
     """
-
-    # ==========================================================================
-    # Project
-    # ==========================================================================
-    PROJECT_NAME: str
 
     # ==========================================================================
     # Backend

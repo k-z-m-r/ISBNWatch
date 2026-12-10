@@ -1,20 +1,21 @@
-"""Settings shared by the ISBNWatch services."""
+"""Settings shared by the ISBNWatch services.
+
+Each service's `Settings` inherits these classes and adds its own sections, then
+creates the instance it needs, so importing this module never reads the
+environment.
+"""
 
 from typing import Literal
 
-from pydantic import SecretStr, computed_field
+from pydantic import EmailStr, SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
 # cspell: ignore drivername
 
 
-class DatabaseSettings(BaseSettings):
-    """Settings for reaching the database.
-
-    Each service subclasses this with its own sections, and creates the
-    instance it needs, so importing this module never reads the environment.
-    """
+class ProjectSettings(BaseSettings):
+    """Settings for where a service runs, and who runs it."""
 
     model_config = SettingsConfigDict(
         # Use top level .env file (one level above each package's folder)
@@ -25,6 +26,25 @@ class DatabaseSettings(BaseSettings):
 
     # Set by the compose files, not `.env`.
     ENVIRONMENT: Literal["dev", "prod"]
+
+    # ==========================================================================
+    # Project
+    # ==========================================================================
+    PROJECT_NAME: str
+
+    # Who to contact about this deployment's requests to other sites.
+    PROJECT_EMAIL: EmailStr
+
+
+class DatabaseSettings(BaseSettings):
+    """Settings for reaching the database."""
+
+    model_config = SettingsConfigDict(
+        # Use top level .env file (one level above each package's folder)
+        env_file="../.env",
+        env_ignore_empty=True,
+        extra="ignore",
+    )
 
     # ==========================================================================
     # Postgres
