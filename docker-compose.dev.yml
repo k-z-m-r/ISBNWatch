@@ -2,8 +2,10 @@
 x-dev: &dev
   build:
     target: dev
-  environment: &dev-env
+  environment:
     ENVIRONMENT: dev
+    # For Windows-based development.
+    WATCHFILES_FORCE_POLLING: "true"
 
 x-source: &source
   volumes:
@@ -21,9 +23,6 @@ services:
 
   backend:
     <<: [*dev, *source]
-    environment:
-      <<: *dev-env
-      WATCHFILES_FORCE_POLLING: "true"
 
   scraper:
     <<: [*dev, *source]

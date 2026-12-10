@@ -1,8 +1,8 @@
 {
   "name": "ISBNWatch backend",
   "dockerComposeFile": [
-    "../docker-compose.yml",
-    "../docker-compose.dev.yml"
+    "../../docker-compose.yml",
+    "../../docker-compose.dev.yml"
   ],
   "service": "backend",
   "workspaceFolder": "/src",
