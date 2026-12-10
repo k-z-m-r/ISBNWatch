@@ -1,9 +1,11 @@
 """Request and response models for interests in tracking a book's price."""
 
+from pydantic import Field as PydanticField
 from sqlmodel import Field, SQLModel
 
+from app.models.pagination import Pagination
 from shared.models.interests import PriceInterestBase
-from shared.models.types import ISBN, StoreFront
+from shared.models.types import ISBN, ISBN13, StoreFront
 
 
 class PriceInterestCreate(SQLModel):
@@ -19,3 +21,20 @@ class PriceInterestCreate(SQLModel):
 
 class PriceInterestPublic(PriceInterestBase):
     """An interest in a book's price at a store front, as returned by the API."""
+
+    isbn: ISBN13
+
+
+class PriceInterestFilters(Pagination):
+    """Which interests to get, and the page of them."""
+
+    isbn: ISBN | None = PydanticField(
+        default=None,
+        title="ISBN",
+        description="Only get this book's interests.",
+    )
+    active: bool | None = PydanticField(
+        default=None,
+        title="Active",
+        description="Only get interests that are, or aren't, being tracked.",
+    )

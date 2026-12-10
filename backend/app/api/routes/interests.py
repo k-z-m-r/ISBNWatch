@@ -1,11 +1,18 @@
 """Routes for interests in tracking a book's price."""
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 
 from app.api.deps import SessionDep
-from app.models.interests import PriceInterestCreate, PriceInterestPublic
+from app.models.interests import (
+    PriceInterestCreate,
+    PriceInterestFilters,
+    PriceInterestPublic,
+)
+from app.models.pagination import Paginated
 from shared.models.books import Book
 from shared.models.interests import PriceInterest
 
@@ -69,3 +76,26 @@ def create_interests(
         PriceInterestPublic.model_validate(interest, from_attributes=True)
         for interest in interests.values()
     ]
+
+
+@router.get("/")
+def read_interests(
+    query: Annotated[PriceInterestFilters, Query()], session: SessionDep
+) -> Paginated[PriceInterestPublic]:
+    """Get a page of the interests, ordered by ISBN, then store front.
+
+    Args:
+        query: Which interests to get, and the page of them.
+        session: The database session.
+
+    Returns:
+        The page of interests.
+    """
+    interests = select(PriceInterest).order_by(
+        col(PriceInterest.isbn), col(PriceInterest.storeFront)
+    )
+    if query.isbn is not None:
+        interests = interests.where(PriceInterest.isbn == query.isbn)
+    if query.active is not None:
+        interests = interests.where(PriceInterest.active == query.active)
+    return Paginated[PriceInterestPublic].fetch(session, interests, query)
