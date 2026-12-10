@@ -38,5 +38,9 @@ ignore = [
 [tool.ruff.lint.isort]
 known-first-party = ["app", "scraper", "shared", "tests"]
 
+[tool.typos.files]
+# Generated or third-party files, not ours to spell check.
+extend-exclude = ["LICENSE", "uv.lock"]
+
 [tool.uv.workspace]
 members = ["backend", "scraper", "shared"]
