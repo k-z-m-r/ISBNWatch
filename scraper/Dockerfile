@@ -40,7 +40,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
     uv sync --locked --package isbnwatch-scraper
 
-CMD ["python", "-m", "scraper.main"]
+# Restart the scraper when its Python code changes.
+CMD ["watchfiles", "--filter", "python", "python -m scraper.main", "scraper", "shared"]
 
 # ==============================================================================
 # Prod: scraper dependencies and source only

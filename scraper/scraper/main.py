@@ -42,8 +42,10 @@ def main() -> None:
     # One event loop for both, so the health server keeps answering while the
     # scheduler runs.
     with asyncio.Runner() as runner:
-        # `docker stop` sends SIGTERM: finish the current run, then shut down.
-        runner.get_loop().add_signal_handler(signal.SIGTERM, stop.set)
+        # Finish the current run, then shut down, on SIGTERM from `docker stop`
+        # or SIGINT from watchfiles reloading in dev (or Ctrl+C).
+        for stop_signal in (signal.SIGINT, signal.SIGTERM):
+            runner.get_loop().add_signal_handler(stop_signal, stop.set)
 
         # Start answering health checks.
         server = runner.run(start_health_server(settings.SCRAPER_HEALTH_PORT))
