@@ -1,10 +1,14 @@
 """Routes for books."""
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
+from sqlmodel import col, select
 
 from app.api.deps import HTTPClientDep, SessionDep
 from app.models.books import BookCreate, BookPublic
+from app.models.pagination import Paginated, Pagination
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
     OpenLibraryError,
@@ -68,6 +72,24 @@ def create_book(
         ) from error
 
     return BookPublic.model_validate(book, from_attributes=True)
+
+
+@router.get("/")
+def read_books(
+    query: Annotated[Pagination, Query()], session: SessionDep
+) -> Paginated[BookPublic]:
+    """Get a page of the saved books, ordered by title.
+
+    Args:
+        query: The page to get.
+        session: The database session.
+
+    Returns:
+        The page of books.
+    """
+    # Order by ISBN too, so books with the same title keep the same order.
+    books = select(Book).order_by(col(Book.title), col(Book.isbn))
+    return Paginated[BookPublic].fetch(session, books, query)
 
 
 @router.get("/{isbn}")
