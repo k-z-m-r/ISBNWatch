@@ -4,7 +4,7 @@ import httpx
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
 from app.api.deps import get_http_client
 from app.main import app
@@ -77,3 +77,27 @@ def test_create_book_errors(
     )
     response = client.post("/books/", json={"isbn": UNKNOWN_ISBN})
     assert response.status_code == status_code
+
+
+def test_read_books(client: TestClient, session: Session) -> None:
+    """Books come a page at a time, ordered by title, with the total count."""
+    books = select(Book).order_by(col(Book.title), col(Book.isbn))
+    expected = [saved.isbn for saved in session.exec(books)]
+
+    # Skip the first book, and get the next two.
+    response = client.get("/books/", params={"offset": 1, "limit": 2})
+    assert response.status_code == status.HTTP_200_OK
+    page = response.json()
+    assert page["count"] == len(expected)
+    assert [item["isbn"] for item in page["items"]] == expected[1:3]
+
+    # By default, the first 20.
+    response = client.get("/books/")
+    assert [item["isbn"] for item in response.json()["items"]] == expected[:20]
+
+
+@pytest.mark.parametrize("params", [{"offset": -1}, {"limit": 0}, {"limit": 101}])
+def test_read_books_invalid_page(client: TestClient, params: dict[str, int]) -> None:
+    """A negative offset, or a limit outside 1 to 100, is rejected."""
+    response = client.get("/books/", params=params)
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT

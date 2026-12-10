@@ -1,5 +1,6 @@
 """Tests for the price interest routes."""
 
+import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlmodel import Session
@@ -7,7 +8,7 @@ from sqlmodel import Session
 from shared.models import Book
 from shared.models.interests import PriceInterest
 from shared.models.types import StoreFront
-from tests.constants import UNKNOWN_ISBN
+from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 
 def test_create_interests(client: TestClient, session: Session, book: Book) -> None:
@@ -19,6 +20,7 @@ def test_create_interests(client: TestClient, session: Session, book: Book) -> N
     response = client.post("/interests/", json=request)
     assert response.status_code == status.HTTP_201_CREATED
     (interest,) = response.json()
+    assert interest["isbn"] == book.isbn
     assert interest["storeFront"] == StoreFront.BARNES_AND_NOBLE
     assert interest["active"]
 
@@ -41,3 +43,58 @@ def test_unknown_book(client: TestClient) -> None:
     }
     response = client.post("/interests/", json=request)
     assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({"isbn": DUNE_ISBN13}, [StoreFront.BARNES_AND_NOBLE, StoreFront.EBAY]),
+        ({"isbn": DUNE_ISBN10}, [StoreFront.BARNES_AND_NOBLE, StoreFront.EBAY]),
+        ({"isbn": DUNE_ISBN13, "active": True}, [StoreFront.BARNES_AND_NOBLE]),
+        ({"isbn": DUNE_ISBN13, "active": False}, [StoreFront.EBAY]),
+    ],
+)
+def test_read_interests(
+    client: TestClient,
+    session: Session,
+    book: Book,
+    params: dict[str, str | bool],
+    expected: list[StoreFront],
+) -> None:
+    """Interests can be filtered by book and by whether they're active."""
+    # Track Dune at Barnes & Noble, but not at eBay.
+    session.merge(
+        PriceInterest(
+            isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
+        )
+    )
+    session.merge(
+        PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=False)
+    )
+    session.commit()
+
+    response = client.get("/interests/", params=params)
+    assert response.status_code == status.HTTP_200_OK
+    page = response.json()
+    assert page["count"] == len(expected)
+    assert [interest["storeFront"] for interest in page["items"]] == expected
+    assert all(interest["isbn"] == book.isbn for interest in page["items"])
+
+
+@pytest.mark.parametrize("active", [True, False])
+def test_read_interests_by_active(
+    client: TestClient, session: Session, book: Book, active: bool
+) -> None:
+    """Every interest in a page filtered by `active` matches it."""
+    session.merge(
+        PriceInterest(
+            isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=active
+        )
+    )
+    session.commit()
+
+    response = client.get("/interests/", params={"active": active, "limit": 100})
+    assert response.status_code == status.HTTP_200_OK
+    items = response.json()["items"]
+    assert items
+    assert all(interest["active"] is active for interest in items)
