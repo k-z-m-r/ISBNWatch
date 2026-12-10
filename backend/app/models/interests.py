@@ -44,3 +44,12 @@ class PriceInterestFilters(Pagination):
         title="Active",
         description="Only get interests that are, or aren't, being tracked.",
     )
+
+
+class PriceInterestUpdate(SQLModel):
+    """Whether to track an interest's price."""
+
+    active: bool = Field(
+        title="Active",
+        description="Whether to track the price.",
+    )
