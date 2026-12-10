@@ -1,6 +1,10 @@
 """Request and response models for paging through lists."""
 
+from typing import Any, Self
+
 from pydantic import BaseModel, Field
+from sqlmodel import Session, func, select
+from sqlmodel.sql.expression import SelectOfScalar
 
 
 class Pagination(BaseModel):
@@ -32,3 +36,27 @@ class Paginated[Page](BaseModel):
         title="Items",
         description="The results on this page.",
     )
+
+    @classmethod
+    def fetch(
+        cls, session: Session, statement: SelectOfScalar[Any], pagination: Pagination
+    ) -> Self:
+        """Get a page of a query's results, and count all of them.
+
+        Args:
+            session: The database session.
+            statement: The query, already filtered and ordered.
+            pagination: The page to get.
+
+        Returns:
+            The page, with each result converted to the item model.
+        """
+        count = session.exec(
+            select(func.count()).select_from(statement.subquery())
+        ).one()
+        items = session.exec(
+            statement.offset(pagination.offset).limit(pagination.limit)
+        ).all()
+        return cls.model_validate(
+            {"count": count, "items": items}, from_attributes=True
+        )
