@@ -4,7 +4,7 @@ x-dev: &dev
     target: dev
   environment:
     ENVIRONMENT: dev
-    # The repo is on the Windows drive, so file changes have to be polled.
+    # For Windows-based development.
     WATCHFILES_FORCE_POLLING: "true"
 
 x-source: &source
