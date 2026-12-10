@@ -99,7 +99,7 @@ The scraper service scrapes every active interest each `SCRAPER_INTERVAL_MINUTES
 
 ## Environment variables
 
-Settings are read from a `.env` file at the repository root. `DatabaseSettings` in `shared/shared/config.py` holds the settings every service needs, and each service subclasses it with its own sections:
+Settings are read from a `.env` file at the repository root. `ProjectSettings` and `DatabaseSettings` in `shared/shared/config.py` hold the settings every service needs, and each service's `Settings` inherits both and adds its own sections:
 
 - `backend/app/core/config.py` for the backend.
 - `scraper/scraper/config.py` for the scraper.

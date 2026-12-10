@@ -7,7 +7,6 @@ def test_postgres_uri() -> None:
     """The connection URI is built from the Postgres settings."""
     database = DatabaseSettings.model_validate(
         {
-            "ENVIRONMENT": "dev",
             "POSTGRES_DB": "isbnwatch",
             "POSTGRES_HOST": "db",
             "POSTGRES_PORT": 5432,

@@ -2,10 +2,13 @@
 
 import httpx
 
+from app.core.config import settings
+
 # Identify ISBNWatch with a link and a contact, as Open Library asks of its
 # API users.
 USER_AGENT = (
-    "ISBNWatch (+https://github.com/k-z-m-r/ISBNWatch; jeremykazimer@gmail.com)"
+    f"{settings.PROJECT_NAME} "
+    f"(+https://github.com/k-z-m-r/ISBNWatch; {settings.PROJECT_EMAIL})"
 )
 
 

@@ -2,9 +2,12 @@
 
 import httpx
 
+from scraper.config import settings
+
 # Identify ISBNWatch, with a link and a contact, to the stores it scrapes.
 USER_AGENT = (
-    "ISBNWatch (+https://github.com/k-z-m-r/ISBNWatch; jeremykazimer@gmail.com)"
+    f"{settings.PROJECT_NAME} "
+    f"(+https://github.com/k-z-m-r/ISBNWatch; {settings.PROJECT_EMAIL})"
 )
 
 
