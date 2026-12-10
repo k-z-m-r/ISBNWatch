@@ -4,20 +4,11 @@ Thanks for your interest in contributing! This guide covers the conventions the 
 
 ## Spell checking
 
-The repository is spell checked with [CSpell](https://cspell.org), as a prek hook, so `make project-prek` and every commit check spelling. Configuration lives in `cspell.json`.
+The repository is spell checked with [Typos](https://github.com/crate-ci/typos). It only flags known misspellings, not words it doesn't recognize, so names and jargon need no special handling.
 
-### Keep the dictionary small
+Run it with `make project-typos`. It also runs as a prek hook, so `make project-prek` and every commit check spelling. It reports typos but never fixes them.
 
-The shared `words` list in `cspell.json` is intentionally kept short. A word may only be added to it when it appears in **three or more distinct files** that CSpell actually checks. Files listed in `ignorePaths` (or excluded by `.gitignore`) do not count toward the three.
-
-For a word that appears in fewer than three files, ignore it in the file itself with an inline comment, using whatever comment syntax that file supports:
-
-```python
-# cspell: ignore Kazimer
-```
-
-When a word reaches three files, move it into `cspell.json` and remove the inline comments it replaces. When a word drops below three files, move it back out.
-
+If Typos flags a word that is spelled that way on purpose, allow it in `[tool.typos.default.extend-words]` in the root `pyproject.toml` by mapping the word to itself, as in `word = "word"`.
 
 ## Dependencies
 
