@@ -659,7 +659,7 @@ dev = [
     { name = "prek", specifier = "~=0.5.12" },
     { name = "ruff", specifier = "~=0.17.2" },
     { name = "ty", specifier = "~=0.0.82" },
-    { name = "typos", specifier = ">=1.53.0" },
+    { name = "typos", specifier = "~=1.53.0" },
     { name = "zizmor", specifier = "~=1.33.1" },
 ]
 
