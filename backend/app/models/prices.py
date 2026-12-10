@@ -1,5 +1,7 @@
 """Response models for a book's price history."""
 
+from uuid import UUID
+
 from sqlmodel import Field, SQLModel
 
 from app.models.books import BookPublic
@@ -9,6 +11,11 @@ from shared.models.types import StoreFront
 
 class PricePoint(PriceHistoryBase):
     """A price observed at a given time, as returned by the API."""
+
+    id: UUID = Field(
+        title="ID",
+        description="The price's unique ID.",
+    )
 
 
 class StoreFrontPrices(SQLModel):

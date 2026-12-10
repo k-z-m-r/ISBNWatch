@@ -38,6 +38,7 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
     ] == [(1099, 0, 1099), (1299, 399, 1698)]
     timestamps = [datetime.fromisoformat(price["timestamp"]) for price in prices]
     assert timestamps == sorted(timestamps)
+    assert all(price["id"] for price in prices)
 
 
 def test_read_prices_by_isbn10(client: TestClient, book: Book) -> None:

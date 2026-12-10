@@ -1,5 +1,7 @@
 """Request and response models for interests in tracking a book's price."""
 
+from uuid import UUID
+
 from pydantic import Field as PydanticField
 from sqlmodel import Field, SQLModel
 
@@ -22,6 +24,10 @@ class PriceInterestCreate(SQLModel):
 class PriceInterestPublic(PriceInterestBase):
     """An interest in a book's price at a store front, as returned by the API."""
 
+    id: UUID = Field(
+        title="ID",
+        description="The interest's unique ID.",
+    )
     isbn: ISBN13
 
 

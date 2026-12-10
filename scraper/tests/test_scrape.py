@@ -31,20 +31,18 @@ async def test_scrape_prices(
     expected: list[str],
 ) -> None:
     """Active interests get a new price, and failed or unconfigured ones are skipped."""
-    await session.merge(
+    session.add(
         Book(isbn=UNKNOWN_ISBN, title="Unknown", author="Unknown", imageUrl=None)
     )
     await session.commit()
     for isbn in (book.isbn, UNKNOWN_ISBN):
-        await session.merge(
+        session.add(
             PriceInterest(
                 isbn=isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
             )
         )
     # eBay isn't configured, so this interest is skipped.
-    await session.merge(
-        PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=True)
-    )
+    session.add(PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=True))
     await session.commit()
 
     query = select(PriceHistory).where(

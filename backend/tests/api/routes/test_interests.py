@@ -1,5 +1,7 @@
 """Tests for the price interest routes."""
 
+from uuid import UUID
+
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -12,7 +14,7 @@ from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 
 def test_create_interests(client: TestClient, session: Session, book: Book) -> None:
-    """Repeated store fronts are collapsed, and inactive interests reactivated."""
+    """Repeated store fronts are collapsed, and inactive interests replaced."""
     request = {
         "isbn": book.isbn,
         "storeFronts": [StoreFront.BARNES_AND_NOBLE] * 2,
@@ -24,15 +26,16 @@ def test_create_interests(client: TestClient, session: Session, book: Book) -> N
     assert interest["storeFront"] == StoreFront.BARNES_AND_NOBLE
     assert interest["active"]
 
-    saved = session.get(PriceInterest, (book.isbn, StoreFront.BARNES_AND_NOBLE))
+    saved = session.get(PriceInterest, UUID(interest["id"]))
     assert saved is not None
     saved.active = False
     session.commit()
 
     response = client.post("/interests/", json=request)
     assert response.status_code == status.HTTP_201_CREATED
-    (interest,) = response.json()
-    assert interest["active"]
+    (replacement,) = response.json()
+    assert replacement["active"]
+    assert replacement["id"] != interest["id"]
 
 
 def test_unknown_book(client: TestClient) -> None:
@@ -63,14 +66,12 @@ def test_read_interests(
 ) -> None:
     """Interests can be filtered by book and by whether they're active."""
     # Track Dune at Barnes & Noble, but not at eBay.
-    session.merge(
+    session.add(
         PriceInterest(
             isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
         )
     )
-    session.merge(
-        PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=False)
-    )
+    session.add(PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=False))
     session.commit()
 
     response = client.get("/interests/", params=params)
@@ -86,7 +87,7 @@ def test_read_interests_by_active(
     client: TestClient, session: Session, book: Book, active: bool
 ) -> None:
     """Every interest in a page filtered by `active` matches it."""
-    session.merge(
+    session.add(
         PriceInterest(
             isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=active
         )

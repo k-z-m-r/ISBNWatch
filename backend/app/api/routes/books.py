@@ -36,7 +36,8 @@ def create_book(
         The new book.
     """
     # Each ISBN can only be added once.
-    if session.get(Book, book_in.isbn) is not None:
+    existing = session.exec(select(Book).where(Book.isbn == book_in.isbn)).first()
+    if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         )
@@ -103,8 +104,7 @@ def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
     Returns:
         The book.
     """
-    # Look up the book by its primary key.
-    book = session.get(Book, isbn)
+    book = session.exec(select(Book).where(Book.isbn == isbn)).first()
     if book is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"

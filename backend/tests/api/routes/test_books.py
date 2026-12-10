@@ -17,13 +17,14 @@ HOBBIT_ISBN10 = "054792822X"
 
 def test_create_and_read_book(client: TestClient, session: Session) -> None:
     """A book added by its ISBN-10 is saved as its ISBN-13, and only once."""
-    if session.get(Book, HOBBIT) is not None:
+    if session.exec(select(Book).where(Book.isbn == HOBBIT)).first() is not None:
         pytest.fail(f"Remove {HOBBIT} from the dev database to run this test")
 
     response = client.post("/books/", json={"isbn": HOBBIT_ISBN10})
     assert response.status_code == status.HTTP_201_CREATED
     created = response.json()
     assert created["isbn"] == HOBBIT
+    assert created["id"]
 
     response = client.get(f"/books/{HOBBIT}")
     assert response.status_code == status.HTTP_200_OK

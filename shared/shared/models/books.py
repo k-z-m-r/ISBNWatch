@@ -1,8 +1,9 @@
 """Table models for books."""
 
 from typing import TYPE_CHECKING
+from uuid import UUID, uuid7
 
-from sqlalchemy import PrimaryKeyConstraint
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 
 from shared.models.types import ISBN13
@@ -31,9 +32,16 @@ class BookBase(SQLModel):
 
 
 class Book(BookBase, table=True):
-    """A book, identified by its ISBN."""
+    """A book. No two books have the same ISBN."""
 
-    __table_args__ = (PrimaryKeyConstraint("isbn"),)
+    __table_args__ = (UniqueConstraint("isbn", name="book_isbn_key"),)
+
+    id: UUID = Field(
+        default_factory=uuid7,
+        primary_key=True,
+        title="ID",
+        description="The book's unique ID.",
+    )
 
     # The database deletes a book's prices and interests with it, so the ORM
     # leaves them be.

@@ -16,6 +16,7 @@ from collections.abc import AsyncGenerator
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
+from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from scraper.config import Settings, settings
@@ -80,7 +81,8 @@ async def book(session: AsyncSession) -> Book:
     Returns:
         The saved book.
     """
-    if (existing := await session.get(Book, DUNE_ISBN13)) is not None:
+    books = await session.exec(select(Book).where(Book.isbn == DUNE_ISBN13))
+    if (existing := books.first()) is not None:
         return existing
     book = Book(isbn=DUNE_ISBN13, title="Dune", author="Frank Herbert", imageUrl=None)
     session.add(book)
