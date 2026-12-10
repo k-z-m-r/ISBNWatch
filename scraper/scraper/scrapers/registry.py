@@ -6,8 +6,6 @@ from scraper.scrapers.base import PriceScraper
 from scraper.scrapers.ebay import EbayScraper
 from shared.models.types import StoreFront
 
-# cspell: ignore barnesandnoble
-
 _REGISTRY: dict[StoreFront, type[PriceScraper]] = {
     StoreFront.BARNES_AND_NOBLE: BarnesAndNobleScraper,
     StoreFront.EBAY: EbayScraper,

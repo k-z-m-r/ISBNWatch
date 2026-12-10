@@ -14,8 +14,6 @@ from scraper.scrapers.barnesandnoble import BarnesAndNobleScraper
 from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
 
-# cspell: ignore barnesandnoble
-
 
 @pytest.mark.anyio
 async def test_scrape() -> None:

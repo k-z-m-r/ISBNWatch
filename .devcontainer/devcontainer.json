@@ -12,7 +12,7 @@
         "astral-sh.ty",
         "charliermarsh.ruff",
         "ms-python.python",
-        "streetsidesoftware.code-spell-checker"
+        "tekumara.typos-vscode"
       ],
       "settings": {
         "python.defaultInterpreterPath": "/opt/venv/bin/python"

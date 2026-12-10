@@ -1,4 +1,3 @@
-# cspell: ignore watchfiles
 # Settings shared by the services.
 x-dev: &dev
   build:

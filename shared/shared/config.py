@@ -11,8 +11,6 @@ from pydantic import EmailStr, SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
-# cspell: ignore drivername
-
 
 class ProjectSettings(BaseSettings):
     """Settings for where a service runs, and who runs it."""

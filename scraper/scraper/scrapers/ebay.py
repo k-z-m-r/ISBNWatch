@@ -14,8 +14,6 @@ from scraper.scrapers.errors import (
     ScraperNotConfiguredError,
 )
 
-# cspell: ignore gtin, oauth
-
 PRODUCTION_URL = "https://api.ebay.com"
 SANDBOX_URL = "https://api.sandbox.ebay.com"
 

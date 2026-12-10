@@ -1,7 +1,5 @@
 """Table models for interests in tracking a book's price."""
 
-# cspell: ignore ondelete
-
 from sqlalchemy import Enum, PrimaryKeyConstraint
 from sqlmodel import Field, SQLModel
 

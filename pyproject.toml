@@ -1,4 +1,3 @@
-# cspell: ignore isort pycodestyle pyflakes pyupgrade
 [project]
 name = "isbnwatch"
 version = "0.1.0"

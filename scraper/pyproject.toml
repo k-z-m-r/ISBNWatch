@@ -1,4 +1,3 @@
-# cspell: ignore asyncio
 [project]
 name = "isbnwatch-scraper"
 version = "0.1.0"

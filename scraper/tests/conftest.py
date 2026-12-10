@@ -22,8 +22,6 @@ from scraper.config import Settings, settings
 from shared.models import Book
 from tests.constants import DUNE_ISBN13
 
-# cspell: ignore poolclass, savepoint, savepoints
-
 
 def validate_test_db() -> None:
     """Refuse to run unless the stack is the dev stack."""
