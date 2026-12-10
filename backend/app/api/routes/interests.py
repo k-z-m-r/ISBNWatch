@@ -34,7 +34,7 @@ def create_interests(
     """
     # Interests can only be added to a saved book.
     isbn = interests_in.isbn
-    if session.get(Book, isbn) is None:
+    if session.exec(select(Book).where(Book.isbn == isbn)).first() is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
         )
@@ -42,26 +42,25 @@ def create_interests(
     # Drop repeated store fronts, keeping the request's order.
     store_fronts = list(dict.fromkeys(interests_in.storeFronts))
 
-    # Find the store fronts that already have an interest, active or not.
+    # Find the store fronts that already have an active interest.
     interests = {
         interest.storeFront: interest
         for interest in session.exec(
             select(PriceInterest).where(
                 PriceInterest.isbn == isbn,
                 col(PriceInterest.storeFront).in_(store_fronts),
+                col(PriceInterest.active),
             )
         )
     }
 
-    # Turn inactive interests back on, and add one for each missing store front.
+    # Add an active interest for each store front that has none.
     for store_front in store_fronts:
-        if store_front in interests:
-            interests[store_front].active = True
-        else:
+        if store_front not in interests:
             interests[store_front] = PriceInterest(
                 isbn=isbn, storeFront=store_front, active=True
             )
-        session.add(interests[store_front])
+            session.add(interests[store_front])
 
     # Save the new interests, unless another request saved the same ones first.
     try:
@@ -91,8 +90,9 @@ def read_interests(
     Returns:
         The page of interests.
     """
+    # A book can have several interests at a store front, so order by ID too.
     interests = select(PriceInterest).order_by(
-        col(PriceInterest.isbn), col(PriceInterest.storeFront)
+        col(PriceInterest.isbn), col(PriceInterest.storeFront), col(PriceInterest.id)
     )
     if query.isbn is not None:
         interests = interests.where(PriceInterest.isbn == query.isbn)

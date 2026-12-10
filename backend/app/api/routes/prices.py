@@ -45,11 +45,7 @@ def read_prices(
         StoreFrontPrices(
             storeFront=store_front,
             prices=[
-                PricePoint(
-                    priceCents=price.priceCents,
-                    shippingCents=price.shippingCents,
-                    timestamp=price.timestamp,
-                )
+                PricePoint.model_validate(price, from_attributes=True)
                 for price in store_prices
             ],
         )
