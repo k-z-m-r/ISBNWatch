@@ -23,6 +23,10 @@ class PriceHistoryBase(SQLModel):
         title="Shipping (cents)",
         description="The observed shipping cost, in cents.",
     )
+    listingUrl: str = Field(
+        title="Listing URL",
+        description="The URL of the listing the price was observed on.",
+    )
     timestamp: AwareDatetime = Field(
         title="Timestamp",
         description="When the price was fetched, in UTC.",

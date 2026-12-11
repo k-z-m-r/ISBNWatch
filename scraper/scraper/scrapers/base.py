@@ -10,10 +10,11 @@ from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 
 
 class ScrapedPrice(NamedTuple):
-    """A book's current price and shipping cost at a store, in cents."""
+    """A book's current price and shipping cost at a store, in cents, and its URL."""
 
     priceCents: int
     shippingCents: int
+    url: str
 
 
 class PriceScraper(ABC):

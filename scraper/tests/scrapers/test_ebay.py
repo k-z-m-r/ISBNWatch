@@ -48,7 +48,7 @@ def ebay(
 
 
 def listing(price: str, shipping: str | None) -> dict[str, Any]:
-    """Build a listing with one shipping option.
+    """Build a listing with one shipping option, at a URL made from its price.
 
     Args:
         price: The item price.
@@ -67,7 +67,20 @@ def listing(price: str, shipping: str | None) -> dict[str, Any]:
     return {
         "price": {"value": price, "currency": "USD"},
         "shippingOptions": [option],
+        "itemWebUrl": f"https://www.ebay.com/itm/{price}",
     }
+
+
+def without_url(listing: dict[str, Any]) -> dict[str, Any]:
+    """Remove a listing's URL.
+
+    Args:
+        listing: The listing.
+
+    Returns:
+        A copy of the listing without `itemWebUrl`.
+    """
+    return {key: value for key, value in listing.items() if key != "itemWebUrl"}
 
 
 @pytest.mark.parametrize(
@@ -88,7 +101,7 @@ async def test_scrape(client_secret: str, host: str) -> None:
         prices = await asyncio.gather(
             scraper.scrape(DUNE_ISBN13, client), scraper.scrape(DUNE_ISBN13, client)
         )
-    assert prices == [ScrapedPrice(800, 0)] * 2
+    assert prices == [ScrapedPrice(800, 0, "https://www.ebay.com/itm/8.00")] * 2
     # Every request goes to the key's environment.
     assert {url.host for url in urls} == {host}
     # The token is fetched once and shared by both concurrent searches.
@@ -103,6 +116,10 @@ async def test_scrape(client_secret: str, host: str) -> None:
         (ebay([], token_status=401), PriceScrapeError),  # Bad keys.
         (ebay([], search_status=500), PriceScrapeError),  # The search fails.
         (ebay([listing("free", "0.00")]), PriceScrapeError),  # Malformed price.
+        (
+            ebay([without_url(listing("1.00", "0.00"))]),
+            PriceScrapeError,
+        ),  # No URL.
     ],
 )
 @pytest.mark.anyio

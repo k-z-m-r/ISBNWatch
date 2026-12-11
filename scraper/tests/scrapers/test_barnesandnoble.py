@@ -10,19 +10,20 @@ import httpx
 import pytest
 
 from scraper.http import open_client
-from scraper.scrapers.barnesandnoble import BarnesAndNobleScraper
+from scraper.scrapers.barnesandnoble import BASE_URL, BarnesAndNobleScraper
 from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
 from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
 
 
 @pytest.mark.anyio
 async def test_scrape() -> None:
-    """A book Barnes & Noble sells has a positive price."""
+    """A book Barnes & Noble sells has a positive price and a link to it."""
     scraper = BarnesAndNobleScraper()
     async with open_client() as client:
         price = await scraper.scrape(DUNE_ISBN13, client)
     assert price.priceCents > 0
     assert price.shippingCents == 0
+    assert price.url == f"{BASE_URL}/s/{DUNE_ISBN13}"
 
 
 def page(*blocks: str) -> httpx.MockTransport:
