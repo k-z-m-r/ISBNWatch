@@ -1,6 +1,7 @@
 """Routes for interests in tracking a book's price."""
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
@@ -11,6 +12,7 @@ from app.models.interests import (
     PriceInterestCreate,
     PriceInterestFilters,
     PriceInterestPublic,
+    PriceInterestUpdate,
 )
 from app.models.pagination import Paginated
 from shared.models.books import Book
@@ -99,3 +101,38 @@ def read_interests(
     if query.active is not None:
         interests = interests.where(PriceInterest.active == query.active)
     return Paginated[PriceInterestPublic].fetch(session, interests, query)
+
+
+@router.patch("/{interest_id}")
+def update_interest(
+    interest_id: UUID, interest_in: PriceInterestUpdate, session: SessionDep
+) -> PriceInterestPublic:
+    """Start or stop tracking an interest's price.
+
+    Args:
+        interest_id: The interest's ID.
+        interest_in: Whether to track the price.
+        session: The database session.
+
+    Returns:
+        The updated interest.
+    """
+    interest = session.get(PriceInterest, interest_id)
+    if interest is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Interest not found"
+        )
+
+    # Save the change, unless the book already has another active interest at
+    # the store front.
+    interest.active = interest_in.active
+    try:
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="The book already has an active interest at this store front",
+        ) from error
+
+    return PriceInterestPublic.model_validate(interest, from_attributes=True)

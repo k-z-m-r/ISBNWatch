@@ -1,6 +1,6 @@
 """Tests for the price interest routes."""
 
-from uuid import UUID
+from uuid import UUID, uuid7
 
 import pytest
 from fastapi import status
@@ -99,3 +99,51 @@ def test_read_interests_by_active(
     items = response.json()["items"]
     assert items
     assert all(interest["active"] is active for interest in items)
+
+
+def test_update_interest(client: TestClient, session: Session, book: Book) -> None:
+    """An interest can be deactivated, then reactivated."""
+    interest = PriceInterest(
+        isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
+    )
+    session.add(interest)
+    session.commit()
+
+    for active in (False, True):
+        response = client.patch(f"/interests/{interest.id}", json={"active": active})
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["active"] is active
+        session.refresh(interest)
+        assert interest.active is active
+
+
+def test_update_interest_conflict(
+    client: TestClient, session: Session, book: Book
+) -> None:
+    """An interest can't be reactivated while another one is active."""
+    old = PriceInterest(
+        isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=False
+    )
+    new = PriceInterest(
+        isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
+    )
+    session.add_all([old, new])
+    session.commit()
+
+    response = client.patch(f"/interests/{old.id}", json={"active": True})
+    assert response.status_code == status.HTTP_409_CONFLICT
+
+
+@pytest.mark.parametrize(
+    ("interest_id", "status_code"),
+    [
+        (uuid7(), status.HTTP_404_NOT_FOUND),  # No such interest.
+        ("not-a-uuid", status.HTTP_422_UNPROCESSABLE_CONTENT),
+    ],
+)
+def test_update_interest_errors(
+    client: TestClient, interest_id: UUID | str, status_code: int
+) -> None:
+    """Unknown interests and malformed IDs are refused."""
+    response = client.patch(f"/interests/{interest_id}", json={"active": False})
+    assert response.status_code == status_code
