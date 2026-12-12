@@ -25,8 +25,9 @@ class EbayScraper(PriceScraper):
     """Scrapes book prices from eBay.
 
     The listing chosen is the new, fixed-price one with the lowest price plus
-    shipping, and its price without shipping is returned. Listings without a
-    fixed shipping cost are skipped, since their cost can't be compared.
+    shipping, and its price without shipping and its URL are returned. Listings
+    without a fixed shipping cost are skipped, since their cost can't be
+    compared.
     """
 
     def __init__(self, client_id: str, client_secret: str) -> None:
@@ -93,8 +94,8 @@ class EbayScraper(PriceScraper):
             response.raise_for_status()
 
             # Pair each listing's price plus cheapest fixed shipping with the
-            # price and shipping alone.
-            offers: list[tuple[float, float, float]] = []
+            # price, shipping and URL alone.
+            offers: list[tuple[float, float, float, str]] = []
             for listing in response.json().get("itemSummaries", []):
                 shipping = [
                     float(option["shippingCost"]["value"])
@@ -105,7 +106,9 @@ class EbayScraper(PriceScraper):
                 if shipping:
                     price = float(listing["price"]["value"])
                     cheapest = min(shipping)
-                    offers.append((price + cheapest, price, cheapest))
+                    offers.append(
+                        (price + cheapest, price, cheapest, listing["itemWebUrl"])
+                    )
         except httpx.HTTPError as error:
             raise PriceScrapeError(f"Request for {isbn} failed") from error
         # `ValueError` covers both malformed numbers and malformed JSON.
@@ -115,9 +118,11 @@ class EbayScraper(PriceScraper):
         if not offers:
             raise BookNotFoundError(isbn)
 
-        _, price, cheapest = min(offers)
+        _, price, cheapest, url = min(offers)
         return ScrapedPrice(
-            priceCents=round(price * 100), shippingCents=round(cheapest * 100)
+            priceCents=round(price * 100),
+            shippingCents=round(cheapest * 100),
+            url=url,
         )
 
     async def _get_token(self, client: httpx.AsyncClient) -> str:

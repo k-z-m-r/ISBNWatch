@@ -24,7 +24,9 @@ class BarnesAndNobleScraper(PriceScraper):
     @override
     async def scrape(self, isbn: str, client: httpx.AsyncClient) -> ScrapedPrice:
         """Scrape a book's current price from Barnes & Noble."""
-        content = await self._get_page_content(f"{BASE_URL}/s/{isbn}", isbn, client)
+        # The search URL redirects to the book's page, so it's also the link.
+        url = f"{BASE_URL}/s/{isbn}"
+        content = await self._get_page_content(url, isbn, client)
         try:
             group = next(
                 (
@@ -55,4 +57,4 @@ class BarnesAndNobleScraper(PriceScraper):
         ) as error:
             raise PriceScrapeError("Page has unexpected JSON-LD") from error
         # Barnes & Noble's shipping depends on the order, so it isn't available.
-        return ScrapedPrice(priceCents=int(price * 100), shippingCents=0)
+        return ScrapedPrice(priceCents=int(price * 100), shippingCents=0, url=url)

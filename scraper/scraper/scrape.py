@@ -73,6 +73,7 @@ async def scrape_prices(
             storeFront=store_front,
             priceCents=price.priceCents,
             shippingCents=price.shippingCents,
+            listingUrl=price.url,
             timestamp=datetime.now(UTC),
         )
 

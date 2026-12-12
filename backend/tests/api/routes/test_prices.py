@@ -12,7 +12,7 @@ from tests.constants import DUNE_ISBN10, UNKNOWN_ISBN
 
 
 def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
-    """Prices are grouped by store front, oldest first, with shipping and totals."""
+    """Prices are grouped by store front, oldest first, with totals and links."""
     # Newer than any price already saved, so they are the last two.
     now = datetime.now(UTC)
     for minutes, price_cents, shipping_cents in [(1, 1299, 399), (0, 1099, 0)]:
@@ -22,6 +22,7 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
                 storeFront=StoreFront.BARNES_AND_NOBLE,
                 priceCents=price_cents,
                 shippingCents=shipping_cents,
+                listingUrl=f"https://www.barnesandnoble.com/{price_cents}",
                 timestamp=now + timedelta(minutes=minutes),
             )
         )
@@ -33,9 +34,17 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
     assert store_front["storeFront"] == StoreFront.BARNES_AND_NOBLE
     prices = store_front["prices"]
     assert [
-        (price["priceCents"], price["shippingCents"], price["totalCents"])
+        (
+            price["priceCents"],
+            price["shippingCents"],
+            price["totalCents"],
+            price["listingUrl"],
+        )
         for price in prices[-2:]
-    ] == [(1099, 0, 1099), (1299, 399, 1698)]
+    ] == [
+        (1099, 0, 1099, "https://www.barnesandnoble.com/1099"),
+        (1299, 399, 1698, "https://www.barnesandnoble.com/1299"),
+    ]
     timestamps = [datetime.fromisoformat(price["timestamp"]) for price in prices]
     assert timestamps == sorted(timestamps)
     assert all(price["id"] for price in prices)

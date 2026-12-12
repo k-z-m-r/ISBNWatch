@@ -56,3 +56,4 @@ async def test_scrape_prices(
 
     assert [price.isbn for price in added] == expected
     assert all(price.priceCents > 0 for price in added)
+    assert all(price.listingUrl for price in added)
