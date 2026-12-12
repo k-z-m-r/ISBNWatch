@@ -25,11 +25,13 @@ jobs:
       - name: Create the environment file
         run: cp .env.example .env
 
-      - name: Start the dev stack
-        run: make docker-up-dev
-
       - name: Install the frontend dependencies
         run: make frontend-install
+
+      # After installing: the dev frontend container mounts a volume at
+      # frontend/node_modules, which Docker would otherwise create as root.
+      - name: Start the dev stack
+        run: make docker-up-dev
 
       - name: Generate the API client
         run: make frontend-generate_client
