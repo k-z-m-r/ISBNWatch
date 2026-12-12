@@ -1,7 +1,7 @@
 """Tests for the scraper's schedule, against the dev database and live stores."""
 
 import asyncio
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlmodel import select
@@ -52,7 +52,7 @@ def test_next_scrape(now: datetime, interval_minutes: int, expected: datetime) -
 async def test_schedule(
     monkeypatch: pytest.MonkeyPatch, session: AsyncSession, book: Book
 ) -> None:
-    """A set `stop` ends the schedule before its first run, saving no price."""
+    """A due scrape saves the book's price."""
     session.add(
         PriceInterest(
             isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
@@ -66,11 +66,20 @@ async def test_schedule(
     # Run on the test's connection, so the run's changes are rolled back too.
     monkeypatch.setattr(scrape, "engine", session.bind)
 
-    # Already set, so the schedule stops while waiting for its first run.
+    # Every scrape is due at once, and the first one ends the schedule.
     stop = asyncio.Event()
-    stop.set()
+
+    async def run_then_stop() -> None:
+        await scrape.run()
+        stop.set()
+
+    monkeypatch.setattr("scraper.main.run", run_then_stop)
+    monkeypatch.setattr(
+        "scraper.main.next_scrape", lambda now, _: now + timedelta(milliseconds=10)
+    )
     await schedule(settings.SCRAPER_INTERVAL_MINUTES, stop)
 
     after = (await session.exec(prices)).all()
     added = [price for price in after if price not in before]
-    assert added == []
+    assert len(added) == 1
+    assert added[0].priceCents > 0
