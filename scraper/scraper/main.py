@@ -4,6 +4,7 @@ import asyncio
 import logging
 import signal
 from contextlib import suppress
+from datetime import UTC, datetime, timedelta
 
 from scraper.config import settings
 from scraper.db import engine
@@ -11,6 +12,26 @@ from scraper.health import start_health_server
 from scraper.scrape import run
 
 logger = logging.getLogger(__name__)
+
+# Scrapes are due every interval, counted from this time.
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def next_scrape(now: datetime, interval_minutes: int) -> datetime:
+    """Find when the next scrape is due.
+
+    Scrapes are due every `interval_minutes`, counted from 00:00 UTC on
+    1 January 1970.
+
+    Args:
+        now: The current time.
+        interval_minutes: The minutes between scrapes.
+
+    Returns:
+        The first scrape time after `now`, in UTC.
+    """
+    interval = timedelta(minutes=interval_minutes)
+    return EPOCH + ((now - EPOCH) // interval + 1) * interval
 
 
 async def schedule(interval_minutes: int, stop: asyncio.Event) -> None:

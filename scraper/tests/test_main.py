@@ -1,6 +1,7 @@
 """Tests for the scraper's schedule, against the dev database and live stores."""
 
 import asyncio
+from datetime import UTC, datetime
 
 import pytest
 from sqlmodel import select
@@ -8,9 +9,43 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from scraper import scrape
 from scraper.config import settings
-from scraper.main import schedule
+from scraper.main import next_scrape, schedule
 from shared.models import Book, PriceHistory, PriceInterest
 from shared.models.types import StoreFront
+
+
+@pytest.mark.parametrize(
+    ("now", "interval_minutes", "expected"),
+    [
+        # Mid-interval: the next multiple of 6 hours.
+        (
+            datetime(2026, 12, 12, 3, 19, tzinfo=UTC),
+            360,
+            datetime(2026, 12, 12, 6, tzinfo=UTC),
+        ),
+        # On a scrape time: the one after it.
+        (
+            datetime(2026, 12, 12, 6, tzinfo=UTC),
+            360,
+            datetime(2026, 12, 12, 12, tzinfo=UTC),
+        ),
+        # Late in the day: midnight the next day.
+        (
+            datetime(2026, 12, 12, 23, 59, tzinfo=UTC),
+            360,
+            datetime(2026, 12, 13, tzinfo=UTC),
+        ),
+        # An interval that doesn't divide a day: every 7 hours from 1970.
+        (
+            datetime(2026, 12, 12, 3, 19, tzinfo=UTC),
+            420,
+            datetime(2026, 12, 12, 8, tzinfo=UTC),
+        ),
+    ],
+)
+def test_next_scrape(now: datetime, interval_minutes: int, expected: datetime) -> None:
+    """The next scrape is the next multiple of the interval since 1970, in UTC."""
+    assert next_scrape(now, interval_minutes) == expected
 
 
 @pytest.mark.anyio
