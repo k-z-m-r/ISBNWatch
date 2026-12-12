@@ -75,6 +75,17 @@ services:
         - -c
         - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ['SCRAPER_HEALTH_PORT']}/", timeout=5)
 
+  frontend:
+    build:
+      dockerfile: frontend/Dockerfile
+      target: prod
+      args:
+        FRONTEND_API_URL: ${FRONTEND_API_URL}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT}:${FRONTEND_PORT}"
+
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
     restart: unless-stopped
