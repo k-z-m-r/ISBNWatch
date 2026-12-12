@@ -71,18 +71,6 @@ def listing(price: str, shipping: str | None) -> dict[str, Any]:
     }
 
 
-def without_url(listing: dict[str, Any]) -> dict[str, Any]:
-    """Remove a listing's URL.
-
-    Args:
-        listing: The listing.
-
-    Returns:
-        A copy of the listing without `itemWebUrl`.
-    """
-    return {key: value for key, value in listing.items() if key != "itemWebUrl"}
-
-
 @pytest.mark.parametrize(
     ("client_secret", "host"),
     [("PRD-secret", "api.ebay.com"), ("SBX-secret", "api.sandbox.ebay.com")],
@@ -117,7 +105,15 @@ async def test_scrape(client_secret: str, host: str) -> None:
         (ebay([], search_status=500), PriceScrapeError),  # The search fails.
         (ebay([listing("free", "0.00")]), PriceScrapeError),  # Malformed price.
         (
-            ebay([without_url(listing("1.00", "0.00"))]),
+            ebay(
+                [
+                    {
+                        key: value
+                        for key, value in listing("1.00", "0.00").items()
+                        if key != "itemWebUrl"
+                    }
+                ]
+            ),
             PriceScrapeError,
         ),  # No URL.
     ],
