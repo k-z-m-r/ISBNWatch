@@ -6,6 +6,8 @@ test("the index page says ISBNWatch", async () => {
   await import("../src/main");
 
   const heading = await screen.findByRole("heading", { name: "ISBNWatch" });
+  const tagline = screen.getByText("Track book prices by ISBN.");
 
   expect(heading).toBeDefined();
+  expect(tagline).toBeDefined();
 });
