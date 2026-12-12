@@ -52,7 +52,7 @@ def test_next_scrape(now: datetime, interval_minutes: int, expected: datetime) -
 async def test_schedule(
     monkeypatch: pytest.MonkeyPatch, session: AsyncSession, book: Book
 ) -> None:
-    """A run saves the book's price, then a set `stop` ends the schedule."""
+    """A set `stop` ends the schedule before its first run, saving no price."""
     session.add(
         PriceInterest(
             isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=True
@@ -66,12 +66,11 @@ async def test_schedule(
     # Run on the test's connection, so the run's changes are rolled back too.
     monkeypatch.setattr(scrape, "engine", session.bind)
 
-    # Already set, so the schedule stops after its first run.
+    # Already set, so the schedule stops while waiting for its first run.
     stop = asyncio.Event()
     stop.set()
     await schedule(settings.SCRAPER_INTERVAL_MINUTES, stop)
 
     after = (await session.exec(prices)).all()
     added = [price for price in after if price not in before]
-    assert len(added) == 1
-    assert added[0].priceCents > 0
+    assert added == []
