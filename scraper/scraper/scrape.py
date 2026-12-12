@@ -106,3 +106,20 @@ async def run() -> None:
     """Scrape and save the current prices."""
     async with AsyncSession(engine) as session, open_client() as client:
         await scrape_prices(session, client, settings)
+
+
+def main() -> None:
+    """Scrape and save the current prices once, outside the schedule."""
+    logging.basicConfig(level=logging.INFO)
+
+    async def scrape_once() -> None:
+        try:
+            await run()
+        finally:
+            await engine.dispose()
+
+    asyncio.run(scrape_once())
+
+
+if __name__ == "__main__":
+    main()

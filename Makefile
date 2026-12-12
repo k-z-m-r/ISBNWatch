@@ -36,7 +36,7 @@ backend-format: ## Format the backend code with Ruff
 backend-lint: ## Lint the backend code with Ruff, applying safe fixes
 	uv run --locked --all-packages ruff check --fix backend
 
-backend-test: ## Run the backend tests with coverage (inside the backend container)
+backend-test: ## Run the backend tests with coverage
 	uv run --locked --directory backend coverage run -m pytest
 	uv run --locked --directory backend coverage report
 
@@ -47,7 +47,7 @@ backend-test-dev: ## Run the backend tests in the dev stack's backend container
 ##@ Scraper
 # ==============================================================================
 
-.PHONY: scraper-check scraper-format scraper-lint scraper-test scraper-test-dev
+.PHONY: scraper-check scraper-format scraper-lint scraper-scrape scraper-scrape-dev scraper-scrape-prod scraper-test scraper-test-dev
 
 scraper-check: ## Type check the scraper code with ty
 	uv run --locked --all-packages ty check scraper
@@ -58,7 +58,16 @@ scraper-format: ## Format the scraper code with Ruff
 scraper-lint: ## Lint the scraper code with Ruff, applying safe fixes
 	uv run --locked --all-packages ruff check --fix scraper
 
-scraper-test: ## Run the scraper tests with coverage (inside the scraper container)
+scraper-scrape: ## Scrape every active interest now
+	uv run --locked --directory scraper python -m scraper.scrape
+
+scraper-scrape-dev: ## Scrape every active interest now in the dev stack's scraper container
+	$(COMPOSE_DEV) exec -T scraper make scraper-scrape
+
+scraper-scrape-prod: ## Scrape every active interest now in the prod stack's scraper container
+	$(COMPOSE_PROD) exec -T scraper python -m scraper.scrape
+
+scraper-test: ## Run the scraper tests with coverage
 	uv run --locked --directory scraper coverage run -m pytest
 	uv run --locked --directory scraper coverage report
 
