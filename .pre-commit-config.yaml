@@ -34,6 +34,24 @@ repos:
         language: system
         types_or: [python, pyi]
         pass_filenames: false
+      - id: biome-lint
+        name: biome lint
+        entry: make frontend-lint
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+      - id: biome-format
+        name: biome format
+        entry: make frontend-format
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+      - id: tsc
+        name: tsc
+        entry: make frontend-check
+        language: system
+        files: ^frontend/
+        pass_filenames: false
       - id: typos
         name: typos
         entry: make project-typos
