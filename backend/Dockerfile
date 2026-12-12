@@ -5,6 +5,10 @@ FROM python:3.14.10-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd3
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb /uv /uvx /bin/
 
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends make \
+    && rm -rf /var/lib/apt/lists/*
+
 # Keep the virtual environment outside the source tree. Every sync mounts the
 # pyproject.toml of each workspace member, since uv reads the whole workspace.
 ENV UV_COMPILE_BYTECODE=1 \
@@ -20,7 +24,7 @@ WORKDIR /src
 FROM base AS dev
 
 RUN apt-get update \
-    && apt-get install --yes --no-install-recommends git make \
+    && apt-get install --yes --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -60,6 +64,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY backend/ /src/backend/
 COPY shared/ /src/shared/
+COPY Makefile /src/Makefile
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \

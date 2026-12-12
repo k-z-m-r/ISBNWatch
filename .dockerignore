@@ -1,5 +1,6 @@
 # Ignore everything, then allow only what the images need.
 *
+!Makefile
 !pyproject.toml
 !uv.lock
 !backend/
