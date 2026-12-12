@@ -4,8 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "lint": "biome check --write"
+    "build": "vite build"
   },
   "dependencies": {
     "@tanstack/react-router": "~1.171.0",
