@@ -10,7 +10,11 @@ export default defineConfig({
   // Run in the dev stack's frontend container, which reaches the backend by its
   // service name.
   input: `http://backend:${env.BACKEND_PORT}${env.BACKEND_API_STR}/openapi.json`,
-  output: "./src/client",
+  output: {
+    path: "./src/client",
+    // Format with the repo's Biome settings, so the output passes its checks.
+    postProcess: ["biome:format"],
+  },
   plugins: [
     { name: "@hey-api/client-axios", baseUrl: false, throwOnError: true },
     { name: "@hey-api/typescript", case: "preserve" },
