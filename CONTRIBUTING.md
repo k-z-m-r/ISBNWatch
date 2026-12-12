@@ -41,7 +41,7 @@ Dockerfile `CMD`s, Compose `command:`s and healthchecks stay as they are: they d
 
 ## Dev containers
 
-There is a dev container for each service, in `.devcontainer/backend/` and `.devcontainer/scraper/`. Open the one for the package you're working on; VS Code asks which when you reopen the repository in a container.
+There is a dev container for each service, in `.devcontainer/backend/`, `.devcontainer/frontend/` and `.devcontainer/scraper/`. Open the one for the package you're working on; VS Code asks which when you reopen the repository in a container.
 
 Each container has only its own package's dependencies, plus `shared`. Imports from the other service show as unresolved there, which is expected: work on that code in its own container.
 

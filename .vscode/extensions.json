@@ -1,6 +1,7 @@
 {
   "recommendations": [
     "astral-sh.ty",
+    "biomejs.biome",
     "charliermarsh.ruff",
     "ms-python.python",
     "tekumara.typos-vscode"

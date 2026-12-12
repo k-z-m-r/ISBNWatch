@@ -7,7 +7,11 @@ export default defineConfig(({ mode }) => {
   return {
     envDir: "..",
     envPrefix: "FRONTEND_",
-    server: { port: Number(env.FRONTEND_PORT) },
+    server: {
+      port: Number(env.FRONTEND_PORT),
+      // docker-compose.dev.yml sets this for Windows-based development.
+      watch: { usePolling: process.env.WATCHFILES_FORCE_POLLING === "true" },
+    },
     plugins: [tanstackRouter({ target: "react" }), react()],
   };
 });
