@@ -2,13 +2,14 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from shared.models import Book, PriceHistory
 from shared.models.types import StoreFront
-from tests.constants import DUNE_ISBN10, UNKNOWN_ISBN
+from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 
 def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
@@ -61,3 +62,67 @@ def test_unknown_book(client: TestClient) -> None:
     """Prices can't be read for a book that isn't saved."""
     response = client.get("/prices/", params={"isbn": UNKNOWN_ISBN})
     assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.parametrize(
+    ("since", "until", "expected"),
+    [
+        (1, None, [1, 2]),  # `since` is inclusive.
+        (None, 1, [0]),  # `until` is exclusive.
+        (0, 2, [0, 1]),
+        (3, None, []),  # No prices in range.
+    ],
+)
+def test_read_prices_in_range(
+    client: TestClient,
+    session: Session,
+    book: Book,
+    since: int | None,
+    until: int | None,
+    expected: list[int],
+) -> None:
+    """Only prices fetched from `since` up to, but not at, `until` are returned."""
+    # Newer than any price already saved, an hour apart.
+    now = datetime.now(UTC)
+    for hours in range(3):
+        session.add(
+            PriceHistory(
+                isbn=book.isbn,
+                storeFront=StoreFront.BARNES_AND_NOBLE,
+                priceCents=1099,
+                listingUrl="https://www.barnesandnoble.com/1099",
+                timestamp=now + timedelta(hours=hours),
+            )
+        )
+    session.commit()
+
+    params = {"isbn": book.isbn}
+    if since is not None:
+        params["since"] = (now + timedelta(hours=since)).isoformat()
+    if until is not None:
+        params["until"] = (now + timedelta(hours=until)).isoformat()
+    response = client.get("/prices/", params=params)
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json()["isbn"] == book.isbn
+    timestamps = [
+        datetime.fromisoformat(price["timestamp"])
+        for store_front in response.json()["storeFronts"]
+        for price in store_front["prices"]
+    ]
+    # Prices saved before this test are older than `now`, so ignore them.
+    assert [timestamp for timestamp in timestamps if timestamp >= now] == [
+        now + timedelta(hours=hours) for hours in expected
+    ]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"since": "2026-01-02T00:00:00Z", "until": "2026-01-01T00:00:00Z"},
+        {"since": "2026-01-01T00:00:00"},  # No time zone.
+    ],
+)
+def test_read_prices_invalid_range(client: TestClient, params: dict[str, str]) -> None:
+    """A range that starts after it ends, or a naive bound, is rejected."""
+    response = client.get("/prices/", params={"isbn": DUNE_ISBN13} | params)
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
