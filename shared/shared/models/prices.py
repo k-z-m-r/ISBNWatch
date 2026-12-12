@@ -3,7 +3,7 @@
 from uuid import UUID, uuid7
 
 from pydantic import AwareDatetime, computed_field
-from sqlalchemy import CheckConstraint, Enum
+from sqlalchemy import CheckConstraint, Enum, Index
 from sqlmodel import Field, SQLModel
 
 from shared.models.types import ISBN13, StoreFront
@@ -48,6 +48,8 @@ class PriceHistory(PriceHistoryBase, table=True):
     __table_args__ = (
         CheckConstraint('"priceCents" >= 0', name="priceCents_non_negative"),
         CheckConstraint('"shippingCents" >= 0', name="shippingCents_non_negative"),
+        # Prices are read for one book over a time range.
+        Index("price_history_isbn_timestamp", "isbn", "timestamp"),
     )
 
     id: UUID = Field(
