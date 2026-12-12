@@ -4,6 +4,7 @@ import asyncio
 import logging
 import signal
 from contextlib import suppress
+from datetime import UTC, datetime, timedelta
 
 from scraper.config import settings
 from scraper.db import engine
@@ -12,26 +13,51 @@ from scraper.scrape import run
 
 logger = logging.getLogger(__name__)
 
+# Scrapes are due every interval, counted from this time.
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
-async def schedule(interval_minutes: int, stop: asyncio.Event) -> None:
-    """Scrape prices, then wait the interval before the next run, until stopped.
 
-    A failed run is logged, and the next one still happens on time.
+def next_scrape(now: datetime, interval_minutes: int) -> datetime:
+    """Find when the next scrape is due.
+
+    Scrapes are due every `interval_minutes`, counted from 00:00 UTC on
+    1 January 1970.
 
     Args:
-        interval_minutes: The minutes to wait after each run.
-        stop: Ends the schedule once set, without waiting out the interval.
+        now: The current time.
+        interval_minutes: The minutes between scrapes.
+
+    Returns:
+        The first scrape time after `now`, in UTC.
+    """
+    interval = timedelta(minutes=interval_minutes)
+    return EPOCH + ((now - EPOCH) // interval + 1) * interval
+
+
+async def schedule(interval_minutes: int, stop: asyncio.Event) -> None:
+    """Wait for each scrape time from `next_scrape`, then scrape, until stopped.
+
+    Nothing is scraped at start: the first run waits for the next scrape time,
+    and a missed one is skipped. A failed run is logged, and the next one still
+    happens on time.
+
+    Args:
+        interval_minutes: The minutes between scrapes.
+        stop: Ends the schedule once set, without waiting for the next scrape.
     """
     while True:
+        now = datetime.now(UTC)
+        due = next_scrape(now, interval_minutes)
+        wait = (due - now).total_seconds()
+        logger.info("Next scrape at %s UTC, in %d minutes", f"{due:%H:%M}", wait // 60)
+        with suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), timeout=wait)
+            return
+
         try:
             await run()
         except Exception:
             logger.exception("Scrape failed")
-
-        logger.info("Next scrape in %d minutes", interval_minutes)
-        with suppress(TimeoutError):
-            await asyncio.wait_for(stop.wait(), timeout=interval_minutes * 60)
-            return
 
 
 def main() -> None:
