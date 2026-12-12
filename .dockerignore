@@ -11,6 +11,7 @@ backend/**/__pycache__
 backend/tests
 frontend/dist
 frontend/node_modules
+frontend/tests
 scraper/**/__pycache__
 scraper/tests
 shared/**/__pycache__
