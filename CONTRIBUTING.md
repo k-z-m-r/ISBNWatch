@@ -95,7 +95,7 @@ The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTE
 
 ### API client
 
-The API client in `frontend/src/client/` is generated from the backend's OpenAPI schema. After changing the backend's models or routes, start the backend (for example with `make docker-up-dev`), run `make frontend-generate_client` and commit the result. Never edit `frontend/src/client/` by hand.
+The API client in `frontend/src/client/` is generated from the backend's OpenAPI schema. After changing the backend's models or routes, run `make frontend-generate_client` in the frontend dev container, with the dev stack up, and commit the result. Never edit `frontend/src/client/` by hand.
 
 Call the API only through the generated services, such as `BooksService.createBook`.
 

@@ -3,11 +3,13 @@
 import { defineConfig } from "@hey-api/openapi-ts";
 import { loadEnv } from "vite";
 
-/** The root `.env`'s values. The backend serves its schema at `FRONTEND_API_URL` + `BACKEND_API_STR`. */
-const env = loadEnv("", "..", ["FRONTEND_", "BACKEND_"]);
+/** The root `.env`'s backend values. */
+const env = loadEnv("", "..", "BACKEND_");
 
 export default defineConfig({
-  input: `${env.FRONTEND_API_URL}${env.BACKEND_API_STR}/openapi.json`,
+  // Run in the dev stack's frontend container, which reaches the backend by its
+  // service name.
+  input: `http://backend:${env.BACKEND_PORT}${env.BACKEND_API_STR}/openapi.json`,
   output: "./src/client",
   plugins: [
     { name: "@hey-api/client-axios", baseUrl: false, throwOnError: true },
