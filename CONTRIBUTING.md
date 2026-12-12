@@ -35,8 +35,6 @@ Name targets `<service>-<action>`, adding `-<deployment>` when the target runs f
 - `<service>-<action>` runs where you call it. For example, `python-lint` and `shared-test` run on the host, and `backend-test` runs inside the backend container.
 - `<service>-<action>-<deployment>` runs from the host against that stack. For example, `backend-test-dev` runs `backend-test` in the dev stack's backend container, and `docker-up-prod` starts the prod stack.
 
-Targets that only work inside a container say so in their help text, such as "(inside the backend container)".
-
 Each package has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for every package.
 
 Dockerfile `CMD`s, Compose `command:`s and healthchecks stay as they are: they define how containers run, not commands people type.
@@ -91,7 +89,7 @@ Each store front has a scraper in `scraper/scraper/scrapers/`. To add one:
 - If the scraper needs settings, such as API keys, add them to `scraper/scraper/config.py` as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. The scrape job skips store fronts without their settings.
 - Register the scraper in `_REGISTRY` in `scraper/scraper/scrapers/registry.py`.
 
-The scraper service scrapes every active interest each `SCRAPER_INTERVAL_MINUTES`, up to four requests at a time per store front.
+The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTES`, counted from 00:00 UTC, up to four requests at a time per store front. It waits for the next scrape time when it starts, so a scrape time missed while it was down is skipped. To scrape now, run `make scraper-scrape-dev` or `make scraper-scrape-prod`.
 
 ## Environment variables
 
