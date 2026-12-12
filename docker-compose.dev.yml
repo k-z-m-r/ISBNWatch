@@ -27,5 +27,12 @@ services:
   scraper:
     <<: [*dev, *source]
 
+  frontend:
+    <<: *dev
+    volumes:
+      - ./:/src/
+      # Keep the image's packages instead of any installed on the host.
+      - /src/frontend/node_modules
+
 volumes:
   db-data-dev:

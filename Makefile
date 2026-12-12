@@ -44,6 +44,27 @@ backend-test-dev: ## Run the backend tests in the dev stack's backend container
 	$(COMPOSE_DEV) exec -T backend make backend-test
 
 # ==============================================================================
+##@ Frontend
+# ==============================================================================
+
+.PHONY: frontend-check frontend-format frontend-install frontend-lint frontend-test
+
+frontend-check: ## Type check the frontend code with TypeScript
+	cd frontend && npm exec --no -- tsc
+
+frontend-format: ## Format the frontend code with Biome
+	cd frontend && npm exec --no -- biome format --write
+
+frontend-install: ## Install the frontend dependencies from the lockfile
+	npm --prefix frontend ci
+
+frontend-lint: ## Lint the frontend code with Biome, applying safe fixes
+	cd frontend && npm exec --no -- biome lint --write
+
+frontend-test: ## Run the frontend tests with coverage
+	cd frontend && npm exec --no -- vitest run --coverage
+
+# ==============================================================================
 ##@ Scraper
 # ==============================================================================
 

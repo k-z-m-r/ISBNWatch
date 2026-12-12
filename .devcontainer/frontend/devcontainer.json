@@ -1,0 +1,15 @@
+{
+  "name": "ISBNWatch frontend",
+  "dockerComposeFile": [
+    "../../docker-compose.yml",
+    "../../docker-compose.dev.yml"
+  ],
+  "service": "frontend",
+  "workspaceFolder": "/src",
+  "customizations": {
+    "vscode": {
+      "extensions": ["biomejs.biome", "tekumara.typos-vscode"]
+    }
+  },
+  "shutdownAction": "none"
+}
