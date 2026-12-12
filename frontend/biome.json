@@ -1,6 +1,12 @@
 {
   "files": {
-    "includes": ["**", "!node_modules", "!dist", "!src/routeTree.gen.ts"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!dist",
+      "!src/routeTree.gen.ts",
+      "!src/client"
+    ]
   },
   "formatter": { "indentStyle": "space" }
 }

@@ -47,13 +47,16 @@ backend-test-dev: ## Run the backend tests in the dev stack's backend container
 ##@ Frontend
 # ==============================================================================
 
-.PHONY: frontend-check frontend-format frontend-install frontend-lint frontend-test
+.PHONY: frontend-check frontend-format frontend-generate_client frontend-install frontend-lint frontend-test
 
 frontend-check: ## Type check the frontend code with TypeScript
 	cd frontend && npm exec --no -- tsc
 
 frontend-format: ## Format the frontend code with Biome
 	cd frontend && npm exec --no -- biome format --write
+
+frontend-generate_client: ## Generate the API client from the running backend's OpenAPI schema
+	cd frontend && npm exec --no -- openapi-ts
 
 frontend-install: ## Install the frontend dependencies from the lockfile
 	npm --prefix frontend ci
