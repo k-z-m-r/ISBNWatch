@@ -1,10 +1,24 @@
 {
-  "name": "frontend",
+  "name": "isbnwatch-frontend",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "lint": "biome check --write --unsafe --no-errors-on-unmatched --files-ignore-unknown=true ./"
+    "build": "tsc && vite build",
+    "lint": "biome check --write"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "~1.171.0",
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "~2.6.11",
+    "@tanstack/router-plugin": "~1.170.1",
+    "@types/react": "~19.3.3",
+    "@types/react-dom": "~19.3.0",
+    "@vitejs/plugin-react-swc": "~4.3.3",
+    "typescript": "~6.0.3",
+    "vite": "~8.4.2"
   }
 }

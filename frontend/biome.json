@@ -1,0 +1,4 @@
+{
+  "files": { "includes": ["**", "!node_modules", "!src/routeTree.gen.ts"] },
+  "formatter": { "indentStyle": "space" }
+}
