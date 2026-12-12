@@ -50,7 +50,7 @@ RUN npm --prefix frontend run build
 # ==============================================================================
 # Prod: nginx serving the built app
 # ==============================================================================
-FROM nginx:1.30.9@sha256:4dc8bbe36ee955cb3ba34671862f41786d8d048bdd7ea8e52b234a3edea84343 AS prod
+FROM nginx:1.30.9@sha256:b179244a74b5b647730df8d34d15de47fc5bcdc670b698b7a4f5599b0fcff5dc AS prod
 
 COPY --from=build /src/frontend/dist/ /usr/share/nginx/html/
 
