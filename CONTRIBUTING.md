@@ -91,6 +91,32 @@ Each store front has a scraper in `scraper/scraper/scrapers/`. To add one:
 
 The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTES`, counted from 00:00 UTC, up to four requests at a time per store front. It waits for the next scrape time when it starts, so a scrape time missed while it was down is skipped. To scrape now, run `make scraper-scrape-dev` or `make scraper-scrape-prod`.
 
+## Frontend
+
+### API client
+
+The API client in `frontend/src/client/` is generated from the backend's OpenAPI schema. After changing the backend's models or routes, run `make frontend-generate_client` in the frontend dev container, with the dev stack up, and commit the result. Never edit `frontend/src/client/` by hand.
+
+Call the API only through the generated services, such as `BooksService.createBook`.
+
+### Fields and forms
+
+Build inputs and read-only values from the generated schemas, such as `BookCreateSchema`, instead of writing them by hand. The components in `frontend/src/components/Fields/` take each field's label and description from the schema:
+
+- `SchemaForm` renders a field per property of a request schema and sends the values to a generated service call.
+- `SchemaField` renders one property as an input.
+- `SchemaValue` renders one property's value with its label.
+
+### Doc comments
+
+Start each file with a `/** @file ... */` comment saying what it holds. Put a `/** ... */` comment above each function, type, top-level variable and prop.
+
+### Tests
+
+Give each component its own test file under `frontend/tests/`, at the same path as the component under `frontend/src/`, for example `tests/components/Fields/SchemaForm.test.tsx`. Test against dummy schemas and service calls, not the generated ones, so backend changes don't break the tests.
+
+Write the fewest tests that reach full coverage, each checking one thing.
+
 ## Environment variables
 
 Settings are read from a `.env` file at the repository root. `ProjectSettings` and `DatabaseSettings` in `shared/shared/config.py` hold the settings every service needs, and each service's `Settings` inherits both and adds its own sections:

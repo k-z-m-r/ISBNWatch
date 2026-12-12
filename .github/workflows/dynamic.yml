@@ -1,0 +1,41 @@
+name: Dynamic Analysis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  client:
+    name: Client
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create the environment file
+        run: cp .env.example .env
+
+      - name: Start the dev stack
+        run: make docker-up-dev
+
+      - name: Generate the API client
+        run: make frontend-generate_client-dev
+
+      - name: Check the API client is up to date
+        run: |
+          if [ -n "$(git status --porcelain -- frontend/src/client)" ]; then
+            git status --porcelain -- frontend/src/client
+            git diff -- frontend/src/client
+            echo "::error::frontend/src/client is out of date. Run make frontend-generate_client and commit the result."
+            exit 1
+          fi
+
+      - name: Stop the dev stack
+        if: always()
+        run: make docker-down-dev
