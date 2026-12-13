@@ -1,21 +1,9 @@
 /** @file Tests for the books page. */
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect, test } from "vitest";
 import { BooksService } from "../../../../src/client";
-import { book, renderAt } from "../../../fixtures";
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-/** Make `readBooks` answer with the dummy book, out of `count` books. */
-function mockReadBooks(count: number) {
-  vi.spyOn(BooksService, "readBooks").mockResolvedValue({
-    data: { count, items: [book] },
-  } as never);
-}
+import { book, mockService, renderAt } from "../../../fixtures";
 
 test("shows the Books and Create tabs, with Books selected", async () => {
   renderAt("/books");
@@ -35,8 +23,8 @@ test("the Create tab shows the form to add a book", async () => {
 });
 
 test("clicking a book goes to its page", async () => {
-  mockReadBooks(1);
-  vi.spyOn(BooksService, "readBook").mockResolvedValue({ data: book } as never);
+  mockService(BooksService, "readBooks", { count: 1, items: [book] });
+  mockService(BooksService, "readBook", book);
   const router = renderAt("/books");
 
   fireEvent.click(await screen.findByText("A Book"));
@@ -47,7 +35,7 @@ test("clicking a book goes to its page", async () => {
 });
 
 test("changing the page puts it in the URL", async () => {
-  mockReadBooks(21);
+  mockService(BooksService, "readBooks", { count: 21, items: [book] });
   const router = renderAt("/books");
 
   fireEvent.click(await screen.findByRole("button", { name: "Next page" }));

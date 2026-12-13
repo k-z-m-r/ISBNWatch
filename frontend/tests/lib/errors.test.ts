@@ -1,15 +1,8 @@
 /** @file Tests for `errorMessage`. */
 
-import { AxiosError, type AxiosResponse } from "axios";
 import { expect, test } from "vitest";
 import { errorMessage } from "../../src/lib/errors";
-
-/** An error like the API client throws for a response with this `detail`. */
-function apiError(detail: unknown) {
-  return new AxiosError("Request failed", undefined, undefined, null, {
-    data: { detail },
-  } as AxiosResponse);
-}
+import { apiError } from "../fixtures";
 
 test("gives the API's detail when it's a string", () => {
   expect(errorMessage(apiError("Book not found"))).toBe("Book not found");

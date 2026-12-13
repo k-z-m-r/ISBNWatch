@@ -1,16 +1,12 @@
 /** @file Tests for `SchemaTable`. */
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { AxiosError, type AxiosResponse } from "axios";
-import { afterEach, expect, test, vi } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
 import {
   SchemaTable,
   type SchemaTableProps,
 } from "../../../src/components/Fields/SchemaTable";
-import { renderWithChakra, ThingSchema } from "../../fixtures";
-
-afterEach(cleanup);
+import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
 
 /** A dummy item of `ThingSchema`. */
 const thing = { name: "Widget", note: "Shiny" };
@@ -27,25 +23,19 @@ function thingAction(count: number) {
   }));
 }
 
-/** Render a table of `ThingSchema`'s name column, without retrying failed calls. */
+/** Render a table of `ThingSchema`'s name column. */
 function renderThingTable(
   props: Partial<SchemaTableProps<typeof ThingSchema, ThingAction>> &
     Pick<SchemaTableProps<typeof ThingSchema, ThingAction>, "action">,
 ) {
-  renderWithChakra(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false } } })
-      }
-    >
-      <SchemaTable
-        schema={ThingSchema}
-        columns={["name"]}
-        queryKey={["things"]}
-        onPageChange={() => {}}
-        {...props}
-      />
-    </QueryClientProvider>,
+  renderWithProviders(
+    <SchemaTable
+      schema={ThingSchema}
+      columns={["name"]}
+      queryKey={["things"]}
+      onPageChange={() => {}}
+      {...props}
+    />,
   );
 }
 
@@ -86,9 +76,7 @@ test("says so when there are no results", async () => {
 test("shows the API's reason when the list can't be loaded", async () => {
   renderThingTable({
     action: async () => {
-      throw new AxiosError("Request failed", undefined, undefined, null, {
-        data: { detail: "Backend down" },
-      } as AxiosResponse);
+      throw apiError("Backend down");
     },
   });
 

@@ -1,14 +1,18 @@
-/** @file Dummy data and render helpers shared by the tests. */
+/** @file Dummy data, mocks and render helpers shared by the tests. */
 
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  type AnyRouter,
   createMemoryHistory,
+  createRootRoute,
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
+import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
+import { vi } from "vitest";
 import { routeTree } from "../src/routeTree.gen";
 
 /** A dummy schema, shaped like the generated ones. */
@@ -30,17 +34,24 @@ export const book = {
   imageUrl: "https://example.com/cover.jpg",
 };
 
-/** Render a component inside the app's Chakra provider. */
-export function renderWithChakra(ui: ReactNode) {
-  return render(<ChakraProvider value={defaultSystem}>{ui}</ChakraProvider>);
+/** An error like the API client throws for a response with this `detail`. */
+export function apiError(detail: unknown) {
+  return new AxiosError("Request failed", undefined, undefined, null, {
+    data: { detail },
+  } as AxiosResponse);
 }
 
-/** Render the app at `path`, without retrying failed calls, and return its router. */
-export function renderAt(path: string) {
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
+/** Make a generated service call answer with `data`. */
+export function mockService<Service extends object>(
+  service: Service,
+  method: keyof Service,
+  data: unknown,
+) {
+  vi.spyOn(service, method as never).mockResolvedValue({ data } as never);
+}
+
+/** Render `router` inside the app's providers, without retrying failed calls, and return it. */
+function renderRouter(router: AnyRouter) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -52,4 +63,24 @@ export function renderAt(path: string) {
     </ChakraProvider>,
   );
   return router;
+}
+
+/** Render `ui` alone inside the app's providers, at `/`. */
+export function renderWithProviders(ui: ReactNode) {
+  renderRouter(
+    createRouter({
+      routeTree: createRootRoute({ component: () => ui }),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    }),
+  );
+}
+
+/** Render the app at `path` and return its router. */
+export function renderAt(path: string) {
+  return renderRouter(
+    createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: [path] }),
+    }),
+  );
 }
