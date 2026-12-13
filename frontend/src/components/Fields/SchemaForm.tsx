@@ -1,9 +1,8 @@
 /** @file A form built from a generated request schema, sent to a generated service call. */
 
 import { Button, Stack, Text } from "@chakra-ui/react";
-import { isAxiosError } from "axios";
 import { type FormEvent, useState } from "react";
-import { errorMessage } from "../../lib/errors";
+import { errorDetail, errorMessage } from "../../lib/errors";
 import { SchemaField } from "./SchemaField";
 import type { ObjectSchema } from "./schema";
 
@@ -52,9 +51,7 @@ export function SchemaForm<A extends Action>({
       const { data } = await action({ body: values });
       onSuccess(data as NonNullable<Awaited<ReturnType<A>>["data"]>);
     } catch (error) {
-      const detail: unknown = isAxiosError(error)
-        ? error.response?.data?.detail
-        : undefined;
+      const detail = errorDetail(error);
       if (Array.isArray(detail)) {
         // A 422 names the field each error belongs to last in its `loc`.
         setFieldErrors(

@@ -35,17 +35,14 @@ function Books() {
         <Image src={book.imageUrl} alt={`Cover of ${book.title}`} maxW="48" />
       )}
       <DataList.Root>
-        <SchemaValue
-          schema={BookPublicSchema}
-          name="title"
-          value={book.title}
-        />
-        <SchemaValue
-          schema={BookPublicSchema}
-          name="author"
-          value={book.author}
-        />
-        <SchemaValue schema={BookPublicSchema} name="isbn" value={book.isbn} />
+        {(["title", "author", "isbn"] as const).map((name) => (
+          <SchemaValue
+            key={name}
+            schema={BookPublicSchema}
+            name={name}
+            value={book[name]}
+          />
+        ))}
       </DataList.Root>
     </Stack>
   );
