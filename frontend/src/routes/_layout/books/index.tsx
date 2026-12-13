@@ -28,7 +28,7 @@ function BooksIndex() {
       <Tabs.Content value="books">
         <SchemaTable
           schema={BookPublicSchema}
-          columns={["title", "author", "isbn"]}
+          fields={["title", "author", "isbn"]}
           action={BooksService.readBooks}
           queryKey={["books"]}
           onRowClick={(book) =>

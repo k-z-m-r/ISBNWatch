@@ -31,7 +31,7 @@ function renderThingTable(
   renderWithProviders(
     <SchemaTable
       schema={ThingSchema}
-      columns={["name"]}
+      fields={["name"]}
       queryKey={["things"]}
       {...props}
     />,

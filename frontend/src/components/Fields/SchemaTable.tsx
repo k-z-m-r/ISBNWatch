@@ -50,7 +50,7 @@ export type SchemaTableProps<
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
   /** The properties to show, one column each, in order. */
-  columns: PropertyName<Schema>[];
+  fields: PropertyName<Schema>[];
   /** The generated list call to get each page from. */
   action: A;
   /** The React Query key for the list, such as `["books"]`. The page is added to it. */
@@ -68,7 +68,7 @@ export function SchemaTable<
   A extends Action<Record<PropertyName<Schema>, unknown>>,
 >({
   schema,
-  columns,
+  fields,
   action,
   queryKey,
   onRowClick,
@@ -98,7 +98,7 @@ export function SchemaTable<
             <Table.Root interactive={onRowClick !== undefined}>
               <Table.Header>
                 <Table.Row>
-                  {columns.map((name) => (
+                  {fields.map((name) => (
                     <Table.ColumnHeader key={name}>
                       {schema.properties[name].title}
                     </Table.ColumnHeader>
@@ -113,7 +113,7 @@ export function SchemaTable<
                     cursor={onRowClick && "pointer"}
                     onClick={onRowClick && (() => onRowClick(item))}
                   >
-                    {columns.map((name) => (
+                    {fields.map((name) => (
                       <Table.Cell key={name}>
                         {formatValue(item[name])}
                       </Table.Cell>
