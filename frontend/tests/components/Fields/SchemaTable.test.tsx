@@ -33,7 +33,6 @@ function renderThingTable(
       schema={ThingSchema}
       columns={["name"]}
       queryKey={["things"]}
-      onPageChange={() => {}}
       {...props}
     />,
   );
@@ -58,13 +57,15 @@ test("passes on a clicked row's item", async () => {
   expect(onRowClick).toHaveBeenCalledWith(thing);
 });
 
-test("passes on the page the pager changes to", async () => {
-  const onPageChange = vi.fn();
-  renderThingTable({ action: thingAction(21), onPageChange });
+test("the pager loads the page it changes to", async () => {
+  const action = thingAction(21);
+  renderThingTable({ action });
 
   fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
 
-  await waitFor(() => expect(onPageChange).toHaveBeenCalledWith(2));
+  await waitFor(() =>
+    expect(action).toHaveBeenCalledWith({ query: { offset: 20, limit: 20 } }),
+  );
 });
 
 test("says so when there are no results", async () => {

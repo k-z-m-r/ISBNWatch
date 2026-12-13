@@ -9,10 +9,24 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { formatValue } from "../../lib/format";
 import { QueryResult } from "../Common/QueryResult";
 import type { ObjectSchema, PropertyName } from "./schema";
+
+/** The number of rows on each page. */
+const PER_PAGE = 20;
+
+/**
+ * Reads the table's page from the URL, as `?page=2`, for a route's
+ * `validateSearch`. Without it, the table starts on page 1.
+ */
+export function validatePageSearch(search: Record<string, unknown>): {
+  page?: number;
+} {
+  return { page: Number(search.page) || undefined };
+}
 
 /** A generated list call that takes a page, such as `BooksService.readBooks`. */
 type Action<Item = unknown> = (options: {
@@ -41,17 +55,14 @@ export type SchemaTableProps<
   action: A;
   /** The React Query key for the list, such as `["books"]`. The page is added to it. */
   queryKey: readonly unknown[];
-  /** The number of rows on each page. */
-  perPage?: number;
-  /** The page to show, counted from 1. */
-  page?: number;
-  /** Called with the new page when the pager changes it. */
-  onPageChange: (page: number) => void;
   /** Called with a row's item when the row is clicked. Rows are only clickable when it's given. */
   onRowClick?: (item: ItemOf<A>) => void;
 };
 
-/** A table with a column per chosen property of a schema, a page at a time. */
+/**
+ * A table with a column per chosen property of a schema, a page at a time. The
+ * page is kept in the URL, as `?page=2`.
+ */
 export function SchemaTable<
   Schema extends ObjectSchema,
   A extends Action<Record<PropertyName<Schema>, unknown>>,
@@ -60,17 +71,16 @@ export function SchemaTable<
   columns,
   action,
   queryKey,
-  perPage = 20,
-  page = 1,
-  onPageChange,
   onRowClick,
 }: SchemaTableProps<Schema, A>) {
+  const { page = 1 } = useSearch({ strict: false });
+  const navigate = useNavigate();
   const query = useQuery({
-    queryKey: [...queryKey, { page, perPage }],
+    queryKey: [...queryKey, { page }],
     queryFn: async () =>
       (
         await action({
-          query: { offset: (page - 1) * perPage, limit: perPage },
+          query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE },
         })
       ).data as PageOf<A>,
     // Keep showing the last page while the next one loads.
@@ -114,9 +124,14 @@ export function SchemaTable<
             </Table.Root>
             <Pagination.Root
               count={data.count}
-              pageSize={perPage}
+              pageSize={PER_PAGE}
               page={page}
-              onPageChange={(details) => onPageChange(details.page)}
+              onPageChange={(details) =>
+                navigate({
+                  to: ".",
+                  search: (current) => ({ ...current, page: details.page }),
+                })
+              }
             >
               <ButtonGroup>
                 <Pagination.PrevTrigger asChild>

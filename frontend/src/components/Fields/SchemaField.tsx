@@ -1,6 +1,6 @@
 /** @file An input built from a property of a generated schema. */
 
-import { Field, HStack, Input, Popover, Portal, Text } from "@chakra-ui/react";
+import { Field, Input } from "@chakra-ui/react";
 import type { ObjectSchema, PropertyName } from "./schema";
 
 /** The props of `SchemaField`. */
@@ -17,7 +17,7 @@ type SchemaFieldProps<Schema extends ObjectSchema> = {
   error?: string;
 };
 
-/** An input labelled and described by a property of a generated schema. */
+/** An input labelled by a property's title, with its description under it. */
 export function SchemaField<Schema extends ObjectSchema>({
   schema,
   name,
@@ -32,31 +32,16 @@ export function SchemaField<Schema extends ObjectSchema>({
       required={schema.required?.includes(name)}
       invalid={error !== undefined}
     >
-      <HStack gap={1}>
-        <Field.Label>
-          {property.title}
-          <Field.RequiredIndicator />
-        </Field.Label>
-        <Popover.Root>
-          <Popover.Trigger asChild>
-            <Text as="span" color="fg.muted" cursor="pointer">
-              (?)
-            </Text>
-          </Popover.Trigger>
-          <Portal>
-            <Popover.Positioner>
-              <Popover.Content>
-                <Popover.Body>{property.description}</Popover.Body>
-              </Popover.Content>
-            </Popover.Positioner>
-          </Portal>
-        </Popover.Root>
-      </HStack>
+      <Field.Label>
+        {property.title}
+        <Field.RequiredIndicator />
+      </Field.Label>
       <Input
         name={name}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
+      <Field.HelperText>{property.description}</Field.HelperText>
       <Field.ErrorText>{error}</Field.ErrorText>
     </Field.Root>
   );

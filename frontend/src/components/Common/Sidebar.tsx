@@ -8,18 +8,12 @@ import { FiBook, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 /** The pages the navbar links to, in order, each with its icon. */
 const items = [{ title: "Books", path: "/books", icon: FiBook }] as const;
 
-/** The props of `Sidebar`. */
-type SidebarProps = {
-  /** Whether the navbar starts expanded. */
-  defaultOpen?: boolean;
-};
-
 /**
  * A vertical list of links to the app's pages, highlighting the current one.
  * An arrow at its top expands and collapses it.
  */
-export function Sidebar({ defaultOpen = false }: SidebarProps) {
-  const [open, setOpen] = useState(defaultOpen);
+export function Sidebar() {
+  const [open, setOpen] = useState(false);
   return (
     <Box as="nav" borderRightWidth="1px" minW={open ? "48" : undefined} p={2}>
       <VStack align="stretch" gap={1}>
