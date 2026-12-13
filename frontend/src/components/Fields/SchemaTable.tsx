@@ -118,7 +118,7 @@ export function SchemaTable<
               page={page}
               onPageChange={(details) => onPageChange(details.page)}
             >
-              <ButtonGroup variant="ghost" size="sm">
+              <ButtonGroup>
                 <Pagination.PrevTrigger asChild>
                   <IconButton aria-label="Previous page">
                     <FiChevronLeft />

@@ -90,7 +90,7 @@ export function SchemaForm<A extends Action>({
           />
         ))}
         {formError !== undefined && <ErrorText error={formError} />}
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" variant="solid" loading={submitting}>
           {submitLabel}
         </Button>
       </Stack>

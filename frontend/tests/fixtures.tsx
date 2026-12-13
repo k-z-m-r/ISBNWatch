@@ -1,6 +1,6 @@
 /** @file Dummy data, mocks and render helpers shared by the tests. */
 
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   type AnyRouter,
@@ -14,6 +14,7 @@ import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 import { routeTree } from "../src/routeTree.gen";
+import { system } from "../src/theme";
 
 /** A dummy schema, shaped like the generated ones. */
 export const ThingSchema = {
@@ -56,7 +57,7 @@ function renderRouter(router: AnyRouter) {
     defaultOptions: { queries: { retry: false } },
   });
   render(
-    <ChakraProvider value={defaultSystem}>
+    <ChakraProvider value={system}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>
