@@ -10,11 +10,11 @@ import { SchemaValue } from "../../../components/Fields/SchemaValue";
 
 /** The route for `/books/$isbn`. */
 export const Route = createFileRoute("/_layout/books/$isbn")({
-  component: Book,
+  component: Books,
 });
 
 /** The book's cover, if it has one, above its title, author and ISBN. */
-function Book() {
+function Books() {
   const { isbn } = Route.useParams();
   const { data: book, error } = useQuery({
     queryKey: ["books", isbn],

@@ -107,6 +107,15 @@ Build inputs and read-only values from the generated schemas, such as `BookCreat
 - `SchemaField` renders one property as an input.
 - `SchemaValue` renders one property's value with its label.
 
+### Routes
+
+Lay out each route file in `frontend/src/routes/` the same way, in this order:
+
+1. A `/** @file ... */` comment.
+2. The imports.
+3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``.
+4. The route's component, a documented function declaration named after the file's path: `Layout` for `_layout.tsx`, `Index` for `_layout/index.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx` and `Books` for `_layout/books/$isbn.tsx`. Export it only when another route renders it, as the books page's Create tab renders `BooksNew`.
+
 ### Doc comments
 
 Start each file with a `/** @file ... */` comment saying what it holds. Put a `/** ... */` comment above each function, type, top-level variable and prop.

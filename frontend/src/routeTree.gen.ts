@@ -13,6 +13,7 @@ import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutBooksIndexRouteImport } from './routes/_layout/books/index'
 import { Route as LayoutBooksIsbnRouteImport } from './routes/_layout/books/$isbn'
+import { Route as LayoutBooksNewRouteImport } from './routes/_layout/books/new'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -33,15 +34,22 @@ const LayoutBooksIsbnRoute = LayoutBooksIsbnRouteImport.update({
   path: '/books/$isbn',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutBooksNewRoute = LayoutBooksNewRouteImport.update({
+  id: '/books/new',
+  path: '/books/new',
+  getParentRoute: () => LayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/books/$isbn': typeof LayoutBooksIsbnRoute
+  '/books/new': typeof LayoutBooksNewRoute
   '/books/': typeof LayoutBooksIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof LayoutIndexRoute
   '/books/$isbn': typeof LayoutBooksIsbnRoute
+  '/books/new': typeof LayoutBooksNewRoute
   '/books': typeof LayoutBooksIndexRoute
 }
 export interface FileRoutesById {
@@ -49,18 +57,20 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/books/$isbn': typeof LayoutBooksIsbnRoute
+  '/_layout/books/new': typeof LayoutBooksNewRoute
   '/_layout/books/': typeof LayoutBooksIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/books/$isbn' | '/books/'
+  fullPaths: '/' | '/books/$isbn' | '/books/new' | '/books/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/books/$isbn' | '/books'
+  to: '/' | '/books/$isbn' | '/books/new' | '/books'
   id:
     | '__root__'
     | '/_layout'
     | '/_layout/'
     | '/_layout/books/$isbn'
+    | '/_layout/books/new'
     | '/_layout/books/'
   fileRoutesById: FileRoutesById
 }
@@ -98,18 +108,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutBooksIsbnRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/books/new': {
+      id: '/_layout/books/new'
+      path: '/books/new'
+      fullPath: '/books/new'
+      preLoaderRoute: typeof LayoutBooksNewRouteImport
+      parentRoute: typeof LayoutRoute
+    }
   }
 }
 
 interface LayoutRouteChildren {
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutBooksIsbnRoute: typeof LayoutBooksIsbnRoute
+  LayoutBooksNewRoute: typeof LayoutBooksNewRoute
   LayoutBooksIndexRoute: typeof LayoutBooksIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutBooksIsbnRoute: LayoutBooksIsbnRoute,
+  LayoutBooksNewRoute: LayoutBooksNewRoute,
   LayoutBooksIndexRoute: LayoutBooksIndexRoute,
 }
 
