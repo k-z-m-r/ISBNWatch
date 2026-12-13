@@ -106,6 +106,7 @@ Build inputs and read-only values from the generated schemas, such as `BookCreat
 - `SchemaForm` renders a field per property of a request schema and sends the values to a generated service call.
 - `SchemaField` renders one property as an input.
 - `SchemaValue` renders one property's value with its label.
+- `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema.
 
 ### Routes
 
