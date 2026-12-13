@@ -33,23 +33,26 @@ export function Sidebar({ defaultOpen = false }: SidebarProps) {
         >
           {open ? <FiChevronLeft /> : <FiChevronRight />}
         </IconButton>
-        {open && <Separator />}
-        {open &&
-          items.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              activeProps={{ fontWeight: "bold" }}
-              px={3}
-              py={2}
-              borderRadius="md"
-            >
-              <HStack gap={2}>
-                <item.icon />
-                {item.title}
-              </HStack>
-            </Link>
-          ))}
+        {open && (
+          <>
+            <Separator />
+            {items.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                activeProps={{ fontWeight: "bold" }}
+                px={3}
+                py={2}
+                borderRadius="md"
+              >
+                <HStack gap={2}>
+                  <item.icon />
+                  {item.title}
+                </HStack>
+              </Link>
+            ))}
+          </>
+        )}
       </VStack>
     </Box>
   );

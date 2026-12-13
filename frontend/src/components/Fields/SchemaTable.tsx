@@ -9,16 +9,15 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { formatValue } from "../../lib/format";
 import { QueryResult } from "../Common/QueryResult";
 import type { ObjectSchema, PropertyName } from "./schema";
 
 /** A generated list call that takes a page, such as `BooksService.readBooks`. */
-type Action = (options: {
+type Action<Item = unknown> = (options: {
   query: { offset: number; limit: number };
-}) => Promise<{ data?: { count: number; items: unknown[] } }>;
+}) => Promise<{ data?: { count: number; items: Item[] } }>;
 
 /**
  * A page of an action's results. The client throws on errors, so the call
@@ -30,7 +29,10 @@ type PageOf<A extends Action> = NonNullable<Awaited<ReturnType<A>>["data"]>;
 type ItemOf<A extends Action> = PageOf<A>["items"][number];
 
 /** The props of `SchemaTable`. */
-export type SchemaTableProps<Schema extends ObjectSchema, A extends Action> = {
+export type SchemaTableProps<
+  Schema extends ObjectSchema,
+  A extends Action<Record<PropertyName<Schema>, unknown>>,
+> = {
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
   /** The properties to show, one column each, in order. */
@@ -41,37 +43,34 @@ export type SchemaTableProps<Schema extends ObjectSchema, A extends Action> = {
   queryKey: readonly unknown[];
   /** The number of rows on each page. */
   perPage?: number;
-  /** The page to show, counted from 1. Leave it out for the table to keep its own page. */
+  /** The page to show, counted from 1. */
   page?: number;
-  /** The page the table starts on when it keeps its own page. */
-  defaultPage?: number;
   /** Called with the new page when the pager changes it. */
-  onPageChange?: (page: number) => void;
+  onPageChange: (page: number) => void;
   /** Called with a row's item when the row is clicked. Rows are only clickable when it's given. */
   onRowClick?: (item: ItemOf<A>) => void;
 };
 
 /** A table with a column per chosen property of a schema, a page at a time. */
-export function SchemaTable<Schema extends ObjectSchema, A extends Action>({
+export function SchemaTable<
+  Schema extends ObjectSchema,
+  A extends Action<Record<PropertyName<Schema>, unknown>>,
+>({
   schema,
   columns,
   action,
   queryKey,
   perPage = 20,
-  page,
-  defaultPage = 1,
+  page = 1,
   onPageChange,
   onRowClick,
 }: SchemaTableProps<Schema, A>) {
-  const [ownPage, setOwnPage] = useState(defaultPage);
-  /** The page shown: the one given, or else the table's own. */
-  const current = page ?? ownPage;
   const query = useQuery({
-    queryKey: [...queryKey, { page: current, perPage }],
+    queryKey: [...queryKey, { page, perPage }],
     queryFn: async () =>
       (
         await action({
-          query: { offset: (current - 1) * perPage, limit: perPage },
+          query: { offset: (page - 1) * perPage, limit: perPage },
         })
       ).data as PageOf<A>,
     // Keep showing the last page while the next one loads.
@@ -80,10 +79,11 @@ export function SchemaTable<Schema extends ObjectSchema, A extends Action>({
 
   return (
     <QueryResult query={query}>
-      {(data) =>
-        data.count === 0 ? (
-          <Text color="fg.muted">No results</Text>
-        ) : (
+      {(data) => {
+        if (data.count === 0) {
+          return <Text color="fg.muted">No results</Text>;
+        }
+        return (
           <Stack gap={4} align="flex-start">
             <Table.Root interactive={onRowClick !== undefined}>
               <Table.Header>
@@ -105,7 +105,7 @@ export function SchemaTable<Schema extends ObjectSchema, A extends Action>({
                   >
                     {columns.map((name) => (
                       <Table.Cell key={name}>
-                        {formatValue((item as Record<string, unknown>)[name])}
+                        {formatValue(item[name])}
                       </Table.Cell>
                     ))}
                   </Table.Row>
@@ -115,11 +115,8 @@ export function SchemaTable<Schema extends ObjectSchema, A extends Action>({
             <Pagination.Root
               count={data.count}
               pageSize={perPage}
-              page={current}
-              onPageChange={(details) => {
-                setOwnPage(details.page);
-                onPageChange?.(details.page);
-              }}
+              page={page}
+              onPageChange={(details) => onPageChange(details.page)}
             >
               <ButtonGroup variant="ghost" size="sm">
                 <Pagination.PrevTrigger asChild>
@@ -144,8 +141,8 @@ export function SchemaTable<Schema extends ObjectSchema, A extends Action>({
               </ButtonGroup>
             </Pagination.Root>
           </Stack>
-        )
-      }
+        );
+      }}
     </QueryResult>
   );
 }

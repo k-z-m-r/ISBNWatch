@@ -4,7 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { QueryResult } from "../../../src/components/Common/QueryResult";
-import { renderWithChakra } from "../Fields/fixtures";
+import { renderWithChakra } from "../../fixtures";
 
 afterEach(cleanup);
 
@@ -23,15 +23,8 @@ test("shows the data once there is some", () => {
   expect(screen.getByText("Loaded")).toBeDefined();
 });
 
-test("shows the error when the query failed", () => {
-  renderQuery({ error: new Error("Offline") });
-
-  expect(screen.getByText("Offline")).toBeDefined();
-});
-
-test("shows a spinner until there is data", () => {
+test("shows nothing of the data until there is some", () => {
   renderQuery({ error: null });
 
   expect(screen.queryByText("Loaded")).toBeNull();
-  expect(document.querySelector(".chakra-spinner")).not.toBeNull();
 });

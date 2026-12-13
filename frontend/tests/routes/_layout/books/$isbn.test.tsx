@@ -4,7 +4,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { afterEach, expect, test, vi } from "vitest";
 import { BooksService } from "../../../../src/client";
-import { book, renderAt } from "../../fixtures";
+import { book, renderAt } from "../../../fixtures";
 
 afterEach(() => {
   cleanup();

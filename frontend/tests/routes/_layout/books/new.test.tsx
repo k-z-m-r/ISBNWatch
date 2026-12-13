@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { BooksService } from "../../../../src/client";
-import { book, renderAt } from "../../fixtures";
+import { book, renderAt } from "../../../fixtures";
 
 afterEach(() => {
   cleanup();

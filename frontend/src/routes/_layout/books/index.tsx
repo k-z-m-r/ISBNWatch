@@ -10,15 +10,15 @@ import { BooksNew } from "./new";
 /** The route for `/books`. */
 export const Route = createFileRoute("/_layout/books/")({
   component: BooksIndex,
-  // The page of the table, as `?page=2`. Without it, the table shows page 1.
+  // The page of the table, as `?page=2`. Without it, the table starts on page 1.
   validateSearch: (search: Record<string, unknown>): { page?: number } => ({
     page: Number(search.page) || undefined,
   }),
 });
 
-/** The Books and Create tabs: Books, selected, shows a page of the books, and Create the form to add one. */
+/** The Books tab, showing a page of books, and the Create tab, showing the form to add one. */
 function BooksIndex() {
-  const { page = 1 } = Route.useSearch();
+  const { page } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   return (
     <Tabs.Root defaultValue="books">

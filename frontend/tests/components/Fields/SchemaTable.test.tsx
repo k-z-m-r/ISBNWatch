@@ -8,7 +8,7 @@ import {
   SchemaTable,
   type SchemaTableProps,
 } from "../../../src/components/Fields/SchemaTable";
-import { renderWithChakra, ThingSchema } from "./fixtures";
+import { renderWithChakra, ThingSchema } from "../../fixtures";
 
 afterEach(cleanup);
 
@@ -42,6 +42,7 @@ function renderThingTable(
         schema={ThingSchema}
         columns={["name"]}
         queryKey={["things"]}
+        onPageChange={() => {}}
         {...props}
       />
     </QueryClientProvider>,
@@ -69,22 +70,11 @@ test("passes on a clicked row's item", async () => {
 
 test("passes on the page the pager changes to", async () => {
   const onPageChange = vi.fn();
-  renderThingTable({ action: thingAction(21), page: 1, onPageChange });
+  renderThingTable({ action: thingAction(21), onPageChange });
 
   fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
 
   await waitFor(() => expect(onPageChange).toHaveBeenCalledWith(2));
-});
-
-test("keeps its own page when not given one", async () => {
-  const action = thingAction(2);
-  renderThingTable({ action, perPage: 1 });
-
-  fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
-
-  await waitFor(() =>
-    expect(action).toHaveBeenCalledWith({ query: { offset: 1, limit: 1 } }),
-  );
 });
 
 test("says so when there are no results", async () => {
