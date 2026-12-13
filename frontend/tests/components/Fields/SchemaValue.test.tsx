@@ -4,7 +4,7 @@ import { DataList } from "@chakra-ui/react";
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { SchemaValue } from "../../../src/components/Fields/SchemaValue";
-import { renderWithChakra, ThingSchema } from "./fixtures";
+import { renderWithChakra, ThingSchema } from "../../fixtures";
 
 test("labels the value with the property's title", () => {
   renderWithChakra(

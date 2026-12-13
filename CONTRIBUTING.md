@@ -106,6 +106,16 @@ Build inputs and read-only values from the generated schemas, such as `BookCreat
 - `SchemaForm` renders a field per property of a request schema and sends the values to a generated service call.
 - `SchemaField` renders one property as an input.
 - `SchemaValue` renders one property's value with its label.
+- `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema.
+
+### Routes
+
+Lay out each route file in `frontend/src/routes/` the same way, in this order:
+
+1. A `/** @file ... */` comment.
+2. The imports.
+3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``.
+4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and `$parameter` file names: `Layout` for `_layout.tsx`, `Index` for `_layout/index.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx` and `Books` for `_layout/books/$isbn.tsx`. Export it only when another route renders it, as the books page's Create tab renders `BooksNew`.
 
 ### Doc comments
 

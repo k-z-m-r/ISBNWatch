@@ -1,13 +1,17 @@
+/** @file The index page: the app's name and what it does. */
+
 import { Center, Heading, Text, VStack } from "@chakra-ui/react";
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({
+/** The route for `/`. */
+export const Route = createFileRoute("/_layout/")({
   component: Index,
 });
 
+/** The app's name above a line on what it does. */
 function Index() {
   return (
-    <Center minH="100vh" p={6} textAlign="center">
+    <Center flex="1" textAlign="center">
       <VStack gap={4}>
         <Heading as="h1" size="5xl" color="teal.600">
           ISBNWatch

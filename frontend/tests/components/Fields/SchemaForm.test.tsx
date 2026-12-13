@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import { afterEach, expect, test, vi } from "vitest";
 import { SchemaForm } from "../../../src/components/Fields/SchemaForm";
-import { renderWithChakra, ThingSchema } from "./fixtures";
+import { renderWithChakra, ThingSchema } from "../../fixtures";
 
 afterEach(cleanup);
 

@@ -1,8 +1,9 @@
 /** @file A form built from a generated request schema, sent to a generated service call. */
 
-import { Button, Stack, Text } from "@chakra-ui/react";
-import { isAxiosError } from "axios";
+import { Button, Stack } from "@chakra-ui/react";
 import { type FormEvent, useState } from "react";
+import { errorDetail } from "../../lib/errors";
+import { ErrorText } from "../Common/ErrorText";
 import { SchemaField } from "./SchemaField";
 import type { ObjectSchema } from "./schema";
 
@@ -24,6 +25,8 @@ type SchemaFormProps<A extends Action> = {
    * always returns data.
    */
   onSuccess: (data: NonNullable<Awaited<ReturnType<A>>["data"]>) => void;
+  /** The submit button's label. */
+  submitLabel?: string;
 };
 
 /** A form with a field per property of a request schema, sent to a service call. */
@@ -31,6 +34,7 @@ export function SchemaForm<A extends Action>({
   schema,
   action,
   onSuccess,
+  submitLabel = "Submit",
 }: SchemaFormProps<A>) {
   /** The schema's property names, one field each. */
   const names = Object.keys(schema.properties);
@@ -38,7 +42,7 @@ export function SchemaForm<A extends Action>({
     Object.fromEntries(names.map((name) => [name, ""])),
   );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string>();
+  const [formError, setFormError] = useState<unknown>();
   const [submitting, setSubmitting] = useState(false);
 
   /** Send the values, then show the API's errors or pass on its data. */
@@ -51,9 +55,7 @@ export function SchemaForm<A extends Action>({
       const { data } = await action({ body: values });
       onSuccess(data as NonNullable<Awaited<ReturnType<A>>["data"]>);
     } catch (error) {
-      const detail: unknown = isAxiosError(error)
-        ? error.response?.data?.detail
-        : undefined;
+      const detail = errorDetail(error);
       if (Array.isArray(detail)) {
         // A 422 names the field each error belongs to last in its `loc`.
         setFieldErrors(
@@ -65,9 +67,7 @@ export function SchemaForm<A extends Action>({
           ),
         );
       } else {
-        setFormError(
-          typeof detail === "string" ? detail : (error as Error).message,
-        );
+        setFormError(error);
       }
     } finally {
       setSubmitting(false);
@@ -89,9 +89,9 @@ export function SchemaForm<A extends Action>({
             error={fieldErrors[name]}
           />
         ))}
-        {formError !== undefined && <Text color="fg.error">{formError}</Text>}
+        {formError !== undefined && <ErrorText error={formError} />}
         <Button type="submit" loading={submitting}>
-          Submit
+          {submitLabel}
         </Button>
       </Stack>
     </form>
