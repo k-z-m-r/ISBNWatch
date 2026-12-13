@@ -105,19 +105,3 @@ test("shows the API's reason when the list can't be loaded", async () => {
 
   expect(await screen.findByText("Backend down")).toBeDefined();
 });
-
-test("shows lists joined by commas, objects as JSON and missing values as blanks", async () => {
-  renderBothColumns(async () => ({
-    data: {
-      count: 2,
-      items: [
-        { name: ["a", "b"], note: { x: 1 } },
-        { name: "Widget", note: null },
-      ],
-    },
-  }));
-
-  expect(await screen.findByText("a, b")).toBeDefined();
-  expect(screen.getByText('{"x":1}')).toBeDefined();
-  expect(screen.getByText("Widget").nextElementSibling?.textContent).toBe("");
-});

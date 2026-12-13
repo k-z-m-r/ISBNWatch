@@ -12,44 +12,34 @@ import {
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { errorMessage } from "../../lib/errors";
+import { formatValue } from "../../lib/format";
 import type { ObjectSchema, PropertyName } from "./schema";
 
 /** The number of rows on each page. */
 export const PER_PAGE = 20;
 
 /** A generated list call that takes a page, such as `BooksService.readBooks`. */
-type Action<Item> = (options: {
+type Action = (options: {
   query: { offset: number; limit: number };
-}) => Promise<{ data: { count: number; items: Item[] } }>;
+}) => Promise<{ data?: { count: number; items: unknown[] } }>;
 
-/** A value as text for a cell: empty when missing, lists joined by commas, objects as JSON. */
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) {
-    return "";
-  }
-  if (Array.isArray(value)) {
-    return value.map(formatValue).join(", ");
-  }
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
-  return String(value);
-}
+/**
+ * A page of an action's results. The client throws on errors, so the call
+ * always returns one.
+ */
+type PageOf<A extends Action> = NonNullable<Awaited<ReturnType<A>>["data"]>;
+
+/** The type of an action's results, such as `BookPublic`. */
+type ItemOf<A extends Action> = PageOf<A>["items"][number];
 
 /** The props of `SchemaTable`. */
-export type SchemaTableProps<
-  Schema extends ObjectSchema,
-  Item extends Record<PropertyName<Schema>, unknown>,
-> = {
+export type SchemaTableProps<Schema extends ObjectSchema, A extends Action> = {
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
   /** The properties to show, one column each, in order. */
   columns: PropertyName<Schema>[];
-  /**
-   * The generated list call to get each page from, given as throwing, such as
-   * `BooksService.readBooks<true>`, so the rows' type can be inferred from it.
-   */
-  action: Action<Item>;
+  /** The generated list call to get each page from. */
+  action: A;
   /** The React Query key for the list, such as `["books"]`. The page is added to it. */
   queryKey: readonly unknown[];
   /** The page to show, counted from 1. */
@@ -57,14 +47,11 @@ export type SchemaTableProps<
   /** Called with the new page when the pager changes it. */
   onPageChange: (page: number) => void;
   /** Called with a row's item when the row is clicked. */
-  onRowClick: (item: Item) => void;
+  onRowClick: (item: ItemOf<A>) => void;
 };
 
 /** A table with a column per chosen property of a schema, a page at a time. */
-export function SchemaTable<
-  Schema extends ObjectSchema,
-  Item extends Record<PropertyName<Schema>, unknown>,
->({
+export function SchemaTable<Schema extends ObjectSchema, A extends Action>({
   schema,
   columns,
   action,
@@ -72,7 +59,7 @@ export function SchemaTable<
   page,
   onPageChange,
   onRowClick,
-}: SchemaTableProps<Schema, Item>) {
+}: SchemaTableProps<Schema, A>) {
   const { data, error } = useQuery({
     queryKey: [...queryKey, { page }],
     queryFn: async () =>
@@ -80,7 +67,7 @@ export function SchemaTable<
         await action({
           query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE },
         })
-      ).data,
+      ).data as PageOf<A>,
     // Keep showing the last page while the next one loads.
     placeholderData: keepPreviousData,
   });
@@ -118,7 +105,9 @@ export function SchemaTable<
               onClick={() => onRowClick(item)}
             >
               {columns.map((name) => (
-                <Table.Cell key={name}>{formatValue(item[name])}</Table.Cell>
+                <Table.Cell key={name}>
+                  {formatValue((item as Record<string, unknown>)[name])}
+                </Table.Cell>
               ))}
             </Table.Row>
           ))}

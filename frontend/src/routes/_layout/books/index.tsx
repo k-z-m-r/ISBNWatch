@@ -30,7 +30,7 @@ function BooksIndex() {
         <SchemaTable
           schema={BookPublicSchema}
           columns={["title", "author", "isbn"]}
-          action={BooksService.readBooks<true>}
+          action={BooksService.readBooks}
           queryKey={["books"]}
           page={page}
           onPageChange={(newPage) => navigate({ search: { page: newPage } })}
