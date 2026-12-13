@@ -1,11 +1,8 @@
 /** @file The layout around every page: a header with the app's name, and the navbar beside the page. */
 
-import { Box, Flex, Link } from "@chakra-ui/react";
-import {
-  createFileRoute,
-  Outlet,
-  Link as RouterLink,
-} from "@tanstack/react-router";
+import { Box, Flex } from "@chakra-ui/react";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { Link } from "../components/Common/Link";
 import { Sidebar } from "../components/Common/Sidebar";
 
 /** The pathless route that wraps every page in the layout. */
@@ -18,8 +15,8 @@ function Layout() {
   return (
     <Flex direction="column" minH="100vh">
       <Box as="header" borderBottomWidth="1px" px={6} py={4}>
-        <Link asChild fontSize="xl" fontWeight="bold" color="teal.600">
-          <RouterLink to="/">ISBNWatch</RouterLink>
+        <Link to="/" fontSize="xl" fontWeight="bold" color="teal.600">
+          ISBNWatch
         </Link>
       </Box>
       <Flex flex="1">
