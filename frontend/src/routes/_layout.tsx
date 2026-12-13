@@ -24,7 +24,7 @@ function Layout() {
       </Box>
       <Flex flex="1">
         <Sidebar />
-        <Flex as="main" direction="column" flex="1">
+        <Flex as="main" direction="column" flex="1" p={6}>
           <Outlet />
         </Flex>
       </Flex>

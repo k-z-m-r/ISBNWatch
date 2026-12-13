@@ -9,8 +9,9 @@ import {
   Table,
   Text,
 } from "@chakra-ui/react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { errorMessage } from "../../lib/errors";
 import type { ObjectSchema, PropertyName } from "./schema";
 
 /** The number of rows on each page. */
@@ -21,6 +22,20 @@ type Action<Item> = (options: {
   query: { offset: number; limit: number };
 }) => Promise<{ data: { count: number; items: Item[] } }>;
 
+/** A value as text for a cell: empty when missing, lists joined by commas, objects as JSON. */
+function formatValue(value: unknown): string {
+  if (value === null || value === undefined) {
+    return "";
+  }
+  if (Array.isArray(value)) {
+    return value.map(formatValue).join(", ");
+  }
+  if (typeof value === "object") {
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+
 /** The props of `SchemaTable`. */
 export type SchemaTableProps<
   Schema extends ObjectSchema,
@@ -30,7 +45,10 @@ export type SchemaTableProps<
   schema: Schema;
   /** The properties to show, one column each, in order. */
   columns: PropertyName<Schema>[];
-  /** The generated list call to get each page from. */
+  /**
+   * The generated list call to get each page from, given as throwing, such as
+   * `BooksService.readBooks<true>`, so the rows' type can be inferred from it.
+   */
   action: Action<Item>;
   /** The React Query key for the list, such as `["books"]`. The page is added to it. */
   queryKey: readonly unknown[];
@@ -55,7 +73,7 @@ export function SchemaTable<
   onPageChange,
   onRowClick,
 }: SchemaTableProps<Schema, Item>) {
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: [...queryKey, { page }],
     queryFn: async () =>
       (
@@ -63,7 +81,13 @@ export function SchemaTable<
           query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE },
         })
       ).data,
+    // Keep showing the last page while the next one loads.
+    placeholderData: keepPreviousData,
   });
+
+  if (error !== null) {
+    return <Text color="fg.error">{errorMessage(error)}</Text>;
+  }
 
   if (data === undefined) {
     return <Spinner />;
@@ -94,7 +118,7 @@ export function SchemaTable<
               onClick={() => onRowClick(item)}
             >
               {columns.map((name) => (
-                <Table.Cell key={name}>{String(item[name] ?? "")}</Table.Cell>
+                <Table.Cell key={name}>{formatValue(item[name])}</Table.Cell>
               ))}
             </Table.Row>
           ))}

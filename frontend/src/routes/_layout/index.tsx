@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_layout/")({
 /** The app's name above a line on what it does. */
 function Index() {
   return (
-    <Center flex="1" p={6} textAlign="center">
+    <Center flex="1" textAlign="center">
       <VStack gap={4}>
         <Heading as="h1" size="5xl" color="teal.600">
           ISBNWatch

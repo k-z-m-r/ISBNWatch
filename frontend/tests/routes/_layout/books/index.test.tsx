@@ -7,13 +7,39 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { BooksService } from "../../../../src/client";
 import { routeTree } from "../../../../src/routeTree.gen";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
-/** Render the app at `/books`. */
+/** A dummy book, as the API returns it. */
+const book = {
+  id: "00000000-0000-0000-0000-000000000000",
+  isbn: "9780000000002",
+  title: "A Book",
+  author: "An Author",
+  imageUrl: null,
+};
+
+/** Make `readBooks` answer with the dummy book, out of `count` books. */
+function mockReadBooks(count: number) {
+  vi.spyOn(BooksService, "readBooks").mockResolvedValue({
+    data: { count, items: [book] },
+  } as never);
+}
+
+/** Render the app at `/books`, and return its router. */
 function renderBooksPage() {
   const router = createRouter({
     routeTree,
@@ -26,6 +52,7 @@ function renderBooksPage() {
       </QueryClientProvider>
     </ChakraProvider>,
   );
+  return router;
 }
 
 test("shows the Books and Create tabs, with Books selected", async () => {
@@ -43,4 +70,27 @@ test("the Create tab shows the form to add a book", async () => {
   fireEvent.click(await screen.findByRole("tab", { name: "Create" }));
 
   expect(await screen.findByRole("textbox", { name: /ISBN/ })).toBeDefined();
+});
+
+test("clicking a book goes to its page", async () => {
+  mockReadBooks(1);
+  vi.spyOn(BooksService, "readBook").mockResolvedValue({ data: book } as never);
+  const router = renderBooksPage();
+
+  fireEvent.click(await screen.findByText("A Book"));
+
+  await waitFor(() =>
+    expect(router.state.location.pathname).toBe(`/books/${book.isbn}`),
+  );
+});
+
+test("changing the page puts it in the URL", async () => {
+  mockReadBooks(21);
+  const router = renderBooksPage();
+
+  fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
+
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ page: 2 }),
+  );
 });

@@ -3,6 +3,7 @@
 import { Button, Stack, Text } from "@chakra-ui/react";
 import { isAxiosError } from "axios";
 import { type FormEvent, useState } from "react";
+import { errorMessage } from "../../lib/errors";
 import { SchemaField } from "./SchemaField";
 import type { ObjectSchema } from "./schema";
 
@@ -65,9 +66,7 @@ export function SchemaForm<A extends Action>({
           ),
         );
       } else {
-        setFormError(
-          typeof detail === "string" ? detail : (error as Error).message,
-        );
+        setFormError(errorMessage(error));
       }
     } finally {
       setSubmitting(false);

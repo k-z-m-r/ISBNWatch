@@ -17,7 +17,7 @@ export function BooksNew() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   return (
-    <Box p={6} maxW="md">
+    <Box maxW="md">
       <SchemaForm
         schema={BookCreateSchema}
         action={BooksService.createBook}
