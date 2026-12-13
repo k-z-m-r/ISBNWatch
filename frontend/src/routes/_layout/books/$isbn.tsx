@@ -3,7 +3,7 @@
 import { Image, Stack } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { BooksService } from "../../../client";
+import { booksReadBookOptions } from "../../../client/@tanstack/react-query.gen";
 import { BookPublicSchema } from "../../../client/schemas.gen";
 import { QueryResult } from "../../../components/Common/QueryResult";
 import { SchemaDataList } from "../../../components/Fields/SchemaDataList";
@@ -16,10 +16,7 @@ export const Route = createFileRoute("/_layout/books/$isbn")({
 /** The book's cover, if it has one, above its title, author and ISBN. */
 function Books() {
   const { isbn } = Route.useParams();
-  const query = useQuery({
-    queryKey: ["books", isbn],
-    queryFn: async () => (await BooksService.readBook({ path: { isbn } })).data,
-  });
+  const query = useQuery(booksReadBookOptions({ path: { isbn } }));
 
   return (
     <QueryResult query={query}>

@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BooksService } from "../../../client";
+import { booksReadBooksQueryKey } from "../../../client/@tanstack/react-query.gen";
 import { BookCreateSchema } from "../../../client/schemas.gen";
 import { SchemaForm } from "../../../components/Fields/SchemaForm";
 
@@ -21,7 +22,7 @@ export function BooksNew() {
       action={BooksService.createBook}
       onSuccess={(book) => {
         // Refetch the books, so the table includes the new one.
-        queryClient.invalidateQueries({ queryKey: ["books"] });
+        queryClient.invalidateQueries({ queryKey: booksReadBooksQueryKey() });
         navigate({ to: "/books/$isbn", params: { isbn: book.isbn } });
       }}
     />

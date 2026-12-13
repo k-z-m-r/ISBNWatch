@@ -2,7 +2,7 @@
 
 import { Tabs } from "@chakra-ui/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BooksService } from "../../../client";
+import { booksReadBooksOptions } from "../../../client/@tanstack/react-query.gen";
 import { BookPublicSchema } from "../../../client/schemas.gen";
 import {
   SchemaTable,
@@ -29,8 +29,7 @@ function BooksIndex() {
         <SchemaTable
           schema={BookPublicSchema}
           fields={["title", "author", "isbn"]}
-          action={BooksService.readBooks}
-          queryKey={["books"]}
+          options={booksReadBooksOptions}
           onRowClick={(book) =>
             navigate({ to: "/books/$isbn", params: { isbn: book.isbn } })
           }

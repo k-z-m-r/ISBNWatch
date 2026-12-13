@@ -8,7 +8,13 @@ import {
   Table,
   Text,
 } from "@chakra-ui/react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  type QueryFunction,
+  type QueryKey,
+  type SkipToken,
+  useQuery,
+} from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { formatValue } from "../../lib/format";
@@ -28,35 +34,31 @@ export function validatePageSearch(search: Record<string, unknown>): {
   return { page: Number(search.page) || undefined };
 }
 
-/** A generated list call that takes a page, such as `BooksService.readBooks`. */
-type Action<Item = unknown> = (options: {
+/** A page of a list call's results, such as `Paginated[BookPublic]`. */
+type Page<Item> = { count: number; items: Item[] };
+
+/** A generated list call's query options, such as `booksReadBooksOptions`. */
+type ListOptions<Item> = (options: {
   query: { offset: number; limit: number };
-}) => Promise<{ data?: { count: number; items: Item[] } }>;
-
-/**
- * A page of an action's results. The client throws on errors, so the call
- * always returns one.
- */
-type PageOf<A extends Action> = NonNullable<Awaited<ReturnType<A>>["data"]>;
-
-/** The type of an action's results, such as `BookPublic`. */
-type ItemOf<A extends Action> = PageOf<A>["items"][number];
+}) => {
+  queryKey: QueryKey;
+  // biome-ignore lint/suspicious/noExplicitAny: each list call types its own key.
+  queryFn?: QueryFunction<Page<Item>, any> | SkipToken;
+};
 
 /** The props of `SchemaTable`. */
 export type SchemaTableProps<
   Schema extends ObjectSchema,
-  A extends Action<Record<PropertyName<Schema>, unknown>>,
+  Item extends Record<PropertyName<Schema>, unknown>,
 > = {
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
   /** The properties to show, one column each, in order. */
   fields: PropertyName<Schema>[];
-  /** The generated list call to get each page from. */
-  action: A;
-  /** The React Query key for the list, such as `["books"]`. The page is added to it. */
-  queryKey: readonly unknown[];
+  /** The generated list call's query options to get each page with. */
+  options: ListOptions<Item>;
   /** Called with a row's item when the row is clicked. Rows are only clickable when it's given. */
-  onRowClick?: (item: ItemOf<A>) => void;
+  onRowClick?: (item: Item) => void;
 };
 
 /**
@@ -65,24 +67,12 @@ export type SchemaTableProps<
  */
 export function SchemaTable<
   Schema extends ObjectSchema,
-  A extends Action<Record<PropertyName<Schema>, unknown>>,
->({
-  schema,
-  fields,
-  action,
-  queryKey,
-  onRowClick,
-}: SchemaTableProps<Schema, A>) {
+  Item extends Record<PropertyName<Schema>, unknown>,
+>({ schema, fields, options, onRowClick }: SchemaTableProps<Schema, Item>) {
   const { page = 1 } = useSearch({ strict: false });
   const navigate = useNavigate();
   const query = useQuery({
-    queryKey: [...queryKey, { page }],
-    queryFn: async () =>
-      (
-        await action({
-          query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE },
-        })
-      ).data as PageOf<A>,
+    ...options({ query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE } }),
     // Keep showing the last page while the next one loads.
     placeholderData: keepPreviousData,
   });
