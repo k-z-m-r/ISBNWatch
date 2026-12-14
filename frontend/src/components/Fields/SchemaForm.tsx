@@ -25,8 +25,6 @@ type SchemaFormProps<A extends Action> = {
    * always returns data.
    */
   onSuccess: (data: NonNullable<Awaited<ReturnType<A>>["data"]>) => void;
-  /** The submit button's label. */
-  submitLabel?: string;
 };
 
 /** A form with a field per property of a request schema, sent to a service call. */
@@ -34,7 +32,6 @@ export function SchemaForm<A extends Action>({
   schema,
   action,
   onSuccess,
-  submitLabel = "Submit",
 }: SchemaFormProps<A>) {
   /** The schema's property names, one field each. */
   const names = Object.keys(schema.properties);
@@ -76,7 +73,7 @@ export function SchemaForm<A extends Action>({
 
   return (
     <form onSubmit={handleSubmit}>
-      <Stack gap={4}>
+      <Stack gap={4} maxW="md">
         {names.map((name) => (
           <SchemaField
             key={name}
@@ -90,8 +87,8 @@ export function SchemaForm<A extends Action>({
           />
         ))}
         {formError !== undefined && <ErrorText error={formError} />}
-        <Button type="submit" loading={submitting}>
-          {submitLabel}
+        <Button type="submit" variant="solid" loading={submitting}>
+          Submit
         </Button>
       </Stack>
     </form>

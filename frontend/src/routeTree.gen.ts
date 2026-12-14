@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
+import { Route as LayoutBooksRouteRouteImport } from './routes/_layout/books/route'
 import { Route as LayoutBooksIndexRouteImport } from './routes/_layout/books/index'
 import { Route as LayoutBooksIsbnRouteImport } from './routes/_layout/books/$isbn'
 import { Route as LayoutBooksNewRouteImport } from './routes/_layout/books/new'
@@ -24,24 +25,30 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutRoute,
 } as any)
-const LayoutBooksIndexRoute = LayoutBooksIndexRouteImport.update({
-  id: '/books/',
-  path: '/books/',
+const LayoutBooksRouteRoute = LayoutBooksRouteRouteImport.update({
+  id: '/books',
+  path: '/books',
   getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutBooksIndexRoute = LayoutBooksIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LayoutBooksRouteRoute,
 } as any)
 const LayoutBooksIsbnRoute = LayoutBooksIsbnRouteImport.update({
-  id: '/books/$isbn',
-  path: '/books/$isbn',
-  getParentRoute: () => LayoutRoute,
+  id: '/$isbn',
+  path: '/$isbn',
+  getParentRoute: () => LayoutBooksRouteRoute,
 } as any)
 const LayoutBooksNewRoute = LayoutBooksNewRouteImport.update({
-  id: '/books/new',
-  path: '/books/new',
-  getParentRoute: () => LayoutRoute,
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => LayoutBooksRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/books': typeof LayoutBooksRouteRouteWithChildren
   '/books/$isbn': typeof LayoutBooksIsbnRoute
   '/books/new': typeof LayoutBooksNewRoute
   '/books/': typeof LayoutBooksIndexRoute
@@ -55,6 +62,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/_layout/books': typeof LayoutBooksRouteRouteWithChildren
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/books/$isbn': typeof LayoutBooksIsbnRoute
   '/_layout/books/new': typeof LayoutBooksNewRoute
@@ -62,12 +70,13 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/books/$isbn' | '/books/new' | '/books/'
+  fullPaths: '/' | '/books' | '/books/$isbn' | '/books/new' | '/books/'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/books/$isbn' | '/books/new' | '/books'
   id:
     | '__root__'
     | '/_layout'
+    | '/_layout/books'
     | '/_layout/'
     | '/_layout/books/$isbn'
     | '/_layout/books/new'
@@ -94,42 +103,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutIndexRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/books': {
+      id: '/_layout/books'
+      path: '/books'
+      fullPath: '/books'
+      preLoaderRoute: typeof LayoutBooksRouteRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/books/': {
       id: '/_layout/books/'
-      path: '/books'
+      path: '/'
       fullPath: '/books/'
       preLoaderRoute: typeof LayoutBooksIndexRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutBooksRouteRoute
     }
     '/_layout/books/$isbn': {
       id: '/_layout/books/$isbn'
-      path: '/books/$isbn'
+      path: '/$isbn'
       fullPath: '/books/$isbn'
       preLoaderRoute: typeof LayoutBooksIsbnRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutBooksRouteRoute
     }
     '/_layout/books/new': {
       id: '/_layout/books/new'
-      path: '/books/new'
+      path: '/new'
       fullPath: '/books/new'
       preLoaderRoute: typeof LayoutBooksNewRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutBooksRouteRoute
     }
   }
 }
 
-interface LayoutRouteChildren {
-  LayoutIndexRoute: typeof LayoutIndexRoute
+interface LayoutBooksRouteRouteChildren {
   LayoutBooksIsbnRoute: typeof LayoutBooksIsbnRoute
   LayoutBooksNewRoute: typeof LayoutBooksNewRoute
   LayoutBooksIndexRoute: typeof LayoutBooksIndexRoute
 }
 
-const LayoutRouteChildren: LayoutRouteChildren = {
-  LayoutIndexRoute: LayoutIndexRoute,
+const LayoutBooksRouteRouteChildren: LayoutBooksRouteRouteChildren = {
   LayoutBooksIsbnRoute: LayoutBooksIsbnRoute,
   LayoutBooksNewRoute: LayoutBooksNewRoute,
   LayoutBooksIndexRoute: LayoutBooksIndexRoute,
+}
+
+const LayoutBooksRouteRouteWithChildren =
+  LayoutBooksRouteRoute._addFileChildren(LayoutBooksRouteRouteChildren)
+
+interface LayoutRouteChildren {
+  LayoutBooksRouteRoute: typeof LayoutBooksRouteRouteWithChildren
+  LayoutIndexRoute: typeof LayoutIndexRoute
+}
+
+const LayoutRouteChildren: LayoutRouteChildren = {
+  LayoutBooksRouteRoute: LayoutBooksRouteRouteWithChildren,
+  LayoutIndexRoute: LayoutIndexRoute,
 }
 
 const LayoutRouteWithChildren =

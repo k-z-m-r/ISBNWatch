@@ -1,12 +1,12 @@
 /** @file The book page: a book's cover and info, by its ISBN. */
 
-import { DataList, Image, Stack } from "@chakra-ui/react";
+import { Image, Stack } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { BooksService } from "../../../client";
+import { booksReadBookOptions } from "../../../client/@tanstack/react-query.gen";
 import { BookPublicSchema } from "../../../client/schemas.gen";
 import { QueryResult } from "../../../components/Common/QueryResult";
-import { SchemaValue } from "../../../components/Fields/SchemaValue";
+import { SchemaDataList } from "../../../components/Fields/SchemaDataList";
 
 /** The route for `/books/$isbn`. */
 export const Route = createFileRoute("/_layout/books/$isbn")({
@@ -16,10 +16,7 @@ export const Route = createFileRoute("/_layout/books/$isbn")({
 /** The book's cover, if it has one, above its title, author and ISBN. */
 function Books() {
   const { isbn } = Route.useParams();
-  const query = useQuery({
-    queryKey: ["books", isbn],
-    queryFn: async () => (await BooksService.readBook({ path: { isbn } })).data,
-  });
+  const query = useQuery(booksReadBookOptions({ path: { isbn } }));
 
   return (
     <QueryResult query={query}>
@@ -32,16 +29,11 @@ function Books() {
               maxW="48"
             />
           )}
-          <DataList.Root>
-            {(["title", "author", "isbn"] as const).map((name) => (
-              <SchemaValue
-                key={name}
-                schema={BookPublicSchema}
-                name={name}
-                value={book[name]}
-              />
-            ))}
-          </DataList.Root>
+          <SchemaDataList
+            schema={BookPublicSchema}
+            fields={["title", "author", "isbn"]}
+            item={book}
+          />
         </Stack>
       )}
     </QueryResult>

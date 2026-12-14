@@ -13,12 +13,10 @@ function Index() {
   return (
     <Center flex="1" textAlign="center">
       <VStack gap={4}>
-        <Heading as="h1" size="5xl" color="teal.600">
+        <Heading as="h1" size="5xl">
           ISBNWatch
         </Heading>
-        <Text fontSize="lg" color="fg.muted">
-          Track book prices by ISBN.
-        </Text>
+        <Text color="fg.muted">Track book prices by ISBN.</Text>
       </VStack>
     </Center>
   );

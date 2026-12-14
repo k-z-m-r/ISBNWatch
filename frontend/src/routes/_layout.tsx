@@ -15,7 +15,7 @@ function Layout() {
   return (
     <Flex direction="column" minH="100vh">
       <Box as="header" borderBottomWidth="1px" px={6} py={4}>
-        <Link to="/" fontSize="xl" fontWeight="bold" color="teal.600">
+        <Link to="/" fontSize="xl" fontWeight="bold">
           ISBNWatch
         </Link>
       </Box>

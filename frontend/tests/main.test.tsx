@@ -1,3 +1,5 @@
+/** @file Tests for the app's entry point. */
+
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 

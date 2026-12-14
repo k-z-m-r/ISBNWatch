@@ -29,5 +29,13 @@ export default defineConfig({
         methodName: (name: string): string => name.replace(/^[^-]*-/, ""),
       },
     },
+    {
+      // React Query options and keys per operation, such as
+      // `booksReadBookOptions` and `booksReadBooksQueryKey`.
+      name: "@tanstack/react-query",
+      // The tables page by `?page`, not by infinite scrolling.
+      infiniteQueryOptions: false,
+      infiniteQueryKeys: false,
+    },
   ],
 });

@@ -3,10 +3,10 @@
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { SchemaField } from "../../../src/components/Fields/SchemaField";
-import { renderWithChakra, ThingSchema } from "../../fixtures";
+import { renderWithProviders, ThingSchema } from "../../fixtures";
 
-test("labels a required input with the property's title", () => {
-  renderWithChakra(
+test("labels a required input with the property's title", async () => {
+  renderWithProviders(
     <SchemaField
       schema={ThingSchema}
       name="name"
@@ -15,7 +15,7 @@ test("labels a required input with the property's title", () => {
     />,
   );
 
-  const input = screen.getByRole("textbox", { name: /Name/ });
+  const input = await screen.findByRole("textbox", { name: /Name/ });
 
   expect(input.hasAttribute("required")).toBe(true);
 });
