@@ -71,6 +71,6 @@ def fetch_metadata(isbn: ISBN13, client: httpx.Client) -> BookMetadata:
         raise IncompleteRecordError(isbn) from error
 
     # Use the edition's first cover, if it has one.
-    image_url = f"{_COVERS_URL}/{covers[0]}-L.jpg" if covers else None
+    image_url = f"{_COVERS_URL}/{covers[0]}-M.jpg" if covers else None
 
     return BookMetadata(isbn=isbn, title=title, author=author_name, imageUrl=image_url)
