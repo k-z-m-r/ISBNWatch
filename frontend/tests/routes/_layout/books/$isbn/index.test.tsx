@@ -1,9 +1,9 @@
-/** @file Tests for the book page. */
+/** @file Tests for the book's Info tab. */
 
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { BooksService } from "../../../../src/client";
-import { apiError, book, mockService, renderAt } from "../../../fixtures";
+import { BooksService } from "../../../../../src/client";
+import { apiError, book, mockService, renderAt } from "../../../../fixtures";
 
 test("shows the book's info and cover", async () => {
   mockService(BooksService, "readBook", book);
