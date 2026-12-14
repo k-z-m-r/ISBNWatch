@@ -1,17 +1,8 @@
 /** @file The book's Prices tab: a chart of its prices at each store, over a range of days. */
 
 import { Chart, useChart } from "@chakra-ui/charts";
-import {
-  Box,
-  Button,
-  Field,
-  HStack,
-  Input,
-  Stack,
-  Stat,
-  Text,
-} from "@chakra-ui/react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { Button, Field, HStack, Input, Stack, Text } from "@chakra-ui/react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   CartesianGrid,
@@ -30,11 +21,12 @@ import { QueryResult } from "../../../../components/Common/QueryResult";
 export const Route = createFileRoute("/_layout/books/$isbn/prices")({
   component: BooksIsbnPrices,
   // The range of prices to show, as `?since=2026-01-01&until=2026-03-31`.
+  // A date that isn't a day drops that end of the range: see `startOfDay`.
   validateSearch: (
     search: Record<string, unknown>,
   ): { since?: string; until?: string } => ({
-    since: dateParam(search.since),
-    until: dateParam(search.until),
+    since: search.since as string | undefined,
+    until: search.until as string | undefined,
   }),
 });
 
@@ -44,46 +36,8 @@ const STORE_FRONT_COLORS: Record<StoreFront, string> = {
   eBay: "orange.solid",
 };
 
-/** Formats amounts as US dollars, such as `12.99` as "$12.99". */
-const dollars = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-
-/** Formats a time as a day on the chart's axis, such as "Mar 14". */
-const axisDay = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-});
-
-/** Formats a time in full for the tooltip, such as "Mar 14, 2026, 6:00 PM". */
-const fullTime = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
-/** One price on the chart: when it was fetched, at which store, and its total under the store's name. */
-type Row = Partial<Record<StoreFront, number>> & {
-  time: number;
-  storeFront: StoreFront;
-  price: PricePoint;
-};
-
-/** A search parameter's day, as `YYYY-MM-DD`, or nothing if it isn't one. */
-function dateParam(value: unknown): string | undefined {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? value
-    : undefined;
-}
-
-/** The day the prices start from without `?since`: 90 days ago, as `YYYY-MM-DD`. */
-function defaultSince(): string {
-  const day = new Date();
-  day.setDate(day.getDate() - 90);
-  const month = String(day.getMonth() + 1).padStart(2, "0");
-  const date = String(day.getDate()).padStart(2, "0");
-  return `${day.getFullYear()}-${month}-${date}`;
-}
+/** A moment a price was fetched, with every store's latest price then. */
+type Row = Partial<Record<StoreFront, PricePoint>> & { time: number };
 
 /** Local midnight at the start of a `YYYY-MM-DD` day, `days` days later. */
 function startOfDay(day: string, days = 0): Date {
@@ -94,7 +48,10 @@ function startOfDay(day: string, days = 0): Date {
 
 /** A price in cents as dollars, such as `1299` as "$12.99". */
 function formatCents(cents: number): string {
-  return dollars.format(cents / 100);
+  return (cents / 100).toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+  });
 }
 
 /**
@@ -104,35 +61,38 @@ function formatCents(cents: number): string {
  */
 function BooksIsbnPrices() {
   const { isbn } = Route.useParams();
-  const { since = defaultSince(), until } = Route.useSearch();
+  // Without `?since`, the range starts 90 days ago. `en-CA` writes `YYYY-MM-DD`.
+  const ninetyDaysAgo = new Date();
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+  const { since = ninetyDaysAgo.toLocaleDateString("en-CA"), until } =
+    Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const query = useQuery({
-    ...pricesReadPricesOptions({
+  const query = useQuery(
+    pricesReadPricesOptions({
       query: {
         isbn,
-        since: startOfDay(since).toISOString(),
+        // `toJSON` gives `null` for a date that isn't a day, dropping it.
+        since: startOfDay(since).toJSON(),
         // To the end of the day, so the day itself is included.
-        until: until && startOfDay(until, 1).toISOString(),
+        until: until && startOfDay(until, 1).toJSON(),
       },
     }),
-    // Keep showing the last chart while the next range loads.
-    placeholderData: keepPreviousData,
-  });
+  );
 
-  // Every price, oldest first, each under its store's name for its line.
+  // A row per price, oldest first, each with every store's latest price then:
+  // a price holds until the next check.
+  const latest: Partial<Record<StoreFront, PricePoint>> = {};
   const rows = (query.data?.storeFronts ?? [])
     .flatMap(({ storeFront, prices }) =>
-      prices.map(
-        (price) =>
-          ({
-            time: Date.parse(price.timestamp),
-            storeFront,
-            price,
-            [storeFront]: price.totalCents,
-          }) as Row,
-      ),
+      prices.map((price) => ({ storeFront, price })),
     )
-    .sort((a, b) => a.time - b.time);
+    .sort(
+      (a, b) => Date.parse(a.price.timestamp) - Date.parse(b.price.timestamp),
+    )
+    .map(({ storeFront, price }): Row => {
+      latest[storeFront] = price;
+      return { time: Date.parse(price.timestamp), ...latest };
+    });
   const chart = useChart<Row>({
     data: rows,
     series: (query.data?.storeFronts ?? []).map(({ storeFront }) => ({
@@ -177,75 +137,45 @@ function BooksIsbnPrices() {
             <Text color="fg.muted">No prices yet</Text>
           ) : (
             <Chart.Root maxH="sm" chart={chart}>
-              <LineChart
-                data={chart.data}
-                // Fill `Chart.Root`, which sizes the chart.
-                responsive
-                // Open the listing of the price under the mouse.
-                onClick={({ activeTooltipIndex }) => {
-                  const row = chart.data[Number(activeTooltipIndex)];
-                  if (row !== undefined) {
-                    window.open(row.price.listingUrl, "_blank", "noopener");
-                  }
-                }}
-              >
-                <CartesianGrid
-                  stroke={chart.color("border")}
-                  vertical={false}
-                />
+              {/* `responsive` fills `Chart.Root`, which sizes the chart. */}
+              <LineChart data={chart.data} responsive>
+                <CartesianGrid vertical={false} />
                 <XAxis
                   dataKey={chart.key("time")}
                   type="number"
                   scale="time"
                   domain={["dataMin", "dataMax"]}
-                  tickFormatter={(time: number) => axisDay.format(time)}
-                  stroke={chart.color("border")}
+                  tickFormatter={(time: number) =>
+                    new Date(time).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                    })
+                  }
                 />
-                <YAxis
-                  tickFormatter={formatCents}
-                  stroke={chart.color("border")}
-                />
+                <YAxis tickFormatter={formatCents} />
                 <Tooltip
-                  content={({ active, payload }) => {
+                  content={({ payload, label }) => {
                     const row: Row | undefined = payload?.[0]?.payload;
-                    if (!active || row === undefined) {
-                      return null;
-                    }
-                    const { price } = row;
                     return (
-                      <Box
-                        bg="bg.panel"
-                        borderWidth="1px"
-                        borderRadius="md"
-                        p={3}
-                      >
-                        <Stat.Root>
-                          <Stat.Label>
-                            {row.storeFront}, {fullTime.format(row.time)}
-                          </Stat.Label>
-                          <Stat.ValueText>
-                            {formatCents(price.totalCents)}
-                          </Stat.ValueText>
-                          {/* The total split into the price and the shipping. */}
-                          <HStack gap="0.5" h="1.5">
-                            <Box
-                              h="full"
-                              flex={price.priceCents}
-                              bg={STORE_FRONT_COLORS[row.storeFront]}
-                            />
-                            <Box
-                              h="full"
-                              flex={price.shippingCents}
-                              bg="gray.emphasized"
-                            />
-                          </HStack>
-                          <Stat.HelpText>
-                            {formatCents(price.priceCents)} +{" "}
-                            {formatCents(price.shippingCents)} shipping. Click
-                            to open the listing.
-                          </Stat.HelpText>
-                        </Stat.Root>
-                      </Box>
+                      <Chart.Tooltip
+                        payload={payload}
+                        label={label}
+                        labelFormatter={(time) =>
+                          new Date(Number(time)).toLocaleString(undefined, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })
+                        }
+                        // Each store's total, then its price and shipping.
+                        formatter={(totalCents: number, store: StoreFront) => {
+                          const price = row?.[store];
+                          return [
+                            price &&
+                              `${formatCents(totalCents)} (${formatCents(price.priceCents)} + ${formatCents(price.shippingCents)} shipping)`,
+                            store,
+                          ];
+                        }}
+                      />
                     );
                   }}
                 />
@@ -255,10 +185,13 @@ function BooksIsbnPrices() {
                     key={item.name}
                     // A price holds until the next check.
                     type="stepAfter"
-                    dataKey={chart.key(item.name)}
+                    name={item.name}
+                    // Every series is a store, named after it.
+                    dataKey={(row: Row) =>
+                      row[item.name as StoreFront]?.totalCents
+                    }
                     stroke={chart.color(item.color)}
                     strokeOpacity={chart.getSeriesOpacity(item.name, 0.2)}
-                    connectNulls
                     dot={false}
                     isAnimationActive={false}
                   />
