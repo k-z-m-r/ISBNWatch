@@ -2,7 +2,7 @@
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { SchemaTable } from "../../../src/components/Fields/SchemaTable";
+import { SchemaTable } from "@/components/Fields/SchemaTable";
 import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
 
 /** A dummy item of `ThingSchema`. */

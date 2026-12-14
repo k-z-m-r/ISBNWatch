@@ -1,12 +1,12 @@
 /** @file The books page: a page of the saved books at a time. */
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { booksReadBooksOptions } from "../../../client/@tanstack/react-query.gen";
-import { BookPublicSchema } from "../../../client/schemas.gen";
+import { booksReadBooksOptions } from "@/client/@tanstack/react-query.gen";
+import { BookPublicSchema } from "@/client/schemas.gen";
 import {
   SchemaTable,
   validatePageSearch,
-} from "../../../components/Fields/SchemaTable";
+} from "@/components/Fields/SchemaTable";
 
 /** The route for `/books`. */
 export const Route = createFileRoute("/_layout/books/")({

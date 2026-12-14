@@ -1,4 +1,4 @@
-/** @file The app's Chakra theme: Chakra's defaults, in teal, with small ghost buttons. */
+/** @file The app's Chakra theme: Chakra's defaults, in teal, with small ghost buttons and small inputs. */
 
 import { createSystem, defaultConfig, defineConfig } from "@chakra-ui/react";
 
@@ -10,6 +10,7 @@ export const system = createSystem(
     theme: {
       recipes: {
         button: { defaultVariants: { variant: "ghost", size: "sm" } },
+        input: { defaultVariants: { size: "sm" } },
       },
     },
   }),

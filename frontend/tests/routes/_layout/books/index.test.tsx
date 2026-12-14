@@ -2,7 +2,7 @@
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { BooksService } from "../../../../src/client";
+import { BooksService } from "@/client";
 import { book, mockService, renderAt } from "../../../fixtures";
 
 test("clicking a book goes to its page", async () => {

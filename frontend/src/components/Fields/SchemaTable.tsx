@@ -17,8 +17,8 @@ import {
 } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
-import { formatValue } from "../../lib/format";
-import { QueryResult } from "../Common/QueryResult";
+import { formatValue } from "@/lib/format";
+import { QueryResult } from "@/components/Common/QueryResult";
 import type { ObjectSchema, PropertyName } from "./schema";
 
 /** The number of rows on each page. */

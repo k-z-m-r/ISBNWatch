@@ -243,7 +243,6 @@ export const PricePointSchema = {
       minimum: 0,
       title: "Shipping (cents)",
       description: "The observed shipping cost, in cents.",
-      default: 0,
     },
     listingUrl: {
       type: "string",
@@ -270,7 +269,14 @@ export const PricePointSchema = {
     },
   },
   type: "object",
-  required: ["priceCents", "listingUrl", "timestamp", "id", "totalCents"],
+  required: [
+    "priceCents",
+    "shippingCents",
+    "listingUrl",
+    "timestamp",
+    "id",
+    "totalCents",
+  ],
   title: "PricePoint",
   description: "A price observed at a given time, as returned by the API.",
 } as const;
@@ -404,7 +410,6 @@ export const PricePointWritableSchema = {
       minimum: 0,
       title: "Shipping (cents)",
       description: "The observed shipping cost, in cents.",
-      default: 0,
     },
     listingUrl: {
       type: "string",
@@ -425,7 +430,7 @@ export const PricePointWritableSchema = {
     },
   },
   type: "object",
-  required: ["priceCents", "listingUrl", "timestamp", "id"],
+  required: ["priceCents", "shippingCents", "listingUrl", "timestamp", "id"],
   title: "PricePoint",
   description: "A price observed at a given time, as returned by the API.",
 } as const;

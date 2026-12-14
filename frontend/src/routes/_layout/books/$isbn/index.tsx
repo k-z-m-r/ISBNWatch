@@ -1,24 +1,24 @@
-/** @file The book page: a book's cover and info, by its ISBN. */
+/** @file The book's Info tab: its cover and info, by its ISBN. */
 
 import { Image, Skeleton, Stack } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { booksReadBookOptions } from "../../../client/@tanstack/react-query.gen";
-import { BookPublicSchema } from "../../../client/schemas.gen";
-import { QueryResult } from "../../../components/Common/QueryResult";
-import { SchemaDataList } from "../../../components/Fields/SchemaDataList";
+import { booksReadBookOptions } from "@/client/@tanstack/react-query.gen";
+import { BookPublicSchema } from "@/client/schemas.gen";
+import { QueryResult } from "@/components/Common/QueryResult";
+import { SchemaDataList } from "@/components/Fields/SchemaDataList";
 
 /** The route for `/books/$isbn`. */
-export const Route = createFileRoute("/_layout/books/$isbn")({
-  component: Books,
+export const Route = createFileRoute("/_layout/books/$isbn/")({
+  component: BooksIsbnIndex,
 });
 
 /**
  * The book's cover, if it has one, above its title, author and ISBN. A
  * placeholder holds the cover's place until it loads.
  */
-function Books() {
+function BooksIsbnIndex() {
   const { isbn } = Route.useParams();
   const query = useQuery(booksReadBookOptions({ path: { isbn } }));
   // The URL of the cover that has loaded, so the next book's cover gets a

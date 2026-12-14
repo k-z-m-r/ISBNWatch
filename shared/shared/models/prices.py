@@ -18,7 +18,6 @@ class PriceHistoryBase(SQLModel):
         description="The observed price, in cents.",
     )
     shippingCents: int = Field(
-        default=0,
         ge=0,
         title="Shipping (cents)",
         description="The observed shipping cost, in cents.",

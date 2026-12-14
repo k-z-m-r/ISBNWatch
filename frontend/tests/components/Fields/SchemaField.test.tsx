@@ -2,7 +2,7 @@
 
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { SchemaField } from "../../../src/components/Fields/SchemaField";
+import { SchemaField } from "@/components/Fields/SchemaField";
 import { renderWithProviders, ThingSchema } from "../../fixtures";
 
 test("labels a required input with the property's title", async () => {

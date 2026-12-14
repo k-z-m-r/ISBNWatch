@@ -2,7 +2,7 @@
 
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { SchemaDataList } from "../../../src/components/Fields/SchemaDataList";
+import { SchemaDataList } from "@/components/Fields/SchemaDataList";
 import { renderWithProviders, ThingSchema } from "../../fixtures";
 
 test("labels each chosen property's value with its title", async () => {

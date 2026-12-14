@@ -113,7 +113,7 @@ Use `SchemaTable` to show a list, `SchemaDataList` to show one item and `SchemaF
 
 ### Styling
 
-Set colors, sizes and variants once, in the theme in `frontend/src/theme.ts`, not with style props. Use style props only for what the theme can't know, such as a component's layout (`gap`, `maxW`) or a state of it (`_currentPage`).
+Set colors, sizes and variants once, in the theme in `frontend/src/theme.ts`, not with style props. Use style props only for what the theme can't know, such as a component's layout (`gap`, `maxW`) or a state of it (`_currentPage`). Colors that identify data, such as each store's line on a chart, are the exception: define them in the file that draws them.
 
 ### Functions and components
 
@@ -125,8 +125,14 @@ Lay out each route file in `frontend/src/routes/` the same way, in this order:
 
 1. A `/** @file ... */` comment.
 2. The imports.
-3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``.
-4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and `$parameter` file names: `Layout` for `_layout.tsx`, `Index` for `_layout/index.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx` and `Books` for `_layout/books/$isbn.tsx`. Export it only when another route renders it.
+3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``. A route that only redirects, such as `_layout/index.tsx`, has no component and ends here.
+4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and writing a `$parameter` folder as its name: `Layout` for `_layout.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx`, `BooksIsbnRoute` for `_layout/books/$isbn/route.tsx`, `BooksIsbnIndex` for `_layout/books/$isbn/index.tsx` and `BooksIsbnPrices` for `_layout/books/$isbn/prices.tsx`. Export it only when another route renders it.
+
+Give a layout route's pages tabs with `RouteTabs`, from `frontend/src/components/Common/`, linking each tab to its page's path.
+
+### Imports
+
+Import from `frontend/src/` with the `@/` alias, such as `@/client/types.gen` or `@/components/Common/QueryResult`, instead of climbing folders with `../`. Relative imports that don't climb, such as `./schema` or `./client/client.gen`, stay relative. Tests import `tests/fixtures.tsx` by its relative path.
 
 ### Doc comments
 

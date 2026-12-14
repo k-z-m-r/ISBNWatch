@@ -90,6 +90,7 @@ def test_read_prices_in_range(
                 isbn=book.isbn,
                 storeFront=StoreFront.BARNES_AND_NOBLE,
                 priceCents=1099,
+                shippingCents=0,
                 listingUrl="https://www.barnesandnoble.com/1099",
                 timestamp=now + timedelta(hours=hours),
             )

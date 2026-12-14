@@ -229,7 +229,7 @@ export type PricePoint = {
    *
    * The observed shipping cost, in cents.
    */
-  shippingCents?: number;
+  shippingCents: number;
   /**
    * Listing URL
    *
@@ -372,7 +372,7 @@ export type PricePointWritable = {
    *
    * The observed shipping cost, in cents.
    */
-  shippingCents?: number;
+  shippingCents: number;
   /**
    * Listing URL
    *

@@ -2,10 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BooksService } from "../../../client";
-import { booksReadBooksQueryKey } from "../../../client/@tanstack/react-query.gen";
-import { BookCreateSchema } from "../../../client/schemas.gen";
-import { SchemaForm } from "../../../components/Fields/SchemaForm";
+import { BooksService } from "@/client";
+import { booksReadBooksQueryKey } from "@/client/@tanstack/react-query.gen";
+import { BookCreateSchema } from "@/client/schemas.gen";
+import { SchemaForm } from "@/components/Fields/SchemaForm";
 
 /** The route for `/books/new`. */
 export const Route = createFileRoute("/_layout/books/new")({

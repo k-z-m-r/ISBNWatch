@@ -1,23 +1,10 @@
-/** @file The index page: the app's name and what it does. */
+/** @file The index page, which sends you to the books page. */
 
-import { Center, Heading, Text, VStack } from "@chakra-ui/react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-/** The route for `/`. */
+/** The route for `/`, which redirects to `/books`. */
 export const Route = createFileRoute("/_layout/")({
-  component: Index,
+  beforeLoad: () => {
+    throw redirect({ to: "/books" });
+  },
 });
-
-/** The app's name above a line on what it does. */
-function Index() {
-  return (
-    <Center flex="1" textAlign="center">
-      <VStack gap={4}>
-        <Heading as="h1" size="5xl">
-          ISBNWatch
-        </Heading>
-        <Text color="fg.muted">Track book prices by ISBN.</Text>
-      </VStack>
-    </Center>
-  );
-}
