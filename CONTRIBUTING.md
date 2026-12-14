@@ -113,7 +113,7 @@ Use `SchemaTable` to show a list, `SchemaDataList` to show one item and `SchemaF
 
 ### Styling
 
-Set colors, sizes and variants once, in the theme in `frontend/src/theme.ts`, not with style props. Use style props only for what the theme can't know, such as a component's layout (`gap`, `maxW`) or a state of it (`_currentPage`).
+Set colors, sizes and variants once, in the theme in `frontend/src/theme.ts`, not with style props. Use style props only for what the theme can't know, such as a component's layout (`gap`, `maxW`) or a state of it (`_currentPage`). Colors that identify data, such as each store's line on a chart, are the exception: define them in the file that draws them.
 
 ### Functions and components
 
