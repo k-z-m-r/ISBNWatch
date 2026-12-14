@@ -9,7 +9,7 @@ import {
   useNavigate,
 } from "@tanstack/react-router";
 
-/** The layout route for `/books` and the pages under it. */
+/** The route for `/books` and the pages under it. */
 export const Route = createFileRoute("/_layout/books")({
   component: BooksRoute,
 });

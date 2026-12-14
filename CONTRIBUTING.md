@@ -97,7 +97,7 @@ The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTE
 
 The API client in `frontend/src/client/` is generated from the backend's OpenAPI schema. After changing the backend's models or routes, run `make frontend-generate_client` in the frontend dev container, with the dev stack up, and commit the result. Never edit `frontend/src/client/` by hand.
 
-Call the API only through the generated services, such as `BooksService.createBook`.
+Call the API only through the generated code: get data with the generated query options, such as `booksReadBookOptions`, send changes with the generated services, such as `BooksService.createBook`, and refresh cached data with the generated query keys, such as `booksReadBooksQueryKey()`. Never write a query key by hand.
 
 ### Fields and forms
 
@@ -107,7 +107,17 @@ Build inputs and read-only values from the generated schemas, such as `BookCreat
 - `SchemaField` renders one property as an input.
 - `SchemaValue` renders one property's value with its label.
 - `SchemaDataList` renders an item's values as a `SchemaValue` per chosen property of an item schema.
-- `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema.
+- `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema. It takes the list call's generated query options and keeps its page in the URL, so give its route `validateSearch: validatePageSearch`.
+
+Use `SchemaTable` to show a list, `SchemaDataList` to show one item and `SchemaForm` to create one.
+
+### Styling
+
+Set colors, sizes and variants once, in the theme in `frontend/src/theme.ts`, not with style props. Use style props only for what the theme can't know, such as a component's layout (`gap`, `maxW`) or a state of it (`_currentPage`).
+
+### Functions and components
+
+Make a function or component only when it's used in more than one place, or when it's a route's component. Otherwise, write the code where it's used.
 
 ### Routes
 
@@ -124,7 +134,9 @@ Start each file with a `/** @file ... */` comment saying what it holds. Put a `/
 
 ### Tests
 
-Give each component its own test file under `frontend/tests/`, at the same path as the component under `frontend/src/`, for example `tests/components/Fields/SchemaForm.test.tsx`. Test against dummy schemas and service calls, not the generated ones, so backend changes don't break the tests.
+Give each component its own test file under `frontend/tests/`, at the same path as the component under `frontend/src/`, for example `tests/components/Fields/SchemaForm.test.tsx`. Test against dummy schemas, service calls and query options, not the generated ones, so backend changes don't break the tests.
+
+Use the helpers in `frontend/tests/fixtures.tsx`: `renderWithProviders` to render a component, `renderAt` to render the app at a route, `mockService` to make a generated service call answer, and `apiError` for an error like the API's. Vitest unmounts what each test rendered and restores its mocks, so don't write `afterEach` hooks for either.
 
 Write the fewest tests that reach full coverage, each checking one thing.
 
