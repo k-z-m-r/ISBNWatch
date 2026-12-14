@@ -30,14 +30,17 @@ function countOptions(count: number) {
 /** Render a table of `ThingSchema`'s name column, a page at a time from `options`. */
 function renderThingTable(
   options: ReturnType<typeof thingOptions>,
-  onRowClick?: (item: typeof thing) => void,
+  handlers: {
+    onRowClick?: (item: typeof thing) => void;
+    onRowHover?: (item: typeof thing) => void;
+  } = {},
 ) {
   renderWithProviders(
     <SchemaTable
       schema={ThingSchema}
       fields={["name"]}
       options={options}
-      onRowClick={onRowClick}
+      {...handlers}
     />,
   );
 }
@@ -54,11 +57,20 @@ test("shows a column per chosen property, with the first page's rows", async () 
 
 test("passes on a clicked row's item", async () => {
   const onRowClick = vi.fn();
-  renderThingTable(countOptions(1), onRowClick);
+  renderThingTable(countOptions(1), { onRowClick });
 
   fireEvent.click(await screen.findByText("Widget"));
 
   expect(onRowClick).toHaveBeenCalledWith(thing);
+});
+
+test("passes on a hovered row's item", async () => {
+  const onRowHover = vi.fn();
+  renderThingTable(countOptions(1), { onRowHover });
+
+  fireEvent.mouseEnter(await screen.findByText("Widget"));
+
+  expect(onRowHover).toHaveBeenCalledWith(thing);
 });
 
 test("the pager loads the page it changes to", async () => {

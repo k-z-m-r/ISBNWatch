@@ -59,6 +59,8 @@ export type SchemaTableProps<
   options: ListOptions<Item>;
   /** Called with a row's item when the row is clicked. Rows are only clickable when it's given. */
   onRowClick?: (item: Item) => void;
+  /** Called with a row's item when the mouse moves onto the row. */
+  onRowHover?: (item: Item) => void;
 };
 
 /**
@@ -68,7 +70,13 @@ export type SchemaTableProps<
 export function SchemaTable<
   Schema extends ObjectSchema,
   Item extends Record<PropertyName<Schema>, unknown>,
->({ schema, fields, options, onRowClick }: SchemaTableProps<Schema, Item>) {
+>({
+  schema,
+  fields,
+  options,
+  onRowClick,
+  onRowHover,
+}: SchemaTableProps<Schema, Item>) {
   const { page = 1 } = useSearch({ strict: false });
   const navigate = useNavigate();
   const query = useQuery({
@@ -102,6 +110,7 @@ export function SchemaTable<
                     key={index}
                     cursor={onRowClick && "pointer"}
                     onClick={onRowClick && (() => onRowClick(item))}
+                    onMouseEnter={onRowHover && (() => onRowHover(item))}
                   >
                     {fields.map((name) => (
                       <Table.Cell key={name}>
