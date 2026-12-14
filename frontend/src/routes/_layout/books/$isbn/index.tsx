@@ -43,6 +43,8 @@ function BooksIsbnIndex() {
                 h="full"
                 fit="contain"
                 onLoad={() => setLoadedCover(book.imageUrl)}
+                // Stop the placeholder for a cover that can't load, too.
+                onError={() => setLoadedCover(book.imageUrl)}
               />
             </Skeleton>
           )}
