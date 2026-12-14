@@ -1,7 +1,16 @@
-/** @file The book's Prices tab: a chart of its prices at each store, over a range of days. */
+/** @file The book's Prices tab: a chart of its prices at each store over a range of days, and each store's latest price. */
 
 import { Chart, useChart } from "@chakra-ui/charts";
-import { Button, Field, HStack, Input, Stack, Text } from "@chakra-ui/react";
+import {
+  Button,
+  Field,
+  HStack,
+  Input,
+  Link,
+  Stack,
+  Table,
+  Text,
+} from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
@@ -54,10 +63,18 @@ function formatCents(cents: number): string {
   });
 }
 
+/** A time in full, such as "Mar 14, 2026, 6:00 PM". */
+function formatTime(time: number): string {
+  return new Date(time).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
 /**
- * A form picking the range of days, above a chart of the book's prices in it:
- * a line per store. The chart loads with the default range, and again with each
- * range submitted.
+ * A form picking the range of days, above a chart of the book's prices in it,
+ * a line per store, and a table of each store's latest price in it. They load
+ * with the default range, and again with each range submitted.
  */
 function BooksIsbnPrices() {
   const { isbn } = Route.useParams();
@@ -136,68 +153,107 @@ function BooksIsbnPrices() {
           rows.length === 0 ? (
             <Text color="fg.muted">No prices yet</Text>
           ) : (
-            <Chart.Root maxH="sm" chart={chart}>
-              {/* `responsive` fills `Chart.Root`, which sizes the chart. */}
-              <LineChart data={chart.data} responsive>
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey={chart.key("time")}
-                  type="number"
-                  scale="time"
-                  domain={["dataMin", "dataMax"]}
-                  tickFormatter={(time: number) =>
-                    new Date(time).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })
-                  }
-                />
-                <YAxis tickFormatter={formatCents} />
-                <Tooltip
-                  content={({ payload, label }) => {
-                    const row: Row | undefined = payload?.[0]?.payload;
-                    return (
-                      <Chart.Tooltip
-                        payload={payload}
-                        label={label}
-                        labelFormatter={(time) =>
-                          new Date(Number(time)).toLocaleString(undefined, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })
-                        }
-                        // Each store's total, then its price and shipping.
-                        formatter={(totalCents: number, store: StoreFront) => {
-                          const price = row?.[store];
-                          return [
-                            price &&
-                              `${formatCents(totalCents)} (${formatCents(price.priceCents)} + ${formatCents(price.shippingCents)} shipping)`,
-                            store,
-                          ];
-                        }}
-                      />
-                    );
-                  }}
-                />
-                <Legend content={<Chart.Legend interaction="click" />} />
-                {chart.series.map((item) => (
-                  <Line
-                    key={item.name}
-                    // A price holds until the next check.
-                    type="stepAfter"
-                    name={item.name}
-                    // Every series is a store, named after it.
-                    dataKey={(row: Row) =>
-                      row[item.name as StoreFront]?.totalCents
+            <>
+              <Chart.Root maxH="sm" chart={chart}>
+                {/* `responsive` fills `Chart.Root`, which sizes the chart. */}
+                <LineChart data={chart.data} responsive>
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey={chart.key("time")}
+                    type="number"
+                    scale="time"
+                    domain={["dataMin", "dataMax"]}
+                    tickFormatter={(time: number) =>
+                      new Date(time).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                      })
                     }
-                    stroke={chart.color(item.color)}
-                    strokeOpacity={chart.getSeriesOpacity(item.name, 0.2)}
-                    dot={false}
-                    isAnimationActive={false}
                   />
-                ))}
-              </LineChart>
-            </Chart.Root>
+                  <YAxis tickFormatter={formatCents} />
+                  <Tooltip
+                    content={({ payload, label }) => {
+                      const row: Row | undefined = payload?.[0]?.payload;
+                      return (
+                        <Chart.Tooltip
+                          payload={payload}
+                          label={label}
+                          labelFormatter={(time) => formatTime(Number(time))}
+                          // Each store's total, then its price and shipping.
+                          formatter={(
+                            totalCents: number,
+                            store: StoreFront,
+                          ) => {
+                            const price = row?.[store];
+                            return [
+                              price &&
+                                `${formatCents(totalCents)} (${formatCents(price.priceCents)} + ${formatCents(price.shippingCents)} shipping)`,
+                              store,
+                            ];
+                          }}
+                        />
+                      );
+                    }}
+                  />
+                  <Legend content={<Chart.Legend interaction="click" />} />
+                  {chart.series.map((item) => (
+                    <Line
+                      key={item.name}
+                      // A price holds until the next check.
+                      type="stepAfter"
+                      name={item.name}
+                      // Every series is a store, named after it.
+                      dataKey={(row: Row) =>
+                        row[item.name as StoreFront]?.totalCents
+                      }
+                      stroke={chart.color(item.color)}
+                      strokeOpacity={chart.getSeriesOpacity(item.name, 0.2)}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                  ))}
+                </LineChart>
+              </Chart.Root>
+              <Table.Root>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeader>Store</Table.ColumnHeader>
+                    <Table.ColumnHeader>Total</Table.ColumnHeader>
+                    <Table.ColumnHeader>Price</Table.ColumnHeader>
+                    <Table.ColumnHeader>Shipping</Table.ColumnHeader>
+                    <Table.ColumnHeader>Checked</Table.ColumnHeader>
+                    <Table.ColumnHeader>Listing</Table.ColumnHeader>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                  {/* After the rows, `latest` holds each store's last price. */}
+                  {(Object.entries(latest) as [StoreFront, PricePoint][]).map(
+                    ([store, price]) => (
+                      <Table.Row key={store}>
+                        <Table.Cell>{store}</Table.Cell>
+                        <Table.Cell>{formatCents(price.totalCents)}</Table.Cell>
+                        <Table.Cell>{formatCents(price.priceCents)}</Table.Cell>
+                        <Table.Cell>
+                          {formatCents(price.shippingCents)}
+                        </Table.Cell>
+                        <Table.Cell>
+                          {formatTime(Date.parse(price.timestamp))}
+                        </Table.Cell>
+                        <Table.Cell>
+                          <Link
+                            href={price.listingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Open
+                          </Link>
+                        </Table.Cell>
+                      </Table.Row>
+                    ),
+                  )}
+                </Table.Body>
+              </Table.Root>
+            </>
           )
         }
       </QueryResult>
