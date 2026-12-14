@@ -28,6 +28,16 @@ test("holds the cover's place until it loads", async () => {
   expect(placeholder?.getAttribute("aria-busy")).toBe("false");
 });
 
+test("stops holding the cover's place when it can't load", async () => {
+  mockService(BooksService, "readBook", book);
+  renderAt(`/books/${book.isbn}`);
+  const cover = await screen.findByAltText("Cover of A Book");
+
+  fireEvent.error(cover);
+
+  expect(cover.closest("[aria-busy]")?.getAttribute("aria-busy")).toBe("false");
+});
+
 test("shows no cover when the book has none", async () => {
   mockService(BooksService, "readBook", { ...book, imageUrl: null });
   renderAt(`/books/${book.isbn}`);
