@@ -116,7 +116,7 @@ Lay out each route file in `frontend/src/routes/` the same way, in this order:
 1. A `/** @file ... */` comment.
 2. The imports.
 3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``.
-4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and `$parameter` file names: `Layout` for `_layout.tsx`, `Index` for `_layout/index.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx` and `Books` for `_layout/books/$isbn.tsx`. Export it only when another route renders it, as the books page's Create tab renders `BooksNew`.
+4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and `$parameter` file names: `Layout` for `_layout.tsx`, `Index` for `_layout/index.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx` and `Books` for `_layout/books/$isbn.tsx`. Export it only when another route renders it.
 
 ### Doc comments
 
