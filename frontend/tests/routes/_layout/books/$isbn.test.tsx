@@ -1,6 +1,6 @@
 /** @file Tests for the book page. */
 
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { BooksService } from "../../../../src/client";
 import { apiError, book, mockService, renderAt } from "../../../fixtures";
@@ -9,12 +9,23 @@ test("shows the book's info and cover", async () => {
   mockService(BooksService, "readBook", book);
   renderAt(`/books/${book.isbn}`);
 
-  const cover = await screen.findByRole("img", { name: "Cover of A Book" });
+  const cover = await screen.findByAltText("Cover of A Book");
 
   expect(cover.getAttribute("src")).toBe(book.imageUrl);
   expect(screen.getByText("A Book")).toBeDefined();
   expect(screen.getByText("An Author")).toBeDefined();
   expect(screen.getByText(book.isbn)).toBeDefined();
+});
+
+test("holds the cover's place until it loads", async () => {
+  mockService(BooksService, "readBook", book);
+  renderAt(`/books/${book.isbn}`);
+  const cover = await screen.findByAltText("Cover of A Book");
+  const placeholder = cover.closest("[aria-busy]");
+
+  expect(placeholder?.getAttribute("aria-busy")).toBe("true");
+  fireEvent.load(cover);
+  expect(placeholder?.getAttribute("aria-busy")).toBe("false");
 });
 
 test("shows no cover when the book has none", async () => {
