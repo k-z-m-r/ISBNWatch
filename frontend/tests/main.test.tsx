@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 
 test("the app opens on the books page", async () => {
   document.body.innerHTML = '<div id="root"></div>';
-  await import("../src/main");
+  await import("@/main");
 
   await screen.findByRole("tab", { name: "Books" });
 

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react-swc";
 import { loadEnv } from "vite";
@@ -8,6 +9,10 @@ export default defineConfig(({ mode }) => {
   return {
     envDir: "..",
     envPrefix: "FRONTEND_",
+    // Import from `src/` as `@/`, such as `@/client/types.gen`.
+    resolve: {
+      alias: { "@": path.resolve(import.meta.dirname, "./src") },
+    },
     server: {
       port: Number(env.FRONTEND_PORT),
       // docker-compose.dev.yml sets this for Windows-based development.

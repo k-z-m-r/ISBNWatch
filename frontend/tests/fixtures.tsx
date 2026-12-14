@@ -13,8 +13,8 @@ import { render } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
-import { routeTree } from "../src/routeTree.gen";
-import { system } from "../src/theme";
+import { routeTree } from "@/routeTree.gen";
+import { system } from "@/theme";
 
 /** A dummy schema, shaped like the generated ones. */
 export const ThingSchema = {

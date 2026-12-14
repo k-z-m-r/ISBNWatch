@@ -2,8 +2,8 @@
 
 import { Button, Stack } from "@chakra-ui/react";
 import { type FormEvent, useState } from "react";
-import { errorDetail } from "../../lib/errors";
-import { ErrorText } from "../Common/ErrorText";
+import { errorDetail } from "@/lib/errors";
+import { ErrorText } from "@/components/Common/ErrorText";
 import { SchemaField } from "./SchemaField";
 import type { ObjectSchema } from "./schema";
 

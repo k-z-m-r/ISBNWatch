@@ -1,7 +1,7 @@
 /** @file Tests for `errorMessage`. */
 
 import { expect, test } from "vitest";
-import { errorMessage } from "../../src/lib/errors";
+import { errorMessage } from "@/lib/errors";
 import { apiError } from "../fixtures";
 
 test("gives the API's detail when it's a string", () => {

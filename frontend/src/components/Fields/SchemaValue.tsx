@@ -1,7 +1,7 @@
 /** @file A read-only value labelled by a property of a generated schema. */
 
 import { DataList } from "@chakra-ui/react";
-import { formatValue } from "../../lib/format";
+import { formatValue } from "@/lib/format";
 import type { ObjectSchema, PropertyName } from "./schema";
 
 /** The props of `SchemaValue`. */

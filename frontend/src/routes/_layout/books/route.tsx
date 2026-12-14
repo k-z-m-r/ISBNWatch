@@ -2,7 +2,7 @@
 
 import { Stack } from "@chakra-ui/react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { RouteTabs } from "../../../components/Common/RouteTabs";
+import { RouteTabs } from "@/components/Common/RouteTabs";
 
 /** The route for `/books` and the pages under it. */
 export const Route = createFileRoute("/_layout/books")({

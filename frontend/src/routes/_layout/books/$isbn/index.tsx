@@ -4,10 +4,10 @@ import { Image, Skeleton, Stack } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { booksReadBookOptions } from "../../../../client/@tanstack/react-query.gen";
-import { BookPublicSchema } from "../../../../client/schemas.gen";
-import { QueryResult } from "../../../../components/Common/QueryResult";
-import { SchemaDataList } from "../../../../components/Fields/SchemaDataList";
+import { booksReadBookOptions } from "@/client/@tanstack/react-query.gen";
+import { BookPublicSchema } from "@/client/schemas.gen";
+import { QueryResult } from "@/components/Common/QueryResult";
+import { SchemaDataList } from "@/components/Fields/SchemaDataList";
 
 /** The route for `/books/$isbn`. */
 export const Route = createFileRoute("/_layout/books/$isbn/")({

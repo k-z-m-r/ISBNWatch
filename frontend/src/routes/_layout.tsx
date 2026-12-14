@@ -2,7 +2,7 @@
 
 import { Box, Flex } from "@chakra-ui/react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { Link } from "../components/Common/Link";
+import { Link } from "@/components/Common/Link";
 
 /** The pathless route that wraps every page in the layout. */
 export const Route = createFileRoute("/_layout")({

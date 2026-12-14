@@ -3,7 +3,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { QueryResult } from "../../../src/components/Common/QueryResult";
+import { QueryResult } from "@/components/Common/QueryResult";
 import { renderWithProviders } from "../../fixtures";
 
 /**

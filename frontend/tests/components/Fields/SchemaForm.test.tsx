@@ -2,7 +2,7 @@
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { SchemaForm } from "../../../src/components/Fields/SchemaForm";
+import { SchemaForm } from "@/components/Fields/SchemaForm";
 import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
 
 /** Render a form for `ThingSchema` that sends to `action`, fill in the name and submit it. */

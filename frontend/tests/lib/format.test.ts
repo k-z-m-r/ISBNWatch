@@ -1,7 +1,7 @@
 /** @file Tests for `formatValue`. */
 
 import { expect, test } from "vitest";
-import { formatValue } from "../../src/lib/format";
+import { formatValue } from "@/lib/format";
 
 test("shows missing values as blanks", () => {
   expect(formatValue(null)).toBe("");

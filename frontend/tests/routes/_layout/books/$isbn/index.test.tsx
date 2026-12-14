@@ -2,7 +2,7 @@
 
 import { fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { BooksService } from "../../../../../src/client";
+import { BooksService } from "@/client";
 import { apiError, book, mockService, renderAt } from "../../../../fixtures";
 
 test("shows the book's info and cover", async () => {

@@ -2,7 +2,7 @@
 
 import { screen } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { RouteTabs } from "../../../src/components/Common/RouteTabs";
+import { RouteTabs } from "@/components/Common/RouteTabs";
 import { renderWithProviders } from "../../fixtures";
 
 test("links each tab to its page, selecting the current page's", async () => {

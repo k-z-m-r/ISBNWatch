@@ -130,6 +130,10 @@ Lay out each route file in `frontend/src/routes/` the same way, in this order:
 
 Give a layout route's pages tabs with `RouteTabs`, from `frontend/src/components/Common/`, linking each tab to its page's path.
 
+### Imports
+
+Import from `frontend/src/` with the `@/` alias, such as `@/client/types.gen` or `@/components/Common/QueryResult`, instead of climbing folders with `../`. Relative imports that don't climb, such as `./schema` or `./client/client.gen`, stay relative. Tests import `tests/fixtures.tsx` by its relative path.
+
 ### Doc comments
 
 Start each file with a `/** @file ... */` comment saying what it holds. Put a `/** ... */` comment above each function, type, top-level variable and prop.

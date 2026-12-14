@@ -1,7 +1,7 @@
 /** @file An error, shown as text in the error color. */
 
 import { Text } from "@chakra-ui/react";
-import { errorMessage } from "../../lib/errors";
+import { errorMessage } from "@/lib/errors";
 
 /** The props of `ErrorText`. */
 type ErrorTextProps = {

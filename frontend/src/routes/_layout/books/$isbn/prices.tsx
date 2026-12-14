@@ -22,9 +22,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { pricesReadPricesOptions } from "../../../../client/@tanstack/react-query.gen";
-import type { PricePoint, StoreFront } from "../../../../client/types.gen";
-import { QueryResult } from "../../../../components/Common/QueryResult";
+import { pricesReadPricesOptions } from "@/client/@tanstack/react-query.gen";
+import type { PricePoint, StoreFront } from "@/client/types.gen";
+import { QueryResult } from "@/components/Common/QueryResult";
 
 /** The route for `/books/$isbn/prices`. */
 export const Route = createFileRoute("/_layout/books/$isbn/prices")({
