@@ -25,13 +25,25 @@ python-lint: backend-lint scraper-lint shared-lint ## Lint every package with Ru
 ##@ Backend
 # ==============================================================================
 
-.PHONY: backend-check backend-format backend-lint backend-test backend-test-dev
+.PHONY: backend-check backend-check_migrations backend-check_migrations-dev backend-format backend-generate_migration backend-generate_migration-dev backend-lint backend-test backend-test-dev
 
 backend-check: ## Type check the backend code with ty
 	uv run --locked --all-packages ty check backend
 
+backend-check_migrations: ## Check the migrations match the models, with Alembic
+	uv run --locked --directory backend alembic check
+
+backend-check_migrations-dev: ## Check the migrations match the models in the dev stack's backend container
+	$(COMPOSE_DEV) exec -T backend make backend-check_migrations
+
 backend-format: ## Format the backend code with Ruff
 	uv run --locked --all-packages ruff format backend
+
+backend-generate_migration: ## Generate a migration from the model changes, named by MESSAGE, with Alembic
+	uv run --locked --directory backend alembic revision --autogenerate -m "$(MESSAGE)"
+
+backend-generate_migration-dev: ## Generate a migration in the dev stack's backend container, named by MESSAGE
+	$(COMPOSE_DEV) exec -T backend make backend-generate_migration MESSAGE="$(MESSAGE)"
 
 backend-lint: ## Lint the backend code with Ruff, applying safe fixes
 	uv run --locked --all-packages ruff check --fix backend

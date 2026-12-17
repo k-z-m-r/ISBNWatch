@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=scraper/pyproject.toml,target=scraper/pyproject.toml \
-    uv sync --locked --no-dev --package isbnwatch-backend --no-editable
+    uv sync --locked --no-dev --package isbnwatch-backend
 
 RUN useradd --system --no-create-home app
 USER app

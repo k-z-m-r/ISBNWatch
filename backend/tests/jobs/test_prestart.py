@@ -1,23 +1,26 @@
 """Tests for the prestart job, against the dev database."""
 
 import pytest
-from sqlalchemy import inspect
-from sqlmodel import SQLModel
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 
 from app.core.db import engine
-from app.jobs.prestart import main
+from app.jobs.prestart import ALEMBIC_INI, main
 
 
 # The `session` fixture refuses to run unless the stack is the dev stack.
 @pytest.mark.usefixtures("session")
 def test_prestart() -> None:
-    """Prestart reaches the database, and every table exists afterwards.
+    """Prestart reaches the database and leaves it at the latest revision.
 
-    The dev database already has its tables, so nothing changes. Building them
-    from an empty database is covered by CI, which starts every run with a new
-    one.
+    The dev database is already at the latest revision, so nothing changes.
+    Migrating from an empty database is covered by CI, which starts every run
+    with a new one.
     """
     main()
 
-    tables = inspect(engine).get_table_names()
-    assert set(SQLModel.metadata.tables) <= set(tables)
+    head = ScriptDirectory.from_config(Config(ALEMBIC_INI)).get_current_head()
+    with engine.connect() as connection:
+        current = MigrationContext.configure(connection).get_current_revision()
+    assert current == head
