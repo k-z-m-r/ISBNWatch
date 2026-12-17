@@ -8,6 +8,12 @@ function errorDetail(error: unknown): unknown {
   return isAxiosError(error) ? error.response?.data?.detail : undefined;
 }
 
+/** Whether the API refused the request with a 4xx, such as "Book not found", so asking again won't help. */
+export function isClientError(error: unknown): boolean {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  return status !== undefined && status >= 400 && status < 500;
+}
+
 /** A 422's errors, one per field, or nothing if the error isn't a 422. */
 export function validationErrors(
   error: unknown,

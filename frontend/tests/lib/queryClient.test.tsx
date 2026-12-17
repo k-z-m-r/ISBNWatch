@@ -1,10 +1,12 @@
 /** @file Tests for `createQueryClient`'s error toasts. */
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { expect, test } from "vitest";
 import { QueryResult } from "@/components/Common/QueryResult";
+import { createQueryClient } from "@/lib/queryClient";
 import { apiError, renderWithProviders } from "../fixtures";
 
 /** A 422 for one field, as the API sends it. */
@@ -26,17 +28,13 @@ function Change({ error, success }: { error?: Error; success?: string }) {
   );
 }
 
-/** A load that fails with `error`, shown with `QueryResult`, and a Retry button. */
-function Load({ queryFn }: { queryFn: () => Promise<never> }) {
-  const query = useQuery({ queryKey: ["thing"], queryFn });
-  return (
-    <>
-      <QueryResult query={query}>{() => null}</QueryResult>
-      <button type="button" onClick={() => query.refetch()}>
-        Retry
-      </button>
-    </>
-  );
+/** A load that fails with `error`, shown with `QueryResult`. */
+function Load({ error }: { error: Error }) {
+  const query = useQuery({
+    queryKey: ["thing"],
+    queryFn: () => Promise.reject(error),
+  });
+  return <QueryResult query={query}>{() => null}</QueryResult>;
 }
 
 /** Render `ui` and click its Save button. */
@@ -64,25 +62,28 @@ test("a 422 isn't toasted, since its errors belong under a form's fields", async
   expect(screen.queryByText("isbn: Too short")).toBeNull();
 });
 
-test("a failed load is toasted, and still shown on the page", async () => {
-  renderWithProviders(
-    <Load queryFn={() => Promise.reject(apiError("Backend down"))} />,
-  );
+test("a failed load isn't toasted, only shown on the page", async () => {
+  renderWithProviders(<Load error={apiError("Backend down")} />);
 
-  await waitFor(() =>
-    expect(screen.getAllByText("Backend down")).toHaveLength(2),
-  );
+  // `findByText` fails if the text shows twice, as it would with a toast.
+  expect(await screen.findByText("Backend down")).toBeDefined();
 });
 
-test("a load failing again replaces its toast", async () => {
-  const queryFn = vi.fn(() => Promise.reject(apiError("Backend down")));
-  renderWithProviders(<Load queryFn={queryFn} />);
-  await waitFor(() =>
-    expect(screen.getAllByText("Backend down")).toHaveLength(2),
+test("a load is retried after a network error, but not after a 4xx", () => {
+  const retry = createQueryClient().getDefaultOptions().queries?.retry;
+  const notFound = new AxiosError(
+    "Request failed",
+    undefined,
+    undefined,
+    null,
+    {
+      status: 404,
+      data: { detail: "Book not found" },
+    } as AxiosResponse,
   );
 
-  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-
-  await waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
-  expect(screen.getAllByText("Backend down")).toHaveLength(2);
+  expect(
+    typeof retry === "function" && retry(0, new Error("Network Error")),
+  ).toBe(true);
+  expect(typeof retry === "function" && retry(0, notFound)).toBe(false);
 });

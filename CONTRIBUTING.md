@@ -113,9 +113,9 @@ Use `SchemaTable` to show a list, `SchemaDataList` to show one item and `SchemaF
 
 ### Feedback
 
-The query client from `createQueryClient()` in `frontend/src/lib/queryClient.ts` reports every request, so components don't call `toaster` for it:
+The query client from `createQueryClient()` in `frontend/src/lib/queryClient.ts` reports every change, so components don't call `toaster` for it:
 
-- A failed load or change is toasted with the API's reason. A failed load also stays on the page, through `QueryResult`.
+- A failed change is toasted with the API's reason. A failed load isn't: `QueryResult` shows it where the content would be. Loads retry only failures that may pass next time, never a 4xx.
 - A 422 is never toasted: its errors belong under a form's fields.
 - A change that succeeds toasts its `meta.success`, such as `useMutation({ ...booksDeleteBookMutation(), meta: { success: "Book deleted" } })`. Leave it out for a change that needs no message.
 
