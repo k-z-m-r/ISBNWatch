@@ -17,8 +17,8 @@ import {
   booksReadBooksQueryKey,
 } from "@/client/@tanstack/react-query.gen";
 import { BookPublicSchema } from "@/client/schemas.gen";
-import { ErrorText } from "@/components/Common/ErrorText";
 import { QueryResult } from "@/components/Common/QueryResult";
+import { toaster } from "@/components/Common/Toaster";
 import { SchemaDataList } from "@/components/Fields/SchemaDataList";
 
 /** The route for `/books/$isbn`. */
@@ -29,7 +29,8 @@ export const Route = createFileRoute("/_layout/books/$isbn/")({
 /**
  * The book's cover, if it has one, above its title, author and ISBN. A
  * placeholder holds the cover's place until it loads. Under them, a button
- * deletes the book once you confirm, then goes to the books.
+ * deletes the book once you confirm, then goes to the books. The query client
+ * toasts a failed delete.
  */
 function BooksIsbnIndex() {
   const { isbn } = Route.useParams();
@@ -42,6 +43,11 @@ function BooksIsbnIndex() {
   const deletion = useMutation({
     ...booksDeleteBookMutation(),
     onSuccess: () => {
+      // The button only shows once the book has loaded.
+      toaster.create({
+        type: "success",
+        title: `Deleted ${query.data?.title}`,
+      });
       // Refetch the books, so the table drops this one.
       queryClient.invalidateQueries({ queryKey: booksReadBooksQueryKey() });
       navigate({ to: "/books" });
@@ -90,15 +96,10 @@ function BooksIsbnIndex() {
                     <Dialog.Title>Delete book</Dialog.Title>
                   </Dialog.Header>
                   <Dialog.Body>
-                    <Stack gap={4}>
-                      <Dialog.Description>
-                        {book.title}, its tracked stores and its price history
-                        will be permanently deleted. Are you sure?
-                      </Dialog.Description>
-                      {deletion.error !== null && (
-                        <ErrorText error={deletion.error} />
-                      )}
-                    </Stack>
+                    <Dialog.Description>
+                      {book.title}, its tracked stores and its price history
+                      will be permanently deleted. Are you sure?
+                    </Dialog.Description>
                   </Dialog.Body>
                   <Dialog.Footer>
                     <Dialog.ActionTrigger asChild>
