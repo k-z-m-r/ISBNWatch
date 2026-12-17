@@ -53,7 +53,10 @@ test("shows the API's reason when the book isn't found", async () => {
   );
   renderAt(`/books/${book.isbn}`);
 
-  expect(await screen.findByText("Book not found")).toBeDefined();
+  // On the page, and in a toast.
+  await waitFor(() =>
+    expect(screen.getAllByText("Book not found")).toHaveLength(2),
+  );
 });
 
 /** Open the book's delete dialog, and return it. */

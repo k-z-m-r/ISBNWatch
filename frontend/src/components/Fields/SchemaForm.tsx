@@ -2,13 +2,10 @@
 
 import { Button, Stack } from "@chakra-ui/react";
 import { type FormEvent, useState } from "react";
-import { errorDetail } from "@/lib/errors";
+import { validationErrors } from "@/lib/errors";
 import { ErrorText } from "@/components/Common/ErrorText";
 import { SchemaField } from "./SchemaField";
 import type { ObjectSchema } from "./schema";
-
-/** A validation error, as FastAPI returns it in a 422's `detail`. */
-type ValidationError = { loc: (string | number)[]; msg: string };
 
 /** A generated service call that takes a request body, such as `BooksService.createBook`. */
 // biome-ignore lint/suspicious/noExplicitAny: each service call types its own options.
@@ -52,15 +49,12 @@ export function SchemaForm<A extends Action>({
       const { data } = await action({ body: values });
       onSuccess(data as NonNullable<Awaited<ReturnType<A>>["data"]>);
     } catch (error) {
-      const detail = errorDetail(error);
-      if (Array.isArray(detail)) {
+      const fields = validationErrors(error);
+      if (fields !== undefined) {
         // A 422 names the field each error belongs to last in its `loc`.
         setFieldErrors(
           Object.fromEntries(
-            (detail as ValidationError[]).map(({ loc, msg }) => [
-              String(loc.at(-1)),
-              msg,
-            ]),
+            fields.map(({ loc, msg }) => [String(loc.at(-1)), msg]),
           ),
         );
       } else {

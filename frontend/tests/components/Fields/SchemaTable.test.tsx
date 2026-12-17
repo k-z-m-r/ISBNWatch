@@ -97,5 +97,8 @@ test("shows the API's reason when the list can't be loaded", async () => {
     }),
   );
 
-  expect(await screen.findByText("Backend down")).toBeDefined();
+  // On the page, and in a toast.
+  await waitFor(() =>
+    expect(screen.getAllByText("Backend down")).toHaveLength(2),
+  );
 });
