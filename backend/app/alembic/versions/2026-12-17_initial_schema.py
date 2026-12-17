@@ -38,17 +38,7 @@ def upgrade() -> None:
         sa.Column("timestamp", sqlmodel.sql.sqltypes.UTCDateTime(), nullable=False),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("isbn", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
-        sa.Column(
-            "storeFront",
-            sa.Enum(
-                "Barnes and Noble",
-                "eBay",
-                name="storefront",
-                native_enum=False,
-                length=255,
-            ),
-            nullable=False,
-        ),
+        sa.Column("storeFront", sa.String(length=255), nullable=False),
         sa.CheckConstraint('"priceCents" >= 0', name="priceCents_non_negative"),
         sa.CheckConstraint('"shippingCents" >= 0', name="shippingCents_non_negative"),
         sa.ForeignKeyConstraint(["isbn"], ["book.isbn"], ondelete="CASCADE"),
@@ -62,17 +52,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "priceinterest",
-        sa.Column(
-            "storeFront",
-            sa.Enum(
-                "Barnes and Noble",
-                "eBay",
-                name="storefront",
-                native_enum=False,
-                length=255,
-            ),
-            nullable=False,
-        ),
+        sa.Column("storeFront", sa.String(length=255), nullable=False),
         sa.Column("active", sa.Boolean(), nullable=False),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("isbn", sqlmodel.sql.sqltypes.AutoString(), nullable=False),
