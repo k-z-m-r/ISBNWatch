@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import col, select
+from sqlmodel import Field, SQLModel, col, select
 
 from app.api.deps import HTTPClientDep, SessionDep
 from app.models.books import BookCreate, BookPublic
@@ -111,3 +111,37 @@ def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
         )
 
     return BookPublic.model_validate(book, from_attributes=True)
+
+
+class Message(SQLModel):
+    """A message saying what a request did."""
+
+    message: str = Field(
+        title="Message",
+        description="What the request did.",
+    )
+
+
+@router.delete("/{isbn}")
+def delete_book(isbn: ISBN, session: SessionDep) -> Message:
+    """Delete a book by its ISBN, with its interests and prices.
+
+    The database deletes the book's interests and prices with it, since their
+    foreign keys cascade.
+
+    Args:
+        isbn: The book's ISBN.
+        session: The database session.
+
+    Returns:
+        A message saying the book was deleted.
+    """
+    book = session.exec(select(Book).where(Book.isbn == isbn)).first()
+    if book is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
+        )
+
+    session.delete(book)
+    session.commit()
+    return Message(message="Book deleted")

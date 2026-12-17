@@ -1,5 +1,7 @@
 """Tests for the book routes, using Open Library live."""
 
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 from fastapi import status
@@ -8,7 +10,8 @@ from sqlmodel import Session, col, select
 
 from app.api.deps import get_http_client
 from app.main import app
-from shared.models import Book
+from shared.models import Book, PriceHistory, PriceInterest
+from shared.models.types import StoreFront
 from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 HOBBIT = "9780547928227"
@@ -45,6 +48,7 @@ def test_read_book_by_isbn10(client: TestClient, book: Book) -> None:
     ("method", "url", "body"),
     [
         ("GET", f"/books/{UNKNOWN_ISBN}", None),  # Not saved.
+        ("DELETE", f"/books/{UNKNOWN_ISBN}", None),  # Not saved.
         ("POST", "/books/", {"isbn": UNKNOWN_ISBN}),  # Live: not on Open Library.
     ],
 )
@@ -102,3 +106,32 @@ def test_read_books_invalid_page(client: TestClient, params: dict[str, int]) -> 
     """A negative offset, or a limit outside 1 to 100, is rejected."""
     response = client.get("/books/", params=params)
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+
+
+def test_delete_book(client: TestClient, session: Session, book: Book) -> None:
+    """Deleting a book deletes its interests and prices too."""
+    # Inactive, so it can't clash with an active interest already saved.
+    interest = PriceInterest(
+        isbn=book.isbn, storeFront=StoreFront.BARNES_AND_NOBLE, active=False
+    )
+    price = PriceHistory(
+        isbn=book.isbn,
+        storeFront=StoreFront.BARNES_AND_NOBLE,
+        priceCents=1099,
+        shippingCents=0,
+        listingUrl="https://www.barnesandnoble.com/1099",
+        timestamp=datetime.now(UTC),
+    )
+    session.add_all([interest, price])
+    session.commit()
+
+    response = client.delete(f"/books/{book.isbn}")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {"message": "Book deleted"}
+
+    # Query the database, not the session's copies of the deleted rows.
+    assert session.exec(select(Book).where(Book.id == book.id)).first() is None
+    interests = select(PriceInterest).where(PriceInterest.id == interest.id)
+    assert session.exec(interests).first() is None
+    prices = select(PriceHistory).where(PriceHistory.id == price.id)
+    assert session.exec(prices).first() is None

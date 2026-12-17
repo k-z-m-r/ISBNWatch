@@ -6,6 +6,9 @@ import type {
   booksCreateBookData,
   booksCreateBookErrors,
   booksCreateBookResponses,
+  booksDeleteBookData,
+  booksDeleteBookErrors,
+  booksDeleteBookResponses,
   booksReadBookData,
   booksReadBookErrors,
   booksReadBookResponses,
@@ -100,6 +103,35 @@ export class BooksService {
         "Content-Type": "application/json",
         ...options.headers,
       },
+    });
+  }
+
+  /**
+   * Delete Book
+   *
+   * Delete a book by its ISBN, with its interests and prices.
+   *
+   * The database deletes the book's interests and prices with it, since their
+   * foreign keys cascade.
+   *
+   * Args:
+   * isbn: The book's ISBN.
+   * session: The database session.
+   *
+   * Returns:
+   * A message saying the book was deleted.
+   */
+  public static deleteBook<ThrowOnError extends boolean = true>(
+    options: Options<booksDeleteBookData, ThrowOnError>,
+  ) {
+    return (options.client ?? client).delete<
+      booksDeleteBookResponses,
+      booksDeleteBookErrors,
+      ThrowOnError
+    >({
+      responseType: "json",
+      url: "/api/v1/books/{isbn}",
+      ...options,
     });
   }
 

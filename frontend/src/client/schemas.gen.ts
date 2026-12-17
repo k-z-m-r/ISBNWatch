@@ -70,6 +70,20 @@ export const HTTPValidationErrorSchema = {
   title: "HTTPValidationError",
 } as const;
 
+export const MessageSchema = {
+  properties: {
+    message: {
+      type: "string",
+      title: "Message",
+      description: "What the request did.",
+    },
+  },
+  type: "object",
+  required: ["message"],
+  title: "Message",
+  description: "A message saying what a request did.",
+} as const;
+
 export const Paginated_BookPublic_Schema = {
   properties: {
     count: {
