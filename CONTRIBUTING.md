@@ -97,19 +97,27 @@ The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTE
 
 The API client in `frontend/src/client/` is generated from the backend's OpenAPI schema. After changing the backend's models or routes, run `make frontend-generate_client` in the frontend dev container, with the dev stack up, and commit the result. Never edit `frontend/src/client/` by hand.
 
-Call the API only through the generated code: get data with the generated query options, such as `booksReadBookOptions`, send changes with the generated services, such as `BooksService.createBook`, and refresh cached data with the generated query keys, such as `booksReadBooksQueryKey()`. Never write a query key by hand.
+Call the API only through the generated code: get data with the generated query options, such as `booksReadBookOptions`, send changes with the generated mutation options, such as `booksDeleteBookMutation()`, and refresh cached data with the generated query keys, such as `booksReadBooksQueryKey()`. Never write a query key by hand.
 
 ### Fields and forms
 
 Build inputs and read-only values from the generated schemas, such as `BookCreateSchema`, instead of writing them by hand. The components in `frontend/src/components/Fields/` take each field's label and description from the schema:
 
-- `SchemaForm` renders a field per property of a request schema and sends the values to a generated service call.
+- `SchemaForm` renders a field per property of a request schema and sends the values with generated mutation options, such as `booksCreateBookMutation()`. A 422's errors show under their fields.
 - `SchemaField` renders one property as an input.
 - `SchemaValue` renders one property's value with its label.
 - `SchemaDataList` renders an item's values as a `SchemaValue` per chosen property of an item schema.
 - `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema. It takes the list call's generated query options and keeps its page in the URL, so give its route `validateSearch: validatePageSearch`.
 
 Use `SchemaTable` to show a list, `SchemaDataList` to show one item and `SchemaForm` to create one.
+
+### Feedback
+
+The query client from `createQueryClient()` in `frontend/src/lib/queryClient.ts` reports every request, so components don't call `toaster` for it:
+
+- A failed load or change is toasted with the API's reason. A failed load also stays on the page, through `QueryResult`.
+- A 422 is never toasted: its errors belong under a form's fields.
+- A change that succeeds toasts its `meta.success`, such as `useMutation({ ...booksDeleteBookMutation(), meta: { success: "Book deleted" } })`. Leave it out for a change that needs no message.
 
 ### Styling
 
@@ -140,9 +148,9 @@ Start each file with a `/** @file ... */` comment saying what it holds. Put a `/
 
 ### Tests
 
-Give each component its own test file under `frontend/tests/`, at the same path as the component under `frontend/src/`, for example `tests/components/Fields/SchemaForm.test.tsx`. Test against dummy schemas, service calls and query options, not the generated ones, so backend changes don't break the tests.
+Give each component its own test file under `frontend/tests/`, at the same path as the component under `frontend/src/`, for example `tests/components/Fields/SchemaForm.test.tsx`. Test against dummy schemas, service calls, and query and mutation options, not the generated ones, so backend changes don't break the tests.
 
-Use the helpers in `frontend/tests/fixtures.tsx`: `renderWithProviders` to render a component, `renderAt` to render the app at a route, `mockService` to make a generated service call answer, and `apiError` for an error like the API's. Vitest unmounts what each test rendered and restores its mocks, so don't write `afterEach` hooks for either.
+Use the helpers in `frontend/tests/fixtures.tsx`: `renderWithProviders` to render a component, `renderAt` to render the app at a route, `mockService` to make a generated service call answer, and `apiError` for an error like the API's. Both render helpers include the toasts, cleared before each render, so find a toast by its text. Vitest unmounts what each test rendered and restores its mocks, so don't write `afterEach` hooks for either.
 
 Write the fewest tests that reach full coverage, each checking one thing.
 
