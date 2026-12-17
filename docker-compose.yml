@@ -1,10 +1,25 @@
 name: isbnwatch
 
-# Settings shared by the services.
-x-app: &app
-  env_file: .env
-  environment:
-    ENVIRONMENT: prod
+# Each service gets only the variables it reads, filled in from `.env`. These
+# match `ProjectSettings` and `DatabaseSettings` in shared/shared/config.py.
+x-project-env: &project-env
+  ENVIRONMENT: prod
+  PROJECT_NAME: ${PROJECT_NAME}
+  PROJECT_EMAIL: ${PROJECT_EMAIL}
+
+x-database-env: &database-env
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_HOST: ${POSTGRES_HOST}
+  POSTGRES_PORT: ${POSTGRES_PORT}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+# Prestart loads the backend's settings, so it gets the same variables.
+x-backend-env: &backend-env
+  <<: [*project-env, *database-env]
+  BACKEND_API_STR: ${BACKEND_API_STR}
+  BACKEND_PORT: ${BACKEND_PORT}
+  FRONTEND_HOST: ${FRONTEND_HOST}
 
 x-after-prestart: &after-prestart
   depends_on:
@@ -23,8 +38,10 @@ services:
   db:
     image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     restart: unless-stopped
-    env_file: .env
     environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       # Postgres and `pg_isready` both read their port from `PGPORT`.
       PGPORT: ${POSTGRES_PORT}
     volumes:
@@ -35,7 +52,7 @@ services:
     command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
 
   prestart:
-    <<: *app
+    environment: *backend-env
     build:
       dockerfile: backend/Dockerfile
       target: prod
@@ -45,7 +62,8 @@ services:
     command: ["python", "-m", "app.jobs.prestart"]
 
   backend:
-    <<: [*app, *after-prestart]
+    <<: *after-prestart
+    environment: *backend-env
     build:
       dockerfile: backend/Dockerfile
       target: prod
@@ -61,7 +79,13 @@ services:
         - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ['BACKEND_PORT']}{os.environ['BACKEND_API_STR']}/utils/health-check/", timeout=5)
 
   scraper:
-    <<: [*app, *after-prestart]
+    <<: *after-prestart
+    environment:
+      <<: [*project-env, *database-env]
+      SCRAPER_HEALTH_PORT: ${SCRAPER_HEALTH_PORT}
+      SCRAPER_INTERVAL_MINUTES: ${SCRAPER_INTERVAL_MINUTES}
+      EBAY_CLIENT_ID: ${EBAY_CLIENT_ID}
+      EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET}
     build:
       dockerfile: scraper/Dockerfile
       target: prod
@@ -82,7 +106,8 @@ services:
       args:
         FRONTEND_API_URL: ${FRONTEND_API_URL}
     restart: unless-stopped
-    env_file: .env
+    environment:
+      FRONTEND_PORT: ${FRONTEND_PORT}
     ports:
       - "127.0.0.1:${FRONTEND_PORT}:${FRONTEND_PORT}"
     depends_on:
@@ -92,7 +117,6 @@ services:
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
     restart: unless-stopped
-    env_file: .env
     environment:
       PGWEB_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
     ports:

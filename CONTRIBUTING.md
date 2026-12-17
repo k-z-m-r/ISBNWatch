@@ -174,7 +174,9 @@ Settings are read from a `.env` file at the repository root. `ProjectSettings` a
 - `.env` holds your local values and is ignored by git. Never commit it.
 - `.env.example` is committed and lists every variable with a safe default or placeholder. Never put real secrets in it.
 - To get started, copy `.env.example` to `.env` and fill in your values.
-- When you add, rename or remove a variable, update `.env.example` and the `config.py` that reads it in the same pull request.
+- When you add, rename or remove a variable, update `.env.example`, the `config.py` that reads it, and the `environment:` of each service that reads it in `docker-compose.yml`, in the same pull request. Project and Postgres variables go in the `x-project-env` and `x-database-env` anchors.
+
+Each service gets only the variables it reads, never the whole `.env`, so a secret such as `POSTGRES_PASSWORD` or `EBAY_CLIENT_SECRET` only reaches the services that use it.
 
 ### Sections and prefixes
 
