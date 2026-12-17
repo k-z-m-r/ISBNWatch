@@ -67,6 +67,20 @@ export type HTTPValidationError = {
 };
 
 /**
+ * Message
+ *
+ * A message saying what a request did.
+ */
+export type Message = {
+  /**
+   * Message
+   *
+   * What the request did.
+   */
+  message: string;
+};
+
+/**
  * Paginated[BookPublic]
  */
 export type Paginated_BookPublic_ = {
@@ -479,6 +493,40 @@ export type booksCreateBookResponses = {
 
 export type booksCreateBookResponse =
   booksCreateBookResponses[keyof booksCreateBookResponses];
+
+export type booksDeleteBookData = {
+  body?: never;
+  path: {
+    /**
+     * ISBN
+     *
+     * An ISBN-10 or ISBN-13.
+     */
+    isbn: string;
+  };
+  query?: never;
+  url: "/api/v1/books/{isbn}";
+};
+
+export type booksDeleteBookErrors = {
+  /**
+   * Validation Error
+   */
+  422: HTTPValidationError;
+};
+
+export type booksDeleteBookError =
+  booksDeleteBookErrors[keyof booksDeleteBookErrors];
+
+export type booksDeleteBookResponses = {
+  /**
+   * Successful Response
+   */
+  200: Message;
+};
+
+export type booksDeleteBookResponse =
+  booksDeleteBookResponses[keyof booksDeleteBookResponses];
 
 export type booksReadBookData = {
   body?: never;
