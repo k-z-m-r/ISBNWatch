@@ -1,4 +1,4 @@
-/** @file The layout around a book's pages: the Info and Prices tabs above the current page. */
+/** @file The layout around a book's pages: the Info, Prices and Tracking tabs above the current page. */
 
 import { Stack } from "@chakra-ui/react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_layout/books/$isbn")({
   component: BooksIsbnRoute,
 });
 
-/** Tabs linking to the book's info and its prices, above the current page. */
+/** Tabs linking to the book's info, its prices and where they're tracked, above the current page. */
 function BooksIsbnRoute() {
   const { isbn } = Route.useParams();
   return (
@@ -18,6 +18,7 @@ function BooksIsbnRoute() {
         tabs={[
           { label: "Info", to: `/books/${isbn}` },
           { label: "Prices", to: `/books/${isbn}/prices` },
+          { label: "Tracking", to: `/books/${isbn}/tracking` },
         ]}
       />
       <Outlet />

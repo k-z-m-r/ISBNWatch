@@ -97,7 +97,7 @@ The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTE
 
 The API client in `frontend/src/client/` is generated from the backend's OpenAPI schema. After changing the backend's models or routes, run `make frontend-generate_client` in the frontend dev container, with the dev stack up, and commit the result. Never edit `frontend/src/client/` by hand.
 
-Call the API only through the generated code: get data with the generated query options, such as `booksReadBookOptions`, send changes with the generated mutation options, such as `booksDeleteBookMutation()`, and refresh cached data with the generated query keys, such as `booksReadBooksQueryKey()`. Never write a query key by hand.
+Call the API only through the generated code: get data with the generated query options, such as `booksReadBookOptions`, send changes with the generated mutation options, such as `booksDeleteBookMutation()`, and refresh cached data with the generated query keys, such as `booksReadBooksQueryKey()`. Never write a query key by hand. A change that takes several calls, such as saving a book's tracking, is one `useMutation` whose `mutationFn` awaits the generated services in turn.
 
 ### Fields and forms
 
@@ -134,7 +134,7 @@ Lay out each route file in `frontend/src/routes/` the same way, in this order:
 1. A `/** @file ... */` comment.
 2. The imports.
 3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``. A route that only redirects, such as `_layout/index.tsx`, has no component and ends here.
-4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and writing a `$parameter` folder as its name: `Layout` for `_layout.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx`, `BooksIsbnRoute` for `_layout/books/$isbn/route.tsx`, `BooksIsbnIndex` for `_layout/books/$isbn/index.tsx` and `BooksIsbnPrices` for `_layout/books/$isbn/prices.tsx`. Export it only when another route renders it.
+4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and writing a `$parameter` folder as its name: `Layout` for `_layout.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx`, `BooksIsbnRoute` for `_layout/books/$isbn/route.tsx`, `BooksIsbnIndex` for `_layout/books/$isbn/index.tsx`, `BooksIsbnPrices` for `_layout/books/$isbn/prices.tsx` and `BooksIsbnTracking` for `_layout/books/$isbn/tracking.tsx`. Export it only when another route renders it.
 
 Give a layout route's pages tabs with `RouteTabs`, from `frontend/src/components/Common/`, linking each tab to its page's path.
 
