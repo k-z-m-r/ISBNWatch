@@ -15,7 +15,7 @@ from alembic.script import ScriptDirectory
 from app.core.db import engine, wait_for_db
 
 # `backend/alembic.ini`, found from this file so prestart works from any directory.
-_ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
+ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
 def main() -> None:
@@ -23,7 +23,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     wait_for_db(engine)
 
-    config = Config(_ALEMBIC_INI)
+    config = Config(ALEMBIC_INI)
 
     # Compare the newest revision in `app/alembic/versions/` with the one the
     # database records in `alembic_version`. A new database has none.
