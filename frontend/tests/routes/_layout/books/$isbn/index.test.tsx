@@ -1,6 +1,6 @@
 /** @file Tests for the book's Info tab. */
 
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { BooksService } from "@/client";
 import { apiError, book, mockService, renderAt } from "../../../../fixtures";
@@ -54,4 +54,49 @@ test("shows the API's reason when the book isn't found", async () => {
   renderAt(`/books/${book.isbn}`);
 
   expect(await screen.findByText("Book not found")).toBeDefined();
+});
+
+/** Open the book's delete dialog, and return it. */
+async function openDeleteDialog() {
+  fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  return screen.findByRole("alertdialog");
+}
+
+test("deleting the book, once confirmed, goes to the books", async () => {
+  mockService(BooksService, "readBook", book);
+  mockService(BooksService, "deleteBook", { message: "Book deleted" });
+  const router = renderAt(`/books/${book.isbn}`);
+
+  const dialog = await openDeleteDialog();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+  await waitFor(() => expect(router.state.location.pathname).toBe("/books"));
+  expect(BooksService.deleteBook).toHaveBeenCalledWith(
+    expect.objectContaining({ path: { isbn: book.isbn } }),
+  );
+});
+
+test("cancelling closes the dialog without deleting", async () => {
+  mockService(BooksService, "readBook", book);
+  mockService(BooksService, "deleteBook", { message: "Book deleted" });
+  renderAt(`/books/${book.isbn}`);
+
+  const dialog = await openDeleteDialog();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(BooksService.deleteBook).not.toHaveBeenCalled();
+});
+
+test("shows the API's reason when the book can't be deleted", async () => {
+  mockService(BooksService, "readBook", book);
+  vi.spyOn(BooksService, "deleteBook").mockRejectedValue(
+    apiError("Book not found"),
+  );
+  renderAt(`/books/${book.isbn}`);
+
+  const dialog = await openDeleteDialog();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+  expect(await within(dialog).findByText("Book not found")).toBeDefined();
 });
