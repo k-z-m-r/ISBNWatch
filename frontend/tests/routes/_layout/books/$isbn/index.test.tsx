@@ -62,7 +62,7 @@ async function openDeleteDialog() {
   return screen.findByRole("alertdialog");
 }
 
-test("deleting the book, once confirmed, goes to the books", async () => {
+test("deleting the book, once confirmed, says so and goes to the books", async () => {
   mockService(BooksService, "readBook", book);
   mockService(BooksService, "deleteBook", { message: "Book deleted" });
   const router = renderAt(`/books/${book.isbn}`);
@@ -71,6 +71,7 @@ test("deleting the book, once confirmed, goes to the books", async () => {
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
   await waitFor(() => expect(router.state.location.pathname).toBe("/books"));
+  expect(screen.getByText("Deleted A Book")).toBeDefined();
   expect(BooksService.deleteBook).toHaveBeenCalledWith(
     expect.objectContaining({ path: { isbn: book.isbn } }),
   );
@@ -90,7 +91,7 @@ test("cancelling closes the dialog without deleting", async () => {
   expect(BooksService.deleteBook).not.toHaveBeenCalled();
 });
 
-test("shows the API's reason when the book can't be deleted", async () => {
+test("toasts the API's reason when the book can't be deleted", async () => {
   mockService(BooksService, "readBook", book);
   vi.spyOn(BooksService, "deleteBook").mockRejectedValue(
     apiError("Book not found"),
@@ -100,5 +101,5 @@ test("shows the API's reason when the book can't be deleted", async () => {
   const dialog = await openDeleteDialog();
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-  expect(await within(dialog).findByText("Book not found")).toBeDefined();
+  expect(await screen.findByText("Book not found")).toBeDefined();
 });

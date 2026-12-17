@@ -1,7 +1,7 @@
 /** @file Dummy data, mocks and render helpers shared by the tests. */
 
 import { ChakraProvider } from "@chakra-ui/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
   type AnyRouter,
   createMemoryHistory,
@@ -13,6 +13,8 @@ import { render } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
 import { vi } from "vitest";
+import { Toaster, toaster } from "@/components/Common/Toaster";
+import { createQueryClient } from "@/lib/queryClient";
 import { routeTree } from "@/routeTree.gen";
 import { system } from "@/theme";
 
@@ -51,15 +53,17 @@ export function mockService<Service extends object>(
   vi.spyOn(service, method as never).mockResolvedValue({ data } as never);
 }
 
-/** Render `router` inside the app's providers, without retrying failed calls, and return it. */
+/** Render `router` inside the app's providers, with its toasts, without retrying failed calls, and return it. */
 function renderRouter(router: AnyRouter) {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+  const queryClient = createQueryClient();
+  queryClient.setDefaultOptions({ queries: { retry: false } });
+  // The toasts outlive each test's render, so start without an earlier test's.
+  toaster.remove();
   render(
     <ChakraProvider value={system}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <Toaster />
       </QueryClientProvider>
     </ChakraProvider>,
   );

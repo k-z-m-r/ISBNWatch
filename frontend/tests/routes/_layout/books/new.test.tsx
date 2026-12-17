@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { BooksService } from "@/client";
 import { book, mockService, renderAt } from "../../../fixtures";
 
-test("creating a book goes to its page", async () => {
+test("creating a book says so and goes to its page", async () => {
   mockService(BooksService, "createBook", book);
   mockService(BooksService, "readBook", book);
   const router = renderAt("/books/new");
@@ -18,4 +18,5 @@ test("creating a book goes to its page", async () => {
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`/books/${book.isbn}`),
   );
+  expect(screen.getByText("Book added")).toBeDefined();
 });

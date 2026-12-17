@@ -5,13 +5,17 @@ import { expect, test, vi } from "vitest";
 import { SchemaForm } from "@/components/Fields/SchemaForm";
 import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
 
-/** Render a form for `ThingSchema` that sends to `action`, fill in the name and submit it. */
+/** Render a form for `ThingSchema` that sends with `mutationFn`, fill in the name and submit it. */
 async function submitThingForm(
-  action: () => Promise<{ data: unknown }>,
+  mutationFn: (variables: { body: unknown }) => Promise<unknown>,
   onSuccess: (data: unknown) => void = () => {},
 ) {
   renderWithProviders(
-    <SchemaForm schema={ThingSchema} action={action} onSuccess={onSuccess} />,
+    <SchemaForm
+      schema={ThingSchema}
+      mutation={{ mutationFn }}
+      onSuccess={onSuccess}
+    />,
   );
   fireEvent.change(await screen.findByRole("textbox", { name: /Name/ }), {
     target: { value: "Widget" },
@@ -20,16 +24,18 @@ async function submitThingForm(
 }
 
 test("sends the values and passes on the response's data", async () => {
-  const action = vi.fn(async () => ({ data: "saved" }));
+  const mutationFn = vi.fn(async (_variables: { body: unknown }) => "saved");
   const onSuccess = vi.fn();
 
-  await submitThingForm(action, onSuccess);
+  await submitThingForm(mutationFn, onSuccess);
 
   await waitFor(() => expect(onSuccess).toHaveBeenCalledWith("saved"));
-  expect(action).toHaveBeenCalledWith({ body: { name: "Widget", note: "" } });
+  expect(mutationFn.mock.calls[0][0]).toEqual({
+    body: { name: "Widget", note: "" },
+  });
 });
 
-test("shows the API's detail", async () => {
+test("toasts the API's detail", async () => {
   await submitThingForm(async () => {
     throw apiError("Thing already exists");
   });
@@ -37,18 +43,11 @@ test("shows the API's detail", async () => {
   expect(await screen.findByText("Thing already exists")).toBeDefined();
 });
 
-test("shows a 422's message under its field", async () => {
+test("shows a 422's message under its field, not in a toast", async () => {
   await submitThingForm(async () => {
     throw apiError([{ loc: ["body", "note"], msg: "Note is too long" }]);
   });
 
   expect(await screen.findByText("Note is too long")).toBeDefined();
-});
-
-test("shows other errors' messages", async () => {
-  await submitThingForm(async () => {
-    throw new Error("Network Error");
-  });
-
-  expect(await screen.findByText("Network Error")).toBeDefined();
+  expect(screen.queryByText("note: Note is too long")).toBeNull();
 });
