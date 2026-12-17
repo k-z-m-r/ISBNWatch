@@ -17,6 +17,7 @@ import { Route as LayoutBooksIsbnRouteRouteImport } from './routes/_layout/books
 import { Route as LayoutBooksNewRouteImport } from './routes/_layout/books/new'
 import { Route as LayoutBooksIsbnIndexRouteImport } from './routes/_layout/books/$isbn/index'
 import { Route as LayoutBooksIsbnPricesRouteImport } from './routes/_layout/books/$isbn/prices'
+import { Route as LayoutBooksIsbnTrackingRouteImport } from './routes/_layout/books/$isbn/tracking'
 
 const LayoutRoute = LayoutRouteImport.update({
   id: '/_layout',
@@ -57,6 +58,11 @@ const LayoutBooksIsbnPricesRoute = LayoutBooksIsbnPricesRouteImport.update({
   path: '/prices',
   getParentRoute: () => LayoutBooksIsbnRouteRoute,
 } as any)
+const LayoutBooksIsbnTrackingRoute = LayoutBooksIsbnTrackingRouteImport.update({
+  id: '/tracking',
+  path: '/tracking',
+  getParentRoute: () => LayoutBooksIsbnRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/books/new': typeof LayoutBooksNewRoute
   '/books/': typeof LayoutBooksIndexRoute
   '/books/$isbn/prices': typeof LayoutBooksIsbnPricesRoute
+  '/books/$isbn/tracking': typeof LayoutBooksIsbnTrackingRoute
   '/books/$isbn/': typeof LayoutBooksIsbnIndexRoute
 }
 export interface FileRoutesByTo {
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/books/new': typeof LayoutBooksNewRoute
   '/books': typeof LayoutBooksIndexRoute
   '/books/$isbn/prices': typeof LayoutBooksIsbnPricesRoute
+  '/books/$isbn/tracking': typeof LayoutBooksIsbnTrackingRoute
   '/books/$isbn': typeof LayoutBooksIsbnIndexRoute
 }
 export interface FileRoutesById {
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/_layout/books/new': typeof LayoutBooksNewRoute
   '/_layout/books/': typeof LayoutBooksIndexRoute
   '/_layout/books/$isbn/prices': typeof LayoutBooksIsbnPricesRoute
+  '/_layout/books/$isbn/tracking': typeof LayoutBooksIsbnTrackingRoute
   '/_layout/books/$isbn/': typeof LayoutBooksIsbnIndexRoute
 }
 export interface FileRouteTypes {
@@ -94,9 +103,16 @@ export interface FileRouteTypes {
     | '/books/new'
     | '/books/'
     | '/books/$isbn/prices'
+    | '/books/$isbn/tracking'
     | '/books/$isbn/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/books/new' | '/books' | '/books/$isbn/prices' | '/books/$isbn'
+  to:
+    | '/'
+    | '/books/new'
+    | '/books'
+    | '/books/$isbn/prices'
+    | '/books/$isbn/tracking'
+    | '/books/$isbn'
   id:
     | '__root__'
     | '/_layout'
@@ -106,6 +122,7 @@ export interface FileRouteTypes {
     | '/_layout/books/new'
     | '/_layout/books/'
     | '/_layout/books/$isbn/prices'
+    | '/_layout/books/$isbn/tracking'
     | '/_layout/books/$isbn/'
   fileRoutesById: FileRoutesById
 }
@@ -171,16 +188,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutBooksIsbnPricesRouteImport
       parentRoute: typeof LayoutBooksIsbnRouteRoute
     }
+    '/_layout/books/$isbn/tracking': {
+      id: '/_layout/books/$isbn/tracking'
+      path: '/tracking'
+      fullPath: '/books/$isbn/tracking'
+      preLoaderRoute: typeof LayoutBooksIsbnTrackingRouteImport
+      parentRoute: typeof LayoutBooksIsbnRouteRoute
+    }
   }
 }
 
 interface LayoutBooksIsbnRouteRouteChildren {
   LayoutBooksIsbnPricesRoute: typeof LayoutBooksIsbnPricesRoute
+  LayoutBooksIsbnTrackingRoute: typeof LayoutBooksIsbnTrackingRoute
   LayoutBooksIsbnIndexRoute: typeof LayoutBooksIsbnIndexRoute
 }
 
 const LayoutBooksIsbnRouteRouteChildren: LayoutBooksIsbnRouteRouteChildren = {
   LayoutBooksIsbnPricesRoute: LayoutBooksIsbnPricesRoute,
+  LayoutBooksIsbnTrackingRoute: LayoutBooksIsbnTrackingRoute,
   LayoutBooksIsbnIndexRoute: LayoutBooksIsbnIndexRoute,
 }
 
