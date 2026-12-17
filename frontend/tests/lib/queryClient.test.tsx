@@ -11,17 +11,8 @@ import { apiError, renderWithProviders } from "../fixtures";
 const invalid = apiError([{ loc: ["body", "isbn"], msg: "Too short" }]);
 
 /** A Save button whose change fails with `error`, saying "Failed" once it has. */
-function Change({
-  error,
-  fieldErrors,
-}: {
-  error: Error;
-  fieldErrors?: boolean;
-}) {
-  const mutation = useMutation({
-    mutationFn: () => Promise.reject(error),
-    meta: { fieldErrors },
-  });
+function Change({ error }: { error: Error }) {
+  const mutation = useMutation({ mutationFn: () => Promise.reject(error) });
   return (
     <>
       <button type="button" onClick={() => mutation.mutate()}>
@@ -57,17 +48,11 @@ test("a failed change toasts its reason", async () => {
   expect(await screen.findByText("Book not found")).toBeDefined();
 });
 
-test("a 422 isn't toasted from a change that shows its fields' errors", async () => {
-  await save(<Change error={invalid} fieldErrors />);
+test("a 422 isn't toasted, since its errors belong under a form's fields", async () => {
+  await save(<Change error={invalid} />);
 
   await screen.findByText("Failed");
   expect(screen.queryByText("isbn: Too short")).toBeNull();
-});
-
-test("a 422 from any other change is toasted, naming its fields", async () => {
-  await save(<Change error={invalid} />);
-
-  expect(await screen.findByText("isbn: Too short")).toBeDefined();
 });
 
 test("a failed load is toasted, and still shown on the page", async () => {

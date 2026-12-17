@@ -2,8 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { BooksService } from "@/client";
-import { booksReadBooksQueryKey } from "@/client/@tanstack/react-query.gen";
+import {
+  booksCreateBookMutation,
+  booksReadBooksQueryKey,
+} from "@/client/@tanstack/react-query.gen";
 import { BookCreateSchema } from "@/client/schemas.gen";
 import { SchemaForm } from "@/components/Fields/SchemaForm";
 
@@ -19,7 +21,7 @@ function BooksNew() {
   return (
     <SchemaForm
       schema={BookCreateSchema}
-      action={BooksService.createBook}
+      mutation={booksCreateBookMutation()}
       onSuccess={(book) => {
         // Refetch the books, so the table includes the new one.
         queryClient.invalidateQueries({ queryKey: booksReadBooksQueryKey() });
