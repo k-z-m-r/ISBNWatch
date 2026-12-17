@@ -84,7 +84,9 @@ test("cancelling closes the dialog without deleting", async () => {
   const dialog = await openDeleteDialog();
   fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
-  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  // Chakra keeps closed content until its closing animation ends, which jsdom
+  // never signals, so check the state it reports instead.
+  await waitFor(() => expect(dialog.getAttribute("data-state")).toBe("closed"));
   expect(BooksService.deleteBook).not.toHaveBeenCalled();
 });
 
