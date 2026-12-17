@@ -25,7 +25,7 @@ jobs:
         run: make docker-up-dev
 
       - name: Generate the API client
-        run: make frontend-generate_client-dev
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml exec -T frontend make frontend-generate_client
 
       - name: Check the API client is up to date
         run: |
@@ -59,8 +59,8 @@ jobs:
 
       - name: Check the migrations match the models
         run: |
-          if ! make backend-check_migrations-dev; then
-            echo "::error::The migrations don't match the models. Run make backend-generate_migration-dev MESSAGE=\"...\" and commit the result."
+          if ! docker compose -f docker-compose.yml -f docker-compose.dev.yml exec -T backend make backend-check_migrations; then
+            echo "::error::The migrations don't match the models. Run make backend-generate_migration MESSAGE=\"...\" in the backend container and commit the result."
             exit 1
           fi
 

@@ -24,16 +24,16 @@ The repository is a uv workspace with three Python packages:
 - `backend/` (`isbnwatch-backend`) holds the API, its request and response models, and the prestart job. It depends on `shared`.
 - `scraper/` (`isbnwatch-scraper`) holds the scrapers and the scheduler that runs them. It depends on `shared`.
 
-Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them from the host with `make shared-test`, and, with the dev stack up, `make backend-test-dev` and `make scraper-test-dev`.
+Each package has its own tests and its own pytest and coverage settings in its `pyproject.toml`. Run them from the host with `make shared-test`, and, with the dev stack up, `make backend-test` and `make scraper-test` in the backend and scraper containers.
 
 ## Makefile targets
 
 The Makefile is the one place project commands live. Any command run more than once gets a target, and CI and these docs call the target instead of repeating the command. Run `make help` to list them.
 
-Name targets `<service>-<action>`, adding `-<deployment>` when the target runs from the host against the `dev` or `prod` stack:
+Name targets `<service>-<action>`, adding `-<deployment>` only when the target acts on a whole stack or on prod:
 
-- `<service>-<action>` runs where you call it. For example, `python-lint` and `shared-test` run on the host, and `backend-test` runs inside the backend container.
-- `<service>-<action>-<deployment>` runs from the host against that stack. For example, `backend-test-dev` runs `backend-test` in the dev stack's backend container, and `docker-up-prod` starts the prod stack.
+- `<service>-<action>` runs where you call it. For example, `python-lint` and `shared-test` run on the host, and `backend-test` runs inside the backend container. Container targets refuse to run outside a container: open the service's dev container, or run `docker compose -f docker-compose.yml -f docker-compose.dev.yml exec <service> bash`, then run the target there. CI does the same with `exec -T <service> make <target>`.
+- `<service>-<action>-<deployment>` acts on that stack from the host. For example, `docker-up-prod` starts the prod stack, and `scraper-scrape-prod` scrapes in the prod stack's scraper container.
 
 Each package has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for every package.
 
@@ -84,7 +84,7 @@ When you add a models module under `shared/shared/models/`, import its models in
 
 The database schema is managed with [Alembic](https://alembic.sqlalchemy.org/), in `backend/app/alembic/`. The prestart job migrates the database to the latest revision whenever the stack starts.
 
-Every change to a table model needs a migration, committed with the change. With the dev stack up, generate it with `make backend-generate_migration-dev MESSAGE="what changed"`, then read it through: autogenerate can miss or misstate things. For example, it writes `storeFront` columns as `sa.Enum(...)`, but they are stored as `sa.String(length=255)`. Revision files are named by date and message, such as `2026-12-17_initial_schema.py`. CI fails when the migrations don't match the models.
+Every change to a table model needs a migration, committed with the change. With the dev stack up, generate it with `make backend-generate_migration MESSAGE="what changed"` in the backend container, then read it through: autogenerate can miss or misstate things. For example, it writes `storeFront` columns as `sa.Enum(...)`, but they are stored as `sa.String(length=255)`. Revision files are named by date and message, such as `2026-12-17_initial_schema.py`. CI fails when the migrations don't match the models.
 
 AI assistants must not generate revisions. A person runs `backend-generate_migration` and reviews what it writes. An assistant may only edit a net-new revision, one added on the current branch and not yet on `main`, for example to fix something autogenerate got wrong. Revisions already on `main` are never edited, by anyone.
 
@@ -97,7 +97,7 @@ Each store front has a scraper in `scraper/scraper/scrapers/`. To add one:
 - If the scraper needs settings, such as API keys, add them to `scraper/scraper/config.py` as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. The scrape job skips store fronts without their settings.
 - Register the scraper in `_REGISTRY` in `scraper/scraper/scrapers/registry.py`.
 
-The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTES`, counted from 00:00 UTC, up to four requests at a time per store front. It waits for the next scrape time when it starts, so a scrape time missed while it was down is skipped. To scrape now, run `make scraper-scrape-dev` or `make scraper-scrape-prod`.
+The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTES`, counted from 00:00 UTC, up to four requests at a time per store front. It waits for the next scrape time when it starts, so a scrape time missed while it was down is skipped. To scrape now, run `make scraper-scrape` in the dev stack's scraper container, or `make scraper-scrape-prod` from the host.
 
 ## Frontend
 

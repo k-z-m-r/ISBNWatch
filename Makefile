@@ -3,6 +3,13 @@
 COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 COMPOSE_PROD := docker compose -f docker-compose.yml
 
+# Container targets run inside their service's container: a dev container, or
+# `docker compose -f docker-compose.yml -f docker-compose.dev.yml exec <service> bash`.
+# Docker creates /.dockerenv in every container.
+.PHONY: project-check_container
+project-check_container:
+	@test -f /.dockerenv || { echo "Run this inside its service's container." >&2; exit 1; }
+
 .PHONY: help
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} \
@@ -25,41 +32,32 @@ python-lint: backend-lint scraper-lint shared-lint ## Lint every package with Ru
 ##@ Backend
 # ==============================================================================
 
-.PHONY: backend-check backend-check_migrations backend-check_migrations-dev backend-format backend-generate_migration backend-generate_migration-dev backend-lint backend-test backend-test-dev
+.PHONY: backend-check backend-check_migrations backend-format backend-generate_migration backend-lint backend-test
 
 backend-check: ## Type check the backend code with ty
 	uv run --locked --all-packages ty check backend
 
-backend-check_migrations: ## Check the migrations match the models, with Alembic
+backend-check_migrations: project-check_container ## Check the migrations match the models, with Alembic, in the backend container
 	uv run --locked --directory backend alembic check
-
-backend-check_migrations-dev: ## Check the migrations match the models in the dev stack's backend container
-	$(COMPOSE_DEV) exec -T backend make backend-check_migrations
 
 backend-format: ## Format the backend code with Ruff
 	uv run --locked --all-packages ruff format backend
 
-backend-generate_migration: ## Generate a migration from the model changes, named by MESSAGE, with Alembic
+backend-generate_migration: project-check_container ## Generate a migration from the model changes, named by MESSAGE, with Alembic, in the backend container
 	uv run --locked --directory backend alembic revision --autogenerate -m "$(MESSAGE)"
-
-backend-generate_migration-dev: ## Generate a migration in the dev stack's backend container, named by MESSAGE
-	$(COMPOSE_DEV) exec -T backend make backend-generate_migration MESSAGE="$(MESSAGE)"
 
 backend-lint: ## Lint the backend code with Ruff, applying safe fixes
 	uv run --locked --all-packages ruff check --fix backend
 
-backend-test: ## Run the backend tests with coverage
+backend-test: project-check_container ## Run the backend tests with coverage, in the backend container
 	uv run --locked --directory backend coverage run -m pytest
 	uv run --locked --directory backend coverage report
-
-backend-test-dev: ## Run the backend tests in the dev stack's backend container
-	$(COMPOSE_DEV) exec -T backend make backend-test
 
 # ==============================================================================
 ##@ Frontend
 # ==============================================================================
 
-.PHONY: frontend-check frontend-format frontend-generate_client frontend-generate_client-dev frontend-install frontend-lint frontend-test
+.PHONY: frontend-check frontend-format frontend-generate_client frontend-install frontend-lint frontend-test
 
 frontend-check: ## Type check the frontend code with TypeScript
 	cd frontend && npm exec --no -- tsc
@@ -67,11 +65,8 @@ frontend-check: ## Type check the frontend code with TypeScript
 frontend-format: ## Format the frontend code with Biome
 	cd frontend && npm exec --no -- biome format --write
 
-frontend-generate_client: ## Generate the API client from the dev stack's backend, from the frontend container
+frontend-generate_client: project-check_container ## Generate the API client from the dev stack's backend, in the frontend container
 	cd frontend && npm exec --no -- openapi-ts
-
-frontend-generate_client-dev: ## Generate the API client in the dev stack's frontend container
-	$(COMPOSE_DEV) exec -T frontend make frontend-generate_client
 
 frontend-install: ## Install the frontend dependencies from the lockfile
 	npm --prefix frontend ci
@@ -86,7 +81,7 @@ frontend-test: ## Run the frontend tests with coverage
 ##@ Scraper
 # ==============================================================================
 
-.PHONY: scraper-check scraper-format scraper-lint scraper-scrape scraper-scrape-dev scraper-scrape-prod scraper-test scraper-test-dev
+.PHONY: scraper-check scraper-format scraper-lint scraper-scrape scraper-scrape-prod scraper-test
 
 scraper-check: ## Type check the scraper code with ty
 	uv run --locked --all-packages ty check scraper
@@ -97,21 +92,15 @@ scraper-format: ## Format the scraper code with Ruff
 scraper-lint: ## Lint the scraper code with Ruff, applying safe fixes
 	uv run --locked --all-packages ruff check --fix scraper
 
-scraper-scrape: ## Scrape every active interest now
+scraper-scrape: project-check_container ## Scrape every active interest now, in the scraper container
 	uv run --locked --directory scraper python -m scraper.scrape
-
-scraper-scrape-dev: ## Scrape every active interest now in the dev stack's scraper container
-	$(COMPOSE_DEV) exec -T scraper make scraper-scrape
 
 scraper-scrape-prod: ## Scrape every active interest now in the prod stack's scraper container
 	$(COMPOSE_PROD) exec -T scraper python -m scraper.scrape
 
-scraper-test: ## Run the scraper tests with coverage
+scraper-test: project-check_container ## Run the scraper tests with coverage, in the scraper container
 	uv run --locked --directory scraper coverage run -m pytest
 	uv run --locked --directory scraper coverage report
-
-scraper-test-dev: ## Run the scraper tests in the dev stack's scraper container
-	$(COMPOSE_DEV) exec -T scraper make scraper-test
 
 # ==============================================================================
 ##@ Shared
