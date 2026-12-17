@@ -18,7 +18,6 @@ import {
 } from "@/client/@tanstack/react-query.gen";
 import { BookPublicSchema } from "@/client/schemas.gen";
 import { QueryResult } from "@/components/Common/QueryResult";
-import { toaster } from "@/components/Common/Toaster";
 import { SchemaDataList } from "@/components/Fields/SchemaDataList";
 
 /** The route for `/books/$isbn`. */
@@ -30,7 +29,7 @@ export const Route = createFileRoute("/_layout/books/$isbn/")({
  * The book's cover, if it has one, above its title, author and ISBN. A
  * placeholder holds the cover's place until it loads. Under them, a button
  * deletes the book once you confirm, then goes to the books. The query client
- * toasts a failed delete.
+ * toasts whether the delete worked.
  */
 function BooksIsbnIndex() {
   const { isbn } = Route.useParams();
@@ -42,12 +41,9 @@ function BooksIsbnIndex() {
   const navigate = useNavigate();
   const deletion = useMutation({
     ...booksDeleteBookMutation(),
+    // The button only shows once the book has loaded.
+    meta: { success: `Deleted ${query.data?.title}` },
     onSuccess: () => {
-      // The button only shows once the book has loaded.
-      toaster.create({
-        type: "success",
-        title: `Deleted ${query.data?.title}`,
-      });
       // Refetch the books, so the table drops this one.
       queryClient.invalidateQueries({ queryKey: booksReadBooksQueryKey() });
       navigate({ to: "/books" });

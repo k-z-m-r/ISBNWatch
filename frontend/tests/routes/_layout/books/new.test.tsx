@@ -18,5 +18,5 @@ test("creating a book says so and goes to its page", async () => {
   await waitFor(() =>
     expect(router.state.location.pathname).toBe(`/books/${book.isbn}`),
   );
-  expect(screen.getByText("Added A Book")).toBeDefined();
+  expect(screen.getByText("Book added")).toBeDefined();
 });

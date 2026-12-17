@@ -10,9 +10,12 @@ import { apiError, renderWithProviders } from "../fixtures";
 /** A 422 for one field, as the API sends it. */
 const invalid = apiError([{ loc: ["body", "isbn"], msg: "Too short" }]);
 
-/** A Save button whose change fails with `error`, saying "Failed" once it has. */
-function Change({ error }: { error: Error }) {
-  const mutation = useMutation({ mutationFn: () => Promise.reject(error) });
+/** A Save button whose change fails with `error`, saying "Failed" once it has, or succeeds without one. */
+function Change({ error, success }: { error?: Error; success?: string }) {
+  const mutation = useMutation({
+    mutationFn: () => (error ? Promise.reject(error) : Promise.resolve()),
+    meta: { success },
+  });
   return (
     <>
       <button type="button" onClick={() => mutation.mutate()}>
@@ -41,6 +44,12 @@ async function save(ui: ReactNode) {
   renderWithProviders(ui);
   fireEvent.click(await screen.findByRole("button", { name: "Save" }));
 }
+
+test("a change that succeeds toasts its success message", async () => {
+  await save(<Change success="Saved" />);
+
+  expect(await screen.findByText("Saved")).toBeDefined();
+});
 
 test("a failed change toasts its reason", async () => {
   await save(<Change error={apiError("Book not found")} />);
