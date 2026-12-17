@@ -1,4 +1,4 @@
-/** @file The app's entry point: points the API client at the backend and renders the router with a query client. */
+/** @file The app's entry point: points the API client at the backend and renders the router with a query client and toasts. */
 
 import { ChakraProvider } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,6 +6,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { client } from "./client/client.gen";
+import { Toaster } from "./components/Common/Toaster";
 import { routeTree } from "./routeTree.gen";
 import { system } from "./theme";
 
@@ -28,6 +29,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <ChakraProvider value={system}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <Toaster />
       </QueryClientProvider>
     </ChakraProvider>
   </StrictMode>,
