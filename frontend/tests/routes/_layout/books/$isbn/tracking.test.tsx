@@ -1,9 +1,12 @@
 /** @file Tests for the book's Tracking tab. */
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
-import { InterestsService } from "@/client";
+import { beforeEach, expect, test, vi } from "vitest";
+import { BooksService, InterestsService } from "@/client";
 import { apiError, book, mockService, renderAt } from "../../../../fixtures";
+
+// The book's pages load the book first.
+beforeEach(() => mockService(BooksService, "readBook", book));
 
 /** A dummy interest of the dummy book, as the API returns it. */
 function interest(id: string, storeFront: string, active: boolean) {

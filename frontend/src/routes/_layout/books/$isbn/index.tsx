@@ -14,6 +14,7 @@ import { useState } from "react";
 import {
   booksDeleteBookMutation,
   booksReadBookOptions,
+  booksReadBookQueryKey,
   booksReadBooksQueryKey,
 } from "@/client/@tanstack/react-query.gen";
 import { BookPublicSchema } from "@/client/schemas.gen";
@@ -43,10 +44,15 @@ function BooksIsbnIndex() {
     ...booksDeleteBookMutation(),
     // The button only shows once the book has loaded.
     meta: { success: `Deleted ${query.data?.title}` },
-    onSuccess: () => {
+    onSuccess: async () => {
       // Refetch the books, so the table drops this one.
       queryClient.invalidateQueries({ queryKey: booksReadBooksQueryKey() });
-      navigate({ to: "/books" });
+      await navigate({ to: "/books" });
+      // Forget the book once its page is gone, so its address shows the
+      // not-found page.
+      queryClient.removeQueries({
+        queryKey: booksReadBookQueryKey({ path: { isbn } }),
+      });
     },
   });
 
