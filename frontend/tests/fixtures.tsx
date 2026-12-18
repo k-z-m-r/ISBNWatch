@@ -53,7 +53,7 @@ export function mockService<Service extends object>(
   vi.spyOn(service, method as never).mockResolvedValue({ data } as never);
 }
 
-/** Render `router` inside the app's providers, with its toasts, without retrying failed calls, and return it. */
+/** Render `router` inside the app's providers, without retrying failed calls, and return it. */
 function renderRouter(router: AnyRouter) {
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false } });
@@ -63,24 +63,30 @@ function renderRouter(router: AnyRouter) {
     <ChakraProvider value={system}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <Toaster />
       </QueryClientProvider>
     </ChakraProvider>,
   );
   return router;
 }
 
-/** Render `ui` alone inside the app's providers, at `/`. */
+/** Render `ui` alone inside the app's providers, with the toasts, at `/`. */
 export function renderWithProviders(ui: ReactNode) {
   renderRouter(
     createRouter({
-      routeTree: createRootRoute({ component: () => ui }),
+      routeTree: createRootRoute({
+        component: () => (
+          <>
+            {ui}
+            <Toaster />
+          </>
+        ),
+      }),
       history: createMemoryHistory({ initialEntries: ["/"] }),
     }),
   );
 }
 
-/** Render the app at `path` and return its router. */
+/** Render the app at `path`, whose root route renders the toasts, and return its router. */
 export function renderAt(path: string) {
   return renderRouter(
     createRouter({
