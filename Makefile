@@ -180,6 +180,27 @@ docker-restart-prod: ## Stop the prod stack, then start it again
 	$(MAKE) docker-up-prod
 
 # ==============================================================================
+##@ Database
+# ==============================================================================
+
+.PHONY: db-backup-prod db-restore-prod
+
+db-backup-prod: ## Back up the prod database into backups/, named by the time in UTC
+	mkdir -p backups
+	file=backups/isbnwatch-$$(date -u +%Y-%m-%dT%H-%M-%SZ).dump; \
+	$(COMPOSE_PROD) exec -T db sh -c 'pg_dump --format=custom -U "$$POSTGRES_USER" "$$POSTGRES_DB"' > "$$file" \
+		|| { rm -f "$$file"; exit 1; }; \
+	echo "Saved $$file"
+
+db-restore-prod: ## Restore the prod database from FILE, a dump made by db-backup-prod
+	@test -f "$(FILE)" || { echo "Set FILE to a dump, for example FILE=backups/<name>.dump" >&2; exit 1; }
+	$(COMPOSE_PROD) stop backend scraper
+	$(COMPOSE_PROD) exec -T db sh -c 'pg_restore --clean --if-exists --single-transaction -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < "$(FILE)"; \
+	status=$$?; \
+	$(COMPOSE_PROD) start backend scraper; \
+	exit $$status
+
+# ==============================================================================
 ##@ Project
 # ==============================================================================
 

@@ -29,3 +29,6 @@ node_modules/
 
 # Traefik certificates
 traefik/certs/
+
+# Database backups
+backups/
