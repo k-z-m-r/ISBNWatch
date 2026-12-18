@@ -60,8 +60,6 @@ services:
       # self-signed certificate.
       - ./traefik:/etc/traefik:ro
     depends_on:
-      backend:
-        condition: service_healthy
       frontend:
         condition: service_healthy
     command:
