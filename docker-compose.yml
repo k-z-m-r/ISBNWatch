@@ -19,7 +19,6 @@ x-backend-env: &backend-env
   <<: [*project-env, *database-env]
   BACKEND_API_STR: ${BACKEND_API_STR}
   BACKEND_PORT: ${BACKEND_PORT}
-  FRONTEND_HOST: ${FRONTEND_HOST}
 
 x-after-prestart: &after-prestart
   depends_on:
