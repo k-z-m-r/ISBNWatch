@@ -56,15 +56,15 @@ jobs:
       - name: Create the environment file
         run: cp .env.example .env
 
-      - name: Start the dev stack
-        run: make docker-up-dev
+      - name: Start the CI stack
+        run: make docker-up-ci
 
       - name: Run the backend tests
-        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml exec -T backend make backend-test
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.ci.yml exec -T backend make backend-test
 
-      - name: Stop the dev stack
+      - name: Stop the CI stack
         if: always()
-        run: make docker-down-dev
+        run: make docker-down-ci
 
   scraper:
     name: Scraper
@@ -79,12 +79,12 @@ jobs:
       - name: Create the environment file
         run: cp .env.example .env
 
-      - name: Start the dev stack
-        run: make docker-up-dev
+      - name: Start the CI stack
+        run: make docker-up-ci
 
       - name: Run the scraper tests
-        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml exec -T scraper make scraper-test
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.ci.yml exec -T scraper make scraper-test
 
-      - name: Stop the dev stack
+      - name: Stop the CI stack
         if: always()
-        run: make docker-down-dev
+        run: make docker-down-ci

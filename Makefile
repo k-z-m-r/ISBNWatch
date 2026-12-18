@@ -154,7 +154,7 @@ traefik-generate_cert: _traefik-check_mkcert ## Generate a locally trusted certi
 ##@ Docker
 # ==============================================================================
 
-.PHONY: docker-volumes-prod docker-up-dev docker-down-dev docker-restart-dev docker-up-prod docker-down-prod docker-restart-prod
+.PHONY: docker-volumes-prod docker-up-dev docker-down-dev docker-restart-dev docker-up-prod docker-down-prod docker-restart-prod docker-up-ci docker-down-ci
 
 docker-volumes-prod: ## Create the external volumes prod needs, if missing
 	docker volume inspect isbnwatch-db-data > /dev/null 2>&1 || docker volume create isbnwatch-db-data
@@ -178,6 +178,12 @@ docker-down-prod: ## Stop the prod stack
 docker-restart-prod: ## Stop the prod stack, then start it again
 	$(MAKE) docker-down-prod
 	$(MAKE) docker-up-prod
+
+docker-up-ci: ## Start the dev stack with CI's changes and wait until it is healthy
+	$(COMPOSE_DEV) -f docker-compose.ci.yml up --build -d --wait
+
+docker-down-ci: ## Stop the CI stack and delete its database
+	$(COMPOSE_DEV) -f docker-compose.ci.yml down -v
 
 # ==============================================================================
 ##@ Database
