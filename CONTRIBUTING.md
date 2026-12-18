@@ -16,6 +16,8 @@ Pin dependencies in `pyproject.toml` with the compatible release operator (`~=`)
 
 The exception is `requires-python`, which stays a lower bound (`>=`). The exact interpreter version is set in `.python-version`.
 
+Dependency groups, such as `dev`, are opt-in: every `pyproject.toml` sets `default-groups = []`, so uv installs none unless a command asks for one. Make targets that need dev tools, such as the tests, linters and type checks, pass `--group dev`. Targets that also run in prod containers, such as `scraper-scrape`, call Python directly instead of `uv run`: prod containers run as a user uv can't write a cache for, and the image's virtual environment is already on `PATH`. The Dockerfiles' dev stages sync with `--group dev`, and their prod stages without it.
+
 ## Packages
 
 The repository is a uv workspace with three Python packages:
@@ -33,7 +35,7 @@ The Makefile is the one place project commands live. Any command run more than o
 Name targets `<service>-<action>`, adding `-<deployment>` only when the target acts on a whole stack or on prod:
 
 - `<service>-<action>` runs where you call it. For example, `python-lint` and `shared-test` run on the host, and `backend-test` runs inside the backend container. Container targets refuse to run outside a container: open the service's dev container, or run `docker compose -f docker-compose.yml -f docker-compose.dev.yml exec <service> bash`, then run the target there. CI does the same with `exec -T <service> make <target>`.
-- `<service>-<action>-<deployment>` acts on that stack from the host. For example, `docker-up-prod` starts the prod stack, and `scraper-scrape-prod` scrapes in the prod stack's scraper container.
+- `<service>-<action>-<deployment>` acts on that stack from the host. For example, `docker-up-prod` starts the prod stack.
 
 Each package has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for every package.
 
@@ -99,7 +101,7 @@ Each store front has a scraper in `scraper/scraper/scrapers/`. To add one:
 - If the scraper needs settings, such as API keys, add them to `scraper/scraper/config.py` as an optional section (see below) and override `from_settings` to raise `ScraperNotConfiguredError` when they are missing. The scrape job skips store fronts without their settings.
 - Register the scraper in `_REGISTRY` in `scraper/scraper/scrapers/registry.py`.
 
-The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTES`, counted from 00:00 UTC, up to four requests at a time per store front. It waits for the next scrape time when it starts, so a scrape time missed while it was down is skipped. To scrape now, run `make scraper-scrape` in the dev stack's scraper container, or `make scraper-scrape-prod` from the host.
+The scraper service scrapes every active interest every `SCRAPER_INTERVAL_MINUTES`, counted from 00:00 UTC, up to four requests at a time per store front. It waits for the next scrape time when it starts, so a scrape time missed while it was down is skipped. To scrape now, run `make scraper-scrape` in the scraper container, in dev or prod.
 
 ## Frontend
 

@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
     --mount=type=bind,source=scraper/pyproject.toml,target=scraper/pyproject.toml \
     --mount=type=bind,source=shared/pyproject.toml,target=shared/pyproject.toml \
-    uv sync --locked --package isbnwatch-backend --no-install-workspace
+    uv sync --locked --group dev --package isbnwatch-backend --no-install-workspace
 
 COPY backend/ /src/backend/
 COPY shared/ /src/shared/
@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=scraper/pyproject.toml,target=scraper/pyproject.toml \
-    uv sync --locked --package isbnwatch-backend
+    uv sync --locked --group dev --package isbnwatch-backend
 
 # The shell expands `BACKEND_PORT`, then `exec` hands its PID to fastapi.
 CMD ["sh", "-c", "exec fastapi run --reload --port \"$BACKEND_PORT\" backend/app/main.py"]

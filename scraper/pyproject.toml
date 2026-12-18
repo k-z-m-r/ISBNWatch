@@ -35,6 +35,9 @@ testpaths = ["tests"]
 addopts = ["--strict-config", "--strict-markers", "-ra"]
 filterwarnings = ["error"]
 
+[tool.uv]
+default-groups = []
+
 [tool.uv.build-backend]
 module-name = "scraper"
 module-root = ""

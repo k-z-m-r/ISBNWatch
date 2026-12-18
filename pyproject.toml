@@ -41,5 +41,8 @@ known-first-party = ["app", "scraper", "shared", "tests"]
 # Generated or third-party files, not ours to spell check.
 extend-exclude = ["LICENSE", "uv.lock"]
 
+[tool.uv]
+default-groups = []
+
 [tool.uv.workspace]
 members = ["backend", "scraper", "shared"]
