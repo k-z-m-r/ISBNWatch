@@ -15,9 +15,14 @@ import {
   type SkipToken,
   useQuery,
 } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import {
+  type LinkOptions,
+  useNavigate,
+  useSearch,
+} from "@tanstack/react-router";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { formatValue } from "@/lib/format";
+import { Link } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
 import type { ObjectSchema, PropertyName } from "./schema";
 
@@ -57,8 +62,13 @@ export type SchemaTableProps<
   fields: PropertyName<Schema>[];
   /** The generated list call's query options to get each page with. */
   options: ListOptions<Item>;
-  /** Called with a row's item when the row is clicked. Rows are only clickable when it's given. */
-  onRowClick?: (item: Item) => void;
+  /**
+   * The page a row's item opens, such as
+   * `(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })`. Each
+   * row's first cell then links there, for the keyboard and middle-clicks, and
+   * clicking anywhere on the row goes there too.
+   */
+  link?: (item: Item) => LinkOptions;
   /** Called with a row's item when the mouse moves onto the row. */
   onRowHover?: (item: Item) => void;
 };
@@ -74,7 +84,7 @@ export function SchemaTable<
   schema,
   fields,
   options,
-  onRowClick,
+  link,
   onRowHover,
 }: SchemaTableProps<Schema, Item>) {
   const { page = 1 } = useSearch({ strict: false });
@@ -93,7 +103,7 @@ export function SchemaTable<
         }
         return (
           <Stack gap={4} align="flex-start">
-            <Table.Root interactive={onRowClick !== undefined}>
+            <Table.Root interactive={link !== undefined}>
               <Table.Header>
                 <Table.Row>
                   {fields.map((name) => (
@@ -108,13 +118,23 @@ export function SchemaTable<
                   <Table.Row
                     // biome-ignore lint/suspicious/noArrayIndexKey: rows have no key the schema guarantees.
                     key={index}
-                    cursor={onRowClick && "pointer"}
-                    onClick={onRowClick && (() => onRowClick(item))}
+                    cursor={link && "pointer"}
+                    onClick={link && (() => navigate(link(item)))}
                     onMouseEnter={onRowHover && (() => onRowHover(item))}
                   >
-                    {fields.map((name) => (
+                    {fields.map((name, column) => (
                       <Table.Cell key={name}>
-                        {formatValue(item[name])}
+                        {link && column === 0 ? (
+                          <Link
+                            {...link(item)}
+                            // The link navigates itself, or opens a new tab.
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            {formatValue(item[name])}
+                          </Link>
+                        ) : (
+                          formatValue(item[name])
+                        )}
                       </Table.Cell>
                     ))}
                   </Table.Row>

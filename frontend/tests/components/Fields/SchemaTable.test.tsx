@@ -1,6 +1,7 @@
 /** @file Tests for `SchemaTable`. */
 
 import { fireEvent, screen, waitFor } from "@testing-library/react";
+import type { LinkOptions } from "@tanstack/react-router";
 import { expect, test, vi } from "vitest";
 import { SchemaTable } from "@/components/Fields/SchemaTable";
 import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
@@ -27,15 +28,15 @@ function countOptions(count: number) {
   }));
 }
 
-/** Render a table of `ThingSchema`'s name column, a page at a time from `options`. */
+/** Render a table of `ThingSchema`'s name column, a page at a time from `options`, and return its router. */
 function renderThingTable(
   options: ReturnType<typeof thingOptions>,
   handlers: {
-    onRowClick?: (item: typeof thing) => void;
+    link?: (item: typeof thing) => LinkOptions;
     onRowHover?: (item: typeof thing) => void;
   } = {},
 ) {
-  renderWithProviders(
+  return renderWithProviders(
     <SchemaTable
       schema={ThingSchema}
       fields={["name"]}
@@ -55,13 +56,16 @@ test("shows a column per chosen property, with the first page's rows", async () 
   expect(options).toHaveBeenCalledWith({ query: { offset: 0, limit: 20 } });
 });
 
-test("passes on a clicked row's item", async () => {
-  const onRowClick = vi.fn();
-  renderThingTable(countOptions(1), { onRowClick });
+test("links each row's first cell to its item's page, and so does clicking the row", async () => {
+  const router = renderThingTable(countOptions(1), {
+    link: (item) => ({ to: "/", hash: item.name }),
+  });
 
-  fireEvent.click(await screen.findByText("Widget"));
+  const link = await screen.findByRole("link", { name: "Widget" });
+  expect(link.getAttribute("href")).toBe("/#Widget");
+  fireEvent.click(link.closest("tr") as HTMLElement);
 
-  expect(onRowClick).toHaveBeenCalledWith(thing);
+  await waitFor(() => expect(router.state.location.hash).toBe("Widget"));
 });
 
 test("passes on a hovered row's item", async () => {
