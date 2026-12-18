@@ -19,7 +19,6 @@ x-backend-env: &backend-env
   <<: [*project-env, *database-env]
   BACKEND_API_STR: ${BACKEND_API_STR}
   BACKEND_PORT: ${BACKEND_PORT}
-  FRONTEND_HOST: ${FRONTEND_HOST}
 
 x-after-prestart: &after-prestart
   depends_on:
@@ -35,15 +34,52 @@ x-healthcheck: &healthcheck
   start_interval: 2s
 
 services:
+  traefik:
+    image: traefik:v3.8.3@sha256:06107e29a84b949f5c194b49407c5d09370ebc7e43d4fb1ae2b4652231cf7fb7
+    restart: unless-stopped
+    # The only published port: every request reaches the stack through here.
+    ports:
+      - "443:443"
+    # The values traefik/dynamic.yml reads with `{{ env "..." }}`.
+    environment:
+      DOMAIN: ${DOMAIN}
+      BACKEND_API_STR: ${BACKEND_API_STR}
+      BACKEND_PORT: ${BACKEND_PORT}
+      FRONTEND_PORT: ${FRONTEND_PORT}
+      PGWEB_PORT: ${PGWEB_PORT}
+    volumes:
+      # The dynamic config, and your certificate in traefik/certs/ as `cert.pem`
+      # (the full chain) and `key.pem`. Without them, Traefik serves its own
+      # self-signed certificate.
+      - ./traefik:/etc/traefik:ro
+    command:
+      # Read the routes, middlewares and certificate from the dynamic config
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      # Create an entrypoint "websecure" listening on port 443, the HTTPS standard
+      - --entrypoints.websecure.address=:443
+      # Serve every route on it over HTTPS
+      - --entrypoints.websecure.http.tls=true
+      # Apply the `ratelimit` middleware from the dynamic config to every route
+      - --entrypoints.websecure.http.middlewares=ratelimit@file
+      # Enable the dashboard, routed in the dynamic config
+      - --api.dashboard=true
+      # Enable the /ping endpoint, for the healthcheck
+      - --ping
+      # Enable the access log, with HTTP requests
+      - --accesslog
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+
   db:
     image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       # Postgres and `pg_isready` both read their port from `PGPORT`.
       PGPORT: ${POSTGRES_PORT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - db-data:/var/lib/postgresql
     healthcheck:
@@ -68,8 +104,6 @@ services:
       dockerfile: backend/Dockerfile
       target: prod
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:${BACKEND_PORT}:${BACKEND_PORT}"
     healthcheck:
       <<: *healthcheck
       test:
@@ -103,13 +137,9 @@ services:
     build:
       dockerfile: frontend/Dockerfile
       target: prod
-      args:
-        FRONTEND_API_URL: ${FRONTEND_API_URL}
     restart: unless-stopped
     environment:
       FRONTEND_PORT: ${FRONTEND_PORT}
-    ports:
-      - "127.0.0.1:${FRONTEND_PORT}:${FRONTEND_PORT}"
     depends_on:
       backend:
         condition: service_healthy
@@ -119,12 +149,11 @@ services:
     restart: unless-stopped
     environment:
       PGWEB_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
-    ports:
-      - "127.0.0.1:${PGWEB_PORT}:${PGWEB_PORT}"
     depends_on:
       db:
         condition: service_healthy
-    command: ["--readonly", "--bind=0.0.0.0", "--listen=${PGWEB_PORT}"]
+    # Served under /pgweb, where Traefik routes it.
+    command: ["--readonly", "--bind=0.0.0.0", "--listen=${PGWEB_PORT}", "--prefix=pgweb"]
 
 volumes:
   db-data:

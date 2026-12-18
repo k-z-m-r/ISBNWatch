@@ -6,8 +6,8 @@ COMPOSE_PROD := docker compose -f docker-compose.yml
 # Container targets run inside their service's container: a dev container, or
 # `docker compose -f docker-compose.yml -f docker-compose.dev.yml exec <service> bash`.
 # Docker creates /.dockerenv in every container.
-.PHONY: project-check_container
-project-check_container:
+.PHONY: _project-check_container
+_project-check_container:
 	@test -f /.dockerenv || { echo "Run this inside its service's container." >&2; exit 1; }
 
 .PHONY: help
@@ -37,19 +37,19 @@ python-lint: backend-lint scraper-lint shared-lint ## Lint every package with Ru
 backend-check: ## Type check the backend code with ty
 	uv run --locked --all-packages ty check backend
 
-backend-check_migrations: project-check_container ## Check the migrations match the models, with Alembic, in the backend container
+backend-check_migrations: _project-check_container ## Check the migrations match the models, with Alembic, in the backend container
 	uv run --locked --directory backend alembic check
 
 backend-format: ## Format the backend code with Ruff
 	uv run --locked --all-packages ruff format backend
 
-backend-generate_migration: project-check_container ## Generate a migration from the model changes, named by MESSAGE, with Alembic, in the backend container
+backend-generate_migration: _project-check_container ## Generate a migration from the model changes, named by MESSAGE, with Alembic, in the backend container
 	uv run --locked --directory backend alembic revision --autogenerate -m "$(MESSAGE)"
 
 backend-lint: ## Lint the backend code with Ruff, applying safe fixes
 	uv run --locked --all-packages ruff check --fix backend
 
-backend-test: project-check_container ## Run the backend tests with coverage, in the backend container
+backend-test: _project-check_container ## Run the backend tests with coverage, in the backend container
 	uv run --locked --directory backend coverage run -m pytest
 	uv run --locked --directory backend coverage report
 
@@ -65,7 +65,7 @@ frontend-check: ## Type check the frontend code with TypeScript
 frontend-format: ## Format the frontend code with Biome
 	cd frontend && npm exec --no -- biome format --write
 
-frontend-generate_client: project-check_container ## Generate the API client from the dev stack's backend, in the frontend container
+frontend-generate_client: _project-check_container ## Generate the API client from the dev stack's backend, in the frontend container
 	cd frontend && npm exec --no -- openapi-ts
 
 frontend-install: ## Install the frontend dependencies from the lockfile
@@ -92,13 +92,13 @@ scraper-format: ## Format the scraper code with Ruff
 scraper-lint: ## Lint the scraper code with Ruff, applying safe fixes
 	uv run --locked --all-packages ruff check --fix scraper
 
-scraper-scrape: project-check_container ## Scrape every active interest now, in the scraper container
+scraper-scrape: _project-check_container ## Scrape every active interest now, in the scraper container
 	uv run --locked --directory scraper python -m scraper.scrape
 
 scraper-scrape-prod: ## Scrape every active interest now in the prod stack's scraper container
 	$(COMPOSE_PROD) exec -T scraper python -m scraper.scrape
 
-scraper-test: project-check_container ## Run the scraper tests with coverage, in the scraper container
+scraper-test: _project-check_container ## Run the scraper tests with coverage, in the scraper container
 	uv run --locked --directory scraper coverage run -m pytest
 	uv run --locked --directory scraper coverage report
 
@@ -120,6 +120,23 @@ shared-lint: ## Lint the shared code with Ruff, applying safe fixes
 shared-test: ## Run the shared tests with coverage
 	uv run --locked --directory shared coverage run -m pytest
 	uv run --locked --directory shared coverage report
+
+# ==============================================================================
+##@ Traefik
+# ==============================================================================
+
+.PHONY: _traefik-check_mkcert traefik-generate_cert
+
+# mkcert must be installed on the host, and on Linux it needs certutil to add its
+# authority to the browsers.
+_traefik-check_mkcert:
+	@command -v mkcert >/dev/null || { echo "Install mkcert first." >&2; exit 1; }
+	@if [ "$$(uname -s)" = Linux ] && ! command -v certutil >/dev/null; then echo "Install certutil first (libnss3-tools on Debian and Ubuntu, nss-tools on Fedora)." >&2; exit 1; fi
+
+traefik-generate_cert: _traefik-check_mkcert ## Generate a locally trusted certificate for DOMAIN and localhost with mkcert
+	mkcert -install
+	mkdir -p traefik/certs
+	set -a && . ./.env && set +a && mkcert -cert-file traefik/certs/cert.pem -key-file traefik/certs/key.pem "$$DOMAIN" localhost 127.0.0.1 ::1
 
 # ==============================================================================
 ##@ Docker

@@ -1,0 +1,51 @@
+# Traefik's routes, middlewares and certificate. Traefik reads this file as a Go
+# template, filling in each `env` value from the variables the traefik service
+# gets in docker-compose.yml. To make a service reachable, add a router and a
+# service.
+
+http:
+  middlewares:
+    ratelimit:
+      # Per client IP: 100 requests a second on average, bursts up to 300.
+      rateLimit:
+        average: 100
+        burst: 300
+
+  routers:
+    backend:
+      rule: Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`{{ env "BACKEND_API_STR" }}`) || PathPrefix(`/docs`) || PathPrefix(`/redoc`))
+      service: backend
+    pgweb:
+      rule: Host(`{{ env "DOMAIN" }}`) && PathPrefix(`/pgweb`)
+      service: pgweb
+    # The dashboard calls Traefik's API under /api. The backend's longer rule
+    # wins /api/v1, since Traefik ranks rules by length.
+    dashboard:
+      rule: Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
+      service: api@internal
+    # The catch-all, so every other rule wins over it.
+    frontend:
+      rule: Host(`{{ env "DOMAIN" }}`)
+      priority: 1
+      service: frontend
+
+  services:
+    backend:
+      loadBalancer:
+        servers:
+          - url: http://backend:{{ env "BACKEND_PORT" }}
+    pgweb:
+      loadBalancer:
+        servers:
+          - url: http://pgweb:{{ env "PGWEB_PORT" }}
+    frontend:
+      loadBalancer:
+        servers:
+          - url: http://frontend:{{ env "FRONTEND_PORT" }}
+
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/cert.pem
+        keyFile: /etc/traefik/certs/key.pem

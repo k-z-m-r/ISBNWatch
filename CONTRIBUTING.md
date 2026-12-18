@@ -37,6 +37,8 @@ Name targets `<service>-<action>`, adding `-<deployment>` only when the target a
 
 Each package has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for every package.
 
+Targets that only other targets use, such as the `_project-check_container` check, start with an underscore and have no `## ` help comment, so `make help` doesn't list them.
+
 Dockerfile `CMD`s, Compose `command:`s and healthchecks stay as they are: they define how containers run, not commands people type.
 
 ## Dev containers
@@ -162,6 +164,22 @@ Use the helpers in `frontend/tests/fixtures.tsx`: `renderWithProviders` to rende
 
 Write the fewest tests that reach full coverage, each checking one thing.
 
+## Traefik
+
+Traefik is the stack's only way in, in dev and prod alike: it publishes port 443 and routes each request by path, so the app, the API (`/api/v1`, `/docs`, `/redoc`), pgweb (`/pgweb/`) and Traefik's dashboard (`/dashboard/`) share one origin, `https://<DOMAIN>/`. Traefik only answers for `DOMAIN`, set in `.env` (`localhost` by default). Apart from the dev stack's database, no other service publishes a port, and the backend needs no CORS.
+
+Its routes, rate limit and certificate are in `traefik/dynamic.yml`. Traefik reads it as a Go template, filling in `{{ env "..." }}` values from the variables the `traefik` service gets in `docker-compose.yml`. To make a new service reachable, add a router and a service there, and add any variable they read to the `traefik` service's `environment:`.
+
+### Certificates
+
+Traefik serves `traefik/certs/cert.pem` (the full chain) and `traefik/certs/key.pem`. Git ignores the folder.
+
+- With no certificate there, Traefik serves its own self-signed one. Everything works, but the browser warns until you accept it.
+- `make traefik-generate_cert` creates a certificate for `DOMAIN`, `localhost`, `127.0.0.1` and `::1` with mkcert, and makes this machine trust it. Install mkcert first: with Chocolatey or Scoop on Windows (run it as Administrator if Windows refuses permission), with Homebrew on macOS (plus `nss` if you use Firefox), or on Linux after installing `certutil` (`libnss3-tools` on Debian and Ubuntu). Run the target on the machine whose browser you use: from WSL, it trusts the certificate in WSL, not in Windows. mkcert can't add it to Firefox on Windows.
+- A public deployment puts its own certificate and key there, from any source.
+
+Restart Traefik after changing the certificate. Never share mkcert's root key, in the folder `mkcert -CAROOT` prints: anyone with it can issue certificates your machine trusts.
+
 ## Environment variables
 
 Settings are read from a `.env` file at the repository root. `ProjectSettings` and `DatabaseSettings` in `shared/shared/config.py` hold the settings every service needs, and each service's `Settings` inherits both and adds its own sections:
@@ -189,12 +207,13 @@ Group variables into sections, each headed by a banner comment:
 BACKEND_API_STR=/api/v1
 ```
 
-- Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section).
+- Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section). The exception is `DOMAIN`, in the `Project` section.
 - Keep the sections in the same order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
+- In `docker-compose.yml`, list each service's variables in the order they appear in `.env.example`.
 
 ### Ports
 
-Set each port once in `.env`. A service listens on the same port inside its container as the one published on the host, and its healthcheck reads it from the environment, so no port is written into the code or the Compose files.
+Set each port once in `.env`. A service listens on that port inside the stack, Traefik routes to it there, and its healthcheck reads it from the environment, so no port is written into the code or the Compose files. The one exception is Traefik's 443, the HTTPS standard, which is the only port published on the host apart from the dev stack's database port, for local database tools.
 
 ## Pull requests
 
