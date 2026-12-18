@@ -17,6 +17,10 @@ from scraper.scrapers.errors import (
 PRODUCTION_URL = "https://api.ebay.com"
 SANDBOX_URL = "https://api.sandbox.ebay.com"
 
+# eBay's default daily limit on Browse API searches:
+# https://developer.ebay.com/develop/get-started/api-call-limits
+DAILY_SEARCH_LIMIT = 5_000
+
 _SCOPE = "https://api.ebay.com/oauth/api_scope"
 _NEW_CONDITION_ID = "1000"
 
