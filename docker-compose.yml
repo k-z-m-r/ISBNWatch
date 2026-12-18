@@ -59,6 +59,11 @@ services:
       # (the full chain) and `key.pem`. Without them, Traefik serves its own
       # self-signed certificate.
       - ./traefik:/etc/traefik:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
     command:
       # Read the routes, middlewares and certificate from the dynamic config
       - --providers.file.filename=/etc/traefik/dynamic.yml
@@ -156,6 +161,9 @@ services:
       backend:
         condition: service_healthy
     logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:$$FRONTEND_PORT/"]
 
   pgweb:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
