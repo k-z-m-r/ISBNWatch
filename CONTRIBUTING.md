@@ -37,6 +37,8 @@ Name targets `<service>-<action>`, adding `-<deployment>` only when the target a
 
 Each package has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for every package.
 
+Targets that only other targets use, such as the `_project-check_container` check, start with an underscore and have no `## ` help comment, so `make help` doesn't list them.
+
 Dockerfile `CMD`s, Compose `command:`s and healthchecks stay as they are: they define how containers run, not commands people type.
 
 ## Dev containers

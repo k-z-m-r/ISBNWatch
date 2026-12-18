@@ -26,3 +26,6 @@ venv/
 
 # Node
 node_modules/
+
+# Traefik certificates
+traefik/certs/
