@@ -1,0 +1,28 @@
+# Changes to the dev stack for CI, on top of docker-compose.dev.yml. CI reaches
+# the services with `docker compose exec`, so it needs no proxy, no database
+# viewer and no published ports.
+
+# GitHub's runners are Linux, so file changes don't need polling.
+x-ci: &ci
+  environment:
+    WATCHFILES_FORCE_POLLING: "false"
+
+services:
+  # Port 443 isn't always free on GitHub's runners.
+  traefik:
+    profiles: !override [disabled]
+
+  db:
+    ports: !reset []
+
+  backend:
+    <<: *ci
+
+  scraper:
+    <<: *ci
+
+  frontend:
+    <<: *ci
+
+  pgweb:
+    profiles: !override [disabled]
