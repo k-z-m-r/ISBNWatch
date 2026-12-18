@@ -13,19 +13,19 @@ http:
 
   routers:
     backend:
-      rule: PathPrefix(`{{ env "BACKEND_API_STR" }}`) || PathPrefix(`/docs`) || PathPrefix(`/redoc`)
+      rule: Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`{{ env "BACKEND_API_STR" }}`) || PathPrefix(`/docs`) || PathPrefix(`/redoc`))
       service: backend
     pgweb:
-      rule: PathPrefix(`/pgweb`)
+      rule: Host(`{{ env "DOMAIN" }}`) && PathPrefix(`/pgweb`)
       service: pgweb
     # The dashboard calls Traefik's API under /api. The backend's longer rule
     # wins /api/v1, since Traefik ranks rules by length.
     dashboard:
-      rule: PathPrefix(`/dashboard`) || PathPrefix(`/api`)
+      rule: Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
       service: api@internal
     # The catch-all, so every other rule wins over it.
     frontend:
-      rule: PathPrefix(`/`)
+      rule: Host(`{{ env "DOMAIN" }}`)
       priority: 1
       service: frontend
 
