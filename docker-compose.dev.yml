@@ -36,3 +36,4 @@ services:
 
 volumes:
   db-data-dev:
+    name: isbnwatch-db-data-dev

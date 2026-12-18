@@ -157,7 +157,7 @@ traefik-generate_cert: _traefik-check_mkcert ## Generate a locally trusted certi
 .PHONY: docker-volumes-prod docker-up-dev docker-down-dev docker-restart-dev docker-up-prod docker-down-prod docker-restart-prod
 
 docker-volumes-prod: ## Create the external volumes prod needs, if missing
-	docker volume inspect db-data > /dev/null 2>&1 || docker volume create db-data
+	docker volume inspect isbnwatch-db-data > /dev/null 2>&1 || docker volume create isbnwatch-db-data
 
 docker-up-dev: ## Start the dev stack and wait until it is healthy
 	$(COMPOSE_DEV) up --build -d --wait
