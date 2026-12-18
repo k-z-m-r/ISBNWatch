@@ -10,6 +10,20 @@ COMPOSE_PROD := docker compose -f docker-compose.yml
 _project-check_container:
 	@test -f /.dockerenv || { echo "Run this inside its service's container." >&2; exit 1; }
 
+# Placeholders in .env.example that prod must not run with. `docker-up-prod`
+# refuses to start while any of them still has its .env.example value in .env.
+CRITICAL_PLACEHOLDERS := PROJECT_EMAIL POSTGRES_PASSWORD
+
+.PHONY: _project-check_env
+_project-check_env:
+	@for var in $(CRITICAL_PLACEHOLDERS); do \
+		if [ "$$(sed -n "s/^$$var=//p" .env)" = "$$(sed -n "s/^$$var=//p" .env.example)" ]; then \
+			echo "Change $$var in .env: it still has the .env.example placeholder." >&2; \
+			failed=1; \
+		fi; \
+	done; \
+	[ -z "$$failed" ]
+
 .PHONY: help
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} \
@@ -154,7 +168,7 @@ docker-restart-dev: ## Stop the dev stack, deleting its database, then start it 
 	$(MAKE) docker-down-dev
 	$(MAKE) docker-up-dev
 
-docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is healthy
+docker-up-prod: _project-check_env docker-volumes-prod ## Start the prod stack and wait until it is healthy
 	$(COMPOSE_PROD) up --build -d --wait
 
 docker-down-prod: ## Stop the prod stack
