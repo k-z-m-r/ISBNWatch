@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := help
 
-COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml
+# Dev also runs the `tools` profile (pgweb), which prod only starts on request.
+COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile tools
 COMPOSE_PROD := docker compose -f docker-compose.yml
 
 # Container targets run inside their service's container: a dev container, or

@@ -82,28 +82,28 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - db-data:/var/lib/postgresql
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
       start_period: 30s
-    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
 
   prestart:
-    environment: *backend-env
     build:
       dockerfile: backend/Dockerfile
       target: prod
+    environment: *backend-env
     depends_on:
       db:
         condition: service_healthy
     command: ["python", "-m", "app.jobs.prestart"]
 
   backend:
-    <<: *after-prestart
-    environment: *backend-env
     build:
       dockerfile: backend/Dockerfile
       target: prod
     restart: unless-stopped
+    environment: *backend-env
+    <<: *after-prestart
     healthcheck:
       <<: *healthcheck
       test:
@@ -113,18 +113,18 @@ services:
         - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ['BACKEND_PORT']}{os.environ['BACKEND_API_STR']}/utils/health-check/", timeout=5)
 
   scraper:
-    <<: *after-prestart
+    build:
+      dockerfile: scraper/Dockerfile
+      target: prod
+    restart: unless-stopped
+    init: true
     environment:
       <<: [*project-env, *database-env]
       SCRAPER_HEALTH_PORT: ${SCRAPER_HEALTH_PORT}
       SCRAPER_INTERVAL_MINUTES: ${SCRAPER_INTERVAL_MINUTES}
       EBAY_CLIENT_ID: ${EBAY_CLIENT_ID}
       EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET}
-    build:
-      dockerfile: scraper/Dockerfile
-      target: prod
-    restart: unless-stopped
-    init: true
+    <<: *after-prestart
     healthcheck:
       <<: *healthcheck
       test:
@@ -154,6 +154,7 @@ services:
         condition: service_healthy
     # Served under /pgweb, where Traefik routes it.
     command: ["--readonly", "--bind=0.0.0.0", "--listen=${PGWEB_PORT}", "--prefix=pgweb"]
+    profiles: [tools]
 
 volumes:
   db-data:
