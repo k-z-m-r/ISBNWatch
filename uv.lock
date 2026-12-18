@@ -656,6 +656,7 @@ wheels = [
 name = "isbnwatch"
 version = "0.1.0"
 source = { virtual = "." }
+default-groups = []
 
 [package.dev-dependencies]
 dev = [
@@ -681,6 +682,7 @@ dev = [
 name = "isbnwatch-backend"
 version = "0.1.0"
 source = { editable = "backend" }
+default-groups = []
 dependencies = [
     { name = "alembic" },
     { name = "fastapi", extra = ["standard"] },
@@ -718,6 +720,7 @@ dev = [
 name = "isbnwatch-scraper"
 version = "0.1.0"
 source = { editable = "scraper" }
+default-groups = []
 dependencies = [
     { name = "httpx" },
     { name = "isbnwatch-shared" },
@@ -751,6 +754,7 @@ dev = [
 name = "isbnwatch-shared"
 version = "0.1.0"
 source = { editable = "shared" }
+default-groups = []
 dependencies = [
     { name = "email-validator" },
     { name = "pydantic-settings" },

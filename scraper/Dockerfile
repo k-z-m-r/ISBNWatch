@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
     --mount=type=bind,source=scraper/pyproject.toml,target=scraper/pyproject.toml \
     --mount=type=bind,source=shared/pyproject.toml,target=shared/pyproject.toml \
-    uv sync --locked --package isbnwatch-scraper --no-install-workspace
+    uv sync --locked --group dev --package isbnwatch-scraper --no-install-workspace
 
 COPY scraper/ /src/scraper/
 COPY shared/ /src/shared/
@@ -42,7 +42,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
-    uv sync --locked --package isbnwatch-scraper
+    uv sync --locked --group dev --package isbnwatch-scraper
 
 # Restart the scraper when its Python code changes.
 CMD ["watchfiles", "--filter", "python", "python -m scraper.main", "scraper", "shared"]
@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=backend/pyproject.toml,target=backend/pyproject.toml \
-    uv sync --locked --no-dev --package isbnwatch-scraper --no-editable
+    uv sync --locked --no-dev --package isbnwatch-scraper
 
 RUN useradd --system --no-create-home app
 USER app
