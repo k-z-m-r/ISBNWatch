@@ -33,6 +33,14 @@ services:
       - ./:/src/
       # Keep the image's packages instead of any installed on the host.
       - /src/frontend/node_modules
+    # The dev image has Node instead of nginx, and no curl.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'fetch("http://127.0.0.1:" + process.env.FRONTEND_PORT + "/").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
 
 volumes:
   db-data-dev:
+    name: isbnwatch-db-data-dev

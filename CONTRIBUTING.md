@@ -166,6 +166,10 @@ Use the helpers in `frontend/tests/fixtures.tsx`: `renderWithProviders` to rende
 
 Write the fewest tests that reach full coverage, each checking one thing.
 
+## Docker Compose
+
+Give every service's keys in the same order, leaving out the ones it doesn't use: `image` or `build`, `restart`, `init`, `ports`, `environment`, `volumes`, `depends_on`, `command`, `logging`, `healthcheck`, `profiles`. That reads as what runs, how it runs, what it's given, what it waits for, what it does, how it's watched, and when it's started. A merge that supplies one of these keys, such as `<<: *after-prestart` for `depends_on`, goes where that key would. In `docker-compose.dev.yml`, the shared merges such as `<<: *dev` come first.
+
 ## Traefik
 
 Traefik is the stack's only way in, in dev and prod alike: it publishes port 443 and routes each request by path, so the app, the API (`/api/v1`, `/docs`, `/redoc`), pgweb (`/pgweb/`) and Traefik's dashboard (`/dashboard/`) share one origin, `https://<DOMAIN>/`. Traefik only answers for `DOMAIN`, set in `.env` (`localhost` by default). Apart from the dev stack's database, no other service publishes a port, and the backend needs no CORS.
@@ -194,6 +198,7 @@ Settings are read from a `.env` file at the repository root. `ProjectSettings` a
 - `.env` holds your local values and is ignored by git. Never commit it.
 - `.env.example` is committed and lists every variable with a safe default or placeholder. Never put real secrets in it.
 - To get started, copy `.env.example` to `.env` and fill in your values.
+- `make docker-up-prod` refuses to start while a critical placeholder, such as `POSTGRES_PASSWORD`, still has its `.env.example` value in `.env`. When you add a placeholder that prod mustn't run with, add its name to `CRITICAL_PLACEHOLDERS` in the `Makefile`.
 - When you add, rename or remove a variable, update `.env.example`, the `config.py` that reads it, and the `environment:` of each service that reads it in `docker-compose.yml`, in the same pull request. Project and Postgres variables go in the `x-project-env` and `x-database-env` anchors.
 
 Each service gets only the variables it reads, never the whole `.env`, so a secret such as `POSTGRES_PASSWORD` or `EBAY_CLIENT_SECRET` only reaches the services that use it.

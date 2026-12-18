@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := help
 
-COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml
+# Dev also runs the `tools` profile (pgweb), which prod only starts on request.
+COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile tools
 COMPOSE_PROD := docker compose -f docker-compose.yml
 
 # Container targets run inside their service's container: a dev container, or
@@ -9,6 +10,20 @@ COMPOSE_PROD := docker compose -f docker-compose.yml
 .PHONY: _project-check_container
 _project-check_container:
 	@test -f /.dockerenv || { echo "Run this inside its service's container." >&2; exit 1; }
+
+# Placeholders in .env.example that prod must not run with. `docker-up-prod`
+# refuses to start while any of them still has its .env.example value in .env.
+CRITICAL_PLACEHOLDERS := PROJECT_EMAIL POSTGRES_PASSWORD
+
+.PHONY: _project-check_env
+_project-check_env:
+	@for var in $(CRITICAL_PLACEHOLDERS); do \
+		if [ "$$(sed -n "s/^$$var=//p" .env)" = "$$(sed -n "s/^$$var=//p" .env.example)" ]; then \
+			echo "Change $$var in .env: it still has the .env.example placeholder." >&2; \
+			failed=1; \
+		fi; \
+	done; \
+	[ -z "$$failed" ]
 
 .PHONY: help
 help: ## Show this help
@@ -142,7 +157,7 @@ traefik-generate_cert: _traefik-check_mkcert ## Generate a locally trusted certi
 .PHONY: docker-volumes-prod docker-up-dev docker-down-dev docker-restart-dev docker-up-prod docker-down-prod docker-restart-prod
 
 docker-volumes-prod: ## Create the external volumes prod needs, if missing
-	docker volume inspect db-data > /dev/null 2>&1 || docker volume create db-data
+	docker volume inspect isbnwatch-db-data > /dev/null 2>&1 || docker volume create isbnwatch-db-data
 
 docker-up-dev: ## Start the dev stack and wait until it is healthy
 	$(COMPOSE_DEV) up --build -d --wait
@@ -154,7 +169,7 @@ docker-restart-dev: ## Stop the dev stack, deleting its database, then start it 
 	$(MAKE) docker-down-dev
 	$(MAKE) docker-up-dev
 
-docker-up-prod: docker-volumes-prod ## Start the prod stack and wait until it is healthy
+docker-up-prod: _project-check_env docker-volumes-prod ## Start the prod stack and wait until it is healthy
 	$(COMPOSE_PROD) up --build -d --wait
 
 docker-down-prod: ## Stop the prod stack
