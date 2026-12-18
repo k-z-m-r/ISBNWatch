@@ -76,9 +76,9 @@ function renderRouter(
   return router;
 }
 
-/** Render `ui` alone inside the app's providers, with the toasts, at `/`. */
+/** Render `ui` alone inside the app's providers, with the toasts, at `/`, and return its router. */
 export function renderWithProviders(ui: ReactNode) {
-  renderRouter(() =>
+  return renderRouter(() =>
     createRouter({
       routeTree: createRootRoute({
         component: () => (
