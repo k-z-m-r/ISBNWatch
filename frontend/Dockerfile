@@ -43,8 +43,6 @@ RUN --mount=type=cache,target=/root/.npm \
 
 COPY frontend/ /src/frontend/
 
-# Vite reads `FRONTEND_` variables from the environment when it builds.
-ARG FRONTEND_API_URL
 RUN npm --prefix frontend run build
 
 # ==============================================================================
