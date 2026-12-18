@@ -38,13 +38,13 @@ backend-check: ## Type check the backend code with ty
 	uv run --locked --group dev --all-packages ty check backend
 
 backend-check_migrations: _project-check_container ## Check the migrations match the models, with Alembic, in the backend container
-	uv run --locked --directory backend alembic check
+	alembic -c backend/alembic.ini check
 
 backend-format: ## Format the backend code with Ruff
 	uv run --locked --group dev --all-packages ruff format backend
 
 backend-generate_migration: _project-check_container ## Generate a migration from the model changes, named by MESSAGE, with Alembic, in the backend container
-	uv run --locked --directory backend alembic revision --autogenerate -m "$(MESSAGE)"
+	alembic -c backend/alembic.ini revision --autogenerate -m "$(MESSAGE)"
 
 backend-lint: ## Lint the backend code with Ruff, applying safe fixes
 	uv run --locked --group dev --all-packages ruff check --fix backend
