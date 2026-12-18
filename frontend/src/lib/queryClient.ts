@@ -16,6 +16,10 @@ export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
+        // Reuse data loaded in the last 30 seconds instead of loading it again,
+        // such as a book a route's loader just loaded. Changes still reload
+        // what they change, through `invalidateQueries`.
+        staleTime: 30_000,
         // Retry what may pass next time, such as a dropped connection or a 5xx,
         // up to React Query's usual 3 times, but not what the API refused.
         retry: (failureCount, error) =>

@@ -1,7 +1,7 @@
 /** @file Dummy data, mocks and render helpers shared by the tests. */
 
 import { ChakraProvider } from "@chakra-ui/react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   type AnyRouter,
   createMemoryHistory,
@@ -37,10 +37,11 @@ export const book = {
   imageUrl: "https://example.com/cover.jpg",
 };
 
-/** An error like the API client throws for a response with this `detail`. */
-export function apiError(detail: unknown) {
+/** An error like the API client throws for a response with this `detail`, and this `status` if given. */
+export function apiError(detail: unknown, status?: number) {
   return new AxiosError("Request failed", undefined, undefined, null, {
     data: { detail },
+    status,
   } as AxiosResponse);
 }
 
@@ -53,10 +54,16 @@ export function mockService<Service extends object>(
   vi.spyOn(service, method as never).mockResolvedValue({ data } as never);
 }
 
-/** Render `router` inside the app's providers, without retrying failed calls, and return it. */
-function renderRouter(router: AnyRouter) {
+/**
+ * Render the router `createAppRouter` makes with the query client, inside the
+ * app's providers, without retrying failed calls, and return it.
+ */
+function renderRouter(
+  createAppRouter: (queryClient: QueryClient) => AnyRouter,
+) {
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false } });
+  const router = createAppRouter(queryClient);
   // The toasts outlive each test's render, so start without an earlier test's.
   toaster.remove();
   render(
@@ -71,7 +78,7 @@ function renderRouter(router: AnyRouter) {
 
 /** Render `ui` alone inside the app's providers, with the toasts, at `/`. */
 export function renderWithProviders(ui: ReactNode) {
-  renderRouter(
+  renderRouter(() =>
     createRouter({
       routeTree: createRootRoute({
         component: () => (
@@ -88,10 +95,11 @@ export function renderWithProviders(ui: ReactNode) {
 
 /** Render the app at `path`, whose root route renders the toasts, and return its router. */
 export function renderAt(path: string) {
-  return renderRouter(
+  return renderRouter((queryClient) =>
     createRouter({
       routeTree,
       history: createMemoryHistory({ initialEntries: [path] }),
+      context: { queryClient },
     }),
   );
 }

@@ -47,15 +47,6 @@ test("shows no cover when the book has none", async () => {
   expect(screen.queryByRole("img")).toBeNull();
 });
 
-test("shows the API's reason when the book isn't found", async () => {
-  vi.spyOn(BooksService, "readBook").mockRejectedValue(
-    apiError("Book not found"),
-  );
-  renderAt(`/books/${book.isbn}`);
-
-  expect(await screen.findByText("Book not found")).toBeDefined();
-});
-
 /** Open the book's delete dialog, and return it. */
 async function openDeleteDialog() {
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));

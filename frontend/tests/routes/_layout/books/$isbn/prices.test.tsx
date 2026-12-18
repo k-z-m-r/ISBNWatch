@@ -1,9 +1,12 @@
 /** @file Tests for the book's Prices tab. */
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
-import { PricesService } from "@/client";
+import { beforeEach, expect, test, vi } from "vitest";
+import { BooksService, PricesService } from "@/client";
 import { book, mockService, renderAt } from "../../../../fixtures";
+
+// The book's pages load the book first.
+beforeEach(() => mockService(BooksService, "readBook", book));
 
 /** A dummy price, as the API returns it. */
 function price(priceCents: number, shippingCents: number, timestamp: string) {
