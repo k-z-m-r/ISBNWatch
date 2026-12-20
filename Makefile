@@ -145,10 +145,10 @@ _traefik-check_mkcert:
 	@command -v mkcert >/dev/null || { echo "Install mkcert first." >&2; exit 1; }
 	@if [ "$$(uname -s)" = Linux ] && ! command -v certutil >/dev/null; then echo "Install certutil first (libnss3-tools on Debian and Ubuntu, nss-tools on Fedora)." >&2; exit 1; fi
 
-traefik-generate_cert: _traefik-check_mkcert ## Generate a locally trusted certificate for DOMAIN and localhost with mkcert
+traefik-generate_cert: _traefik-check_mkcert ## Generate a locally trusted certificate for TRAEFIK_DOMAIN and localhost with mkcert
 	mkcert -install
 	mkdir -p traefik/certs
-	set -a && . ./.env && set +a && mkcert -cert-file traefik/certs/cert.pem -key-file traefik/certs/key.pem "$$DOMAIN" localhost 127.0.0.1 ::1
+	set -a && . ./.env && set +a && mkcert -cert-file traefik/certs/cert.pem -key-file traefik/certs/key.pem "$$TRAEFIK_DOMAIN" localhost 127.0.0.1 ::1
 
 # ==============================================================================
 ##@ Docker

@@ -12,22 +12,35 @@ http:
         burst: 300
 
   routers:
+    # The app, on the "websecure" entrypoint.
     backend:
-      rule: Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`{{ env "BACKEND_API_STR" }}`) || PathPrefix(`/docs`) || PathPrefix(`/redoc`))
+      entryPoints: [websecure]
+      rule: Host(`{{ env "DOMAIN" }}`) && PathPrefix(`{{ env "BACKEND_API_STR" }}`)
       service: backend
-    pgweb:
-      rule: Host(`{{ env "DOMAIN" }}`) && PathPrefix(`/pgweb`)
-      service: pgweb
-    # The dashboard calls Traefik's API under /api. The backend's longer rule
-    # wins /api/v1, since Traefik ranks rules by length.
-    dashboard:
-      rule: Host(`{{ env "DOMAIN" }}`) && (PathPrefix(`/dashboard`) || PathPrefix(`/api`))
-      service: api@internal
     # The catch-all, so every other rule wins over it.
     frontend:
+      entryPoints: [websecure]
       rule: Host(`{{ env "DOMAIN" }}`)
       priority: 1
       service: frontend
+
+    # The admin tools, on the "traefik" entrypoint, which docker-compose.yml
+    # publishes on the host's loopback only. The docs call the API, so it's
+    # routed here too.
+    docs:
+      entryPoints: [traefik]
+      rule: PathPrefix(`/docs`) || PathPrefix(`/redoc`) || PathPrefix(`{{ env "BACKEND_API_STR" }}`)
+      service: backend
+    pgweb:
+      entryPoints: [traefik]
+      rule: PathPrefix(`/pgweb`)
+      service: pgweb
+    # The dashboard calls Traefik's API under /api. The docs router's longer
+    # rule wins /api/v1, since Traefik ranks rules by length.
+    dashboard:
+      entryPoints: [traefik]
+      rule: PathPrefix(`/dashboard`) || PathPrefix(`/api`)
+      service: api@internal
 
   services:
     backend:
