@@ -1,5 +1,6 @@
 """Routes for interests in tracking a book's price."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -17,6 +18,8 @@ from app.models.interests import (
 from app.models.pagination import Paginated
 from shared.models.books import Book
 from shared.models.interests import PriceInterest
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/interests", tags=["interests"])
 
@@ -57,12 +60,12 @@ def create_interests(
     }
 
     # Add an active interest for each store front that has none.
-    for store_front in store_fronts:
-        if store_front not in interests:
-            interests[store_front] = PriceInterest(
-                isbn=isbn, storeFront=store_front, active=True
-            )
-            session.add(interests[store_front])
+    new = [store_front for store_front in store_fronts if store_front not in interests]
+    for store_front in new:
+        interests[store_front] = PriceInterest(
+            isbn=isbn, storeFront=store_front, active=True
+        )
+        session.add(interests[store_front])
 
     # Save the new interests, unless another request saved the same ones first.
     try:
@@ -73,6 +76,8 @@ def create_interests(
             status_code=status.HTTP_409_CONFLICT, detail="Interest already exists"
         ) from error
 
+    for store_front in new:
+        logger.info("Tracking %s at %s", isbn, store_front)
     return [
         PriceInterestPublic.model_validate(interest, from_attributes=True)
         for interest in interests.values()
@@ -135,4 +140,8 @@ def update_interest(
             detail="The book already has an active interest at this store front",
         ) from error
 
+    if interest.active:
+        logger.info("Tracking %s at %s again", interest.isbn, interest.storeFront)
+    else:
+        logger.info("Stopped tracking %s at %s", interest.isbn, interest.storeFront)
     return PriceInterestPublic.model_validate(interest, from_attributes=True)

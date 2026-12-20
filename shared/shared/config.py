@@ -33,6 +33,8 @@ class ProjectSettings(BaseSettings):
     # Who to contact about this deployment's requests to other sites.
     PROJECT_EMAIL: EmailStr
 
+    PROJECT_LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+
 
 class DatabaseSettings(BaseSettings):
     """Settings for reaching the database."""

@@ -1,6 +1,7 @@
 """Book prices from eBay, through its Browse API."""
 
 import asyncio
+import logging
 import time
 from typing import Self, override
 
@@ -13,6 +14,8 @@ from scraper.scrapers.errors import (
     PriceScrapeError,
     ScraperNotConfiguredError,
 )
+
+logger = logging.getLogger(__name__)
 
 PRODUCTION_URL = "https://api.ebay.com"
 SANDBOX_URL = "https://api.sandbox.ebay.com"
@@ -159,4 +162,5 @@ class EbayScraper(PriceScraper):
             # Renew a minute early, so a token never expires mid-request.
             self._token_expires_at = time.monotonic() + body["expires_in"] - 60
 
+            logger.debug("Got a new eBay token")
             return token

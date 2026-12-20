@@ -74,14 +74,21 @@ def test_unknown_book(
     ],
 )
 def test_create_book_errors(
-    client: TestClient, transport: httpx.MockTransport, status_code: int
+    client: TestClient,
+    caplog: pytest.LogCaptureFixture,
+    transport: httpx.MockTransport,
+    status_code: int,
 ) -> None:
-    """Books Open Library can't provide aren't created."""
+    """Books Open Library can't provide aren't created, and its failures are logged."""
     app.dependency_overrides[get_http_client] = lambda: httpx.Client(
         transport=transport
     )
     response = client.post("/books/", json={"isbn": UNKNOWN_ISBN})
     assert response.status_code == status_code
+    # Only Open Library failing is logged, not an ISBN it can't provide.
+    assert ("Could not fetch" in caplog.text) == (
+        status_code == status.HTTP_502_BAD_GATEWAY
+    )
 
 
 def test_read_books(client: TestClient, session: Session) -> None:
