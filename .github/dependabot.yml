@@ -1,10 +1,12 @@
-# Opens one grouped PR per ecosystem each week.
+# Opens one grouped PR per ecosystem each week, against dev, since main only
+# takes merges from dev.
 # The cooldown waits for a release to be 7 days old before proposing it.
 version: 2
 
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     cooldown:
@@ -15,6 +17,7 @@ updates:
 
   - package-ecosystem: uv
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     cooldown:
@@ -25,6 +28,7 @@ updates:
 
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: dev
     schedule:
       interval: weekly
     cooldown:
@@ -42,6 +46,7 @@ updates:
       - /backend
       - /scraper
       - /frontend
+    target-branch: dev
     schedule:
       interval: weekly
     cooldown:
@@ -49,9 +54,19 @@ updates:
     groups:
       docker:
         patterns: ["*"]
+    ignore:
+      # Versions pinned by hand elsewhere too, so they're updated by hand: the
+      # Python minor version (.python-version), the uv minor version (`uv_build`
+      # in the pyproject.toml files) and Node (`node-version` in the workflows).
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: ghcr.io/astral-sh/uv
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: node
 
   - package-ecosystem: docker-compose
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     cooldown:
@@ -67,6 +82,7 @@ updates:
 
   - package-ecosystem: pre-commit
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
     cooldown:

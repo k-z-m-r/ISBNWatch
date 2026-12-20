@@ -20,6 +20,7 @@ dev = [
 ]
 
 [build-system]
+# The uv image's minor version in the Dockerfiles.
 requires = ["uv_build~=0.13.10"]
 build-backend = "uv_build"
 
