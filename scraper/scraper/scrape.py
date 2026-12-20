@@ -17,6 +17,7 @@ from scraper.scrapers.base import PriceScraper
 from scraper.scrapers.ebay import DAILY_SEARCH_LIMIT
 from scraper.scrapers.errors import BookNotFoundError, ScraperNotConfiguredError
 from scraper.scrapers.registry import get_scraper
+from shared.logging import configure_logging
 from shared.models import PriceHistory, PriceInterest
 from shared.models.types import StoreFront
 
@@ -134,8 +135,10 @@ async def run() -> None:
 
 def main() -> None:
     """Scrape and save the current prices once, outside the schedule."""
-    logging.basicConfig(level=logging.INFO)
+    # 1. Log in the format every service shares.
+    configure_logging("scraper", settings.PROJECT_LOG_LEVEL)
 
+    # 2. Scrape once, then close the database connections.
     async def scrape_once() -> None:
         try:
             await run()

@@ -10,6 +10,7 @@ from scraper.config import settings
 from scraper.db import engine
 from scraper.health import start_health_server
 from scraper.scrape import run
+from shared.logging import configure_logging
 
 logger = logging.getLogger(__name__)
 
@@ -62,22 +63,23 @@ async def schedule(interval_minutes: int, stop: asyncio.Event) -> None:
 
 def main() -> None:
     """Start the health server, then scrape on the configured interval."""
-    logging.basicConfig(level=logging.INFO)
-    stop = asyncio.Event()
+    # 1. Log in the format every service shares.
+    configure_logging("scraper", settings.PROJECT_LOG_LEVEL)
 
-    # One event loop for both, so the health server keeps answering while the
-    # scheduler runs.
+    # 2. Run the health server and the scheduler on one event loop, so the
+    # health server keeps answering while the scheduler runs.
+    stop = asyncio.Event()
     with asyncio.Runner() as runner:
-        # Finish the current run, then shut down, on SIGTERM from `docker stop`
-        # or SIGINT from watchfiles reloading in dev (or Ctrl+C).
+        # 3. Finish the current run, then shut down, on SIGTERM from
+        # `docker stop` or SIGINT from watchfiles reloading in dev (or Ctrl+C).
         for stop_signal in (signal.SIGINT, signal.SIGTERM):
             runner.get_loop().add_signal_handler(stop_signal, stop.set)
 
-        # Start answering health checks.
+        # 4. Start answering health checks.
         server = runner.run(start_health_server(settings.SCRAPER_HEALTH_PORT))
         logger.info("Health server listening on port %d", settings.SCRAPER_HEALTH_PORT)
 
-        # Scrape until stopped, then stop answering health checks.
+        # 5. Scrape until stopped, then stop answering health checks.
         try:
             runner.run(schedule(settings.SCRAPER_INTERVAL_MINUTES, stop))
         finally:
