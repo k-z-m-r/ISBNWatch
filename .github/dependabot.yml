@@ -1,5 +1,4 @@
-# Opens one grouped PR per ecosystem on the 1st and 15th of each month.
-# Cron can't express every other week, so this is the closest schedule.
+# Opens one grouped PR per ecosystem each week.
 # The cooldown waits for a release to be 7 days old before proposing it.
 version: 2
 
@@ -7,8 +6,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: cron
-      cronjob: "0 9 1,15 * *"
+      interval: weekly
     cooldown:
       default-days: 7
     groups:
@@ -18,8 +16,7 @@ updates:
   - package-ecosystem: uv
     directory: /
     schedule:
-      interval: cron
-      cronjob: "0 9 1,15 * *"
+      interval: weekly
     cooldown:
       default-days: 7
     groups:
@@ -29,8 +26,7 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: cron
-      cronjob: "0 9 1,15 * *"
+      interval: weekly
     cooldown:
       default-days: 7
     groups:
@@ -47,8 +43,7 @@ updates:
       - /scraper
       - /frontend
     schedule:
-      interval: cron
-      cronjob: "0 9 1,15 * *"
+      interval: weekly
     cooldown:
       default-days: 7
     groups:
@@ -58,8 +53,7 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule:
-      interval: cron
-      cronjob: "0 9 1,15 * *"
+      interval: weekly
     cooldown:
       default-days: 7
     groups:
@@ -74,8 +68,7 @@ updates:
   - package-ecosystem: pre-commit
     directory: /
     schedule:
-      interval: cron
-      cronjob: "0 9 1,15 * *"
+      interval: weekly
     cooldown:
       default-days: 7
     groups:
