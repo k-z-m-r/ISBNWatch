@@ -7,7 +7,7 @@ environment.
 
 from typing import Literal
 
-from pydantic import EmailStr, SecretStr, computed_field
+from pydantic import EmailStr, HttpUrl, SecretStr, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -32,6 +32,10 @@ class ProjectSettings(BaseSettings):
 
     # Who to contact about this deployment's requests to other sites.
     PROJECT_EMAIL: EmailStr
+
+    # Where this deployment's code lives, named in its requests to other sites.
+    # A fork points it at the fork.
+    PROJECT_URL: HttpUrl
 
     PROJECT_LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 

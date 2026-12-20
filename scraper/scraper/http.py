@@ -6,8 +6,7 @@ from scraper.config import settings
 
 # Identify ISBNWatch, with a link and a contact, to the stores it scrapes.
 USER_AGENT = (
-    f"{settings.PROJECT_NAME} "
-    f"(+https://github.com/k-z-m-r/ISBNWatch; {settings.PROJECT_EMAIL})"
+    f"{settings.PROJECT_NAME} (+{settings.PROJECT_URL}; {settings.PROJECT_EMAIL})"
 )
 
 
