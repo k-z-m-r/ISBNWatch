@@ -1,5 +1,7 @@
 """Tests for the price scraping job, against the live stores."""
 
+import logging
+
 import httpx
 import pytest
 from sqlmodel import col, select
@@ -27,10 +29,12 @@ async def test_scrape_prices(
     session: AsyncSession,
     book: Book,
     unconfigured: Settings,
+    caplog: pytest.LogCaptureFixture,
     transport: httpx.MockTransport | None,
     expected: list[str],
 ) -> None:
     """Active interests get a new price, and failed or unconfigured ones are skipped."""
+    caplog.set_level(logging.INFO, logger="scraper.scrape")
     session.add(
         Book(isbn=UNKNOWN_ISBN, title="Unknown", author="Unknown", imageUrl=None)
     )
@@ -57,3 +61,5 @@ async def test_scrape_prices(
     assert [price.isbn for price in added] == expected
     assert all(price.priceCents > 0 for price in added)
     assert all(price.listingUrl for price in added)
+    # The run ends with a summary.
+    assert "Saved" in caplog.text
