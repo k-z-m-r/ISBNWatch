@@ -6,6 +6,7 @@ x-project-env: &project-env
   ENVIRONMENT: prod
   PROJECT_NAME: ${PROJECT_NAME}
   PROJECT_EMAIL: ${PROJECT_EMAIL}
+  PROJECT_LOG_LEVEL: ${PROJECT_LOG_LEVEL}
 
 x-database-env: &database-env
   POSTGRES_DB: ${POSTGRES_DB}
