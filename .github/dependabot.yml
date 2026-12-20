@@ -1,0 +1,83 @@
+# Opens one grouped PR per ecosystem on the 1st and 15th of each month.
+# Cron can't express every other week, so this is the closest schedule.
+# The cooldown waits for a release to be 7 days old before proposing it.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: "0 9 1,15 * *"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: "0 9 1,15 * *"
+    cooldown:
+      default-days: 7
+    groups:
+      uv:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: cron
+      cronjob: "0 9 1,15 * *"
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # A new version changes the generated client: update it by hand, then run
+      # `make frontend-generate_client`.
+      - dependency-name: "@hey-api/openapi-ts"
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /scraper
+      - /frontend
+    schedule:
+      interval: cron
+      cronjob: "0 9 1,15 * *"
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: "0 9 1,15 * *"
+    cooldown:
+      default-days: 7
+    groups:
+      docker-compose:
+        patterns: ["*"]
+    ignore:
+      # A new major version needs the database dumped and restored, not just a
+      # new image.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: "0 9 1,15 * *"
+    cooldown:
+      default-days: 7
+    groups:
+      pre-commit:
+        patterns: ["*"]
