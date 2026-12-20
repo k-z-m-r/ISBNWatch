@@ -62,9 +62,9 @@ async def scrape_prices(
             try:
                 price = await scrapers[store_front].scrape(isbn, client)
             except BookNotFoundError:
-                logger.info("%s doesn't sell %s", store_front, isbn)
+                logger.debug("%s doesn't sell %s", store_front, isbn)
                 return None
-        logger.info(
+        logger.debug(
             "%s at %s is $%d.%02d + $%d.%02d shipping",
             isbn,
             store_front,
@@ -91,6 +91,12 @@ async def scrape_prices(
         if StoreFront(store_front) in scrapers
     ]
 
+    logger.info(
+        "Scraping %d active interests at %d store fronts",
+        len(interests),
+        len(scrapers),
+    )
+
     # Each run makes one eBay search per active eBay interest.
     ebay_interests = sum(store_front is StoreFront.EBAY for _, store_front in interests)
     runs_per_day = math.ceil(24 * 60 / settings.SCRAPER_INTERVAL_MINUTES)
@@ -111,20 +117,28 @@ async def scrape_prices(
     # once every task has finished. Each goes in its own savepoint, so a row that
     # fails, such as one whose book was deleted during the run, only rolls back
     # itself.
+    saved = not_sold = failed = 0
     for (isbn, store_front), result in zip(interests, results, strict=True):
         if isinstance(result, BaseException):
-            logger.error(
+            # The next run tries again, so one failure isn't an error.
+            logger.warning(
                 "Could not scrape %s from %s", isbn, store_front, exc_info=result
             )
-        elif result is not None:
+            failed += 1
+        elif result is None:
+            not_sold += 1
+        else:
             try:
                 async with session.begin_nested():
                     session.add(result)
+                saved += 1
             except IntegrityError:
                 logger.exception(
                     "Could not save the price of %s from %s", isbn, store_front
                 )
+                failed += 1
     await session.commit()
+    logger.info("Saved %d prices; %d not sold; %d failed", saved, not_sold, failed)
 
 
 async def run() -> None:

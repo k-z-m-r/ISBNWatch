@@ -1,5 +1,6 @@
 """Routes for books."""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -17,6 +18,8 @@ from app.services.openlibrary.errors import (
 from app.services.openlibrary.metadata import fetch_metadata
 from shared.models.books import Book
 from shared.models.types import ISBN
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/books", tags=["books"])
 
@@ -56,6 +59,9 @@ def create_book(
             detail="Open Library's record for this ISBN is incomplete",
         ) from error
     except OpenLibraryError as error:
+        logger.warning(
+            "Could not fetch %s from Open Library", book_in.isbn, exc_info=True
+        )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Could not reach Open Library",
@@ -72,6 +78,7 @@ def create_book(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         ) from error
 
+    logger.info('Added %s, "%s"', book.isbn, book.title)
     return BookPublic.model_validate(book, from_attributes=True)
 
 
@@ -144,4 +151,5 @@ def delete_book(isbn: ISBN, session: SessionDep) -> Message:
 
     session.delete(book)
     session.commit()
+    logger.info("Deleted %s", isbn)
     return Message(message="Book deleted")

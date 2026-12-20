@@ -4,6 +4,7 @@ Waits for the database to accept connections, then migrates it to the latest
 revision with Alembic.
 """
 
+import logging
 from pathlib import Path
 
 from alembic import command
@@ -14,6 +15,8 @@ from alembic.script import ScriptDirectory
 from app.core.config import settings
 from app.core.db import engine, wait_for_db
 from shared.logging import configure_logging
+
+logger = logging.getLogger(__name__)
 
 # `backend/alembic.ini`, found from this file so prestart works from any directory.
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
@@ -35,7 +38,10 @@ def main() -> None:
         current = MigrationContext.configure(connection).get_current_revision()
 
     # 4. Apply every revision between the two, in order.
-    if current != head:
+    if current == head:
+        logger.info("Database is up to date at %s", head)
+    else:
+        logger.info("Migrating the database from %s to %s", current, head)
         command.upgrade(config, "head")
 
 

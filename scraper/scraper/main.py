@@ -53,6 +53,7 @@ async def schedule(interval_minutes: int, stop: asyncio.Event) -> None:
         logger.info("Next scrape at %s UTC, in %d minutes", f"{due:%H:%M}", wait // 60)
         with suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), timeout=wait)
+            logger.info("Stopping")
             return
 
         try:
