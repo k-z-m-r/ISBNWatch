@@ -46,7 +46,7 @@ services:
     restart: unless-stopped
     # The only published port: every request reaches the stack through here.
     ports:
-      - "443:443"
+      - "${TRAEFIK_PORT}:443"
     # The values traefik/dynamic.yml reads with `{{ env "..." }}`.
     environment:
       DOMAIN: ${DOMAIN}
@@ -65,7 +65,8 @@ services:
     command:
       # Read the routes, middlewares and certificate from the dynamic config
       - --providers.file.filename=/etc/traefik/dynamic.yml
-      # Create an entrypoint "websecure" listening on port 443, the HTTPS standard
+      # Create an entrypoint "websecure" listening on port 443, the HTTPS standard,
+      # published on the host as TRAEFIK_PORT
       - --entrypoints.websecure.address=:443
       # Serve every route on it over HTTPS
       - --entrypoints.websecure.http.tls=true

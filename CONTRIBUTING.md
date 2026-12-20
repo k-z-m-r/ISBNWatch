@@ -178,11 +178,11 @@ Write the fewest tests that reach full coverage, each checking one thing.
 
 Give every service's keys in the same order, leaving out the ones it doesn't use: `image` or `build`, `restart`, `init`, `ports`, `environment`, `volumes`, `depends_on`, `command`, `logging`, `healthcheck`, `profiles`. That reads as what runs, how it runs, what it's given, what it waits for, what it does, how it's watched, and when it's started. A merge that supplies one of these keys, such as `<<: *after-prestart` for `depends_on`, goes where that key would. In `docker-compose.dev.yml`, the shared merges such as `<<: *dev` come first.
 
-CI runs the dev stack with `docker-compose.ci.yml` on top, through `make docker-up-ci` and `make docker-down-ci`. CI reaches the services with `docker compose exec`, so the file turns off Traefik (port 443 isn't always free on GitHub's runners) and pgweb, publishes no ports, and stops polling for file changes, which only Windows needs. Put any other change CI needs there.
+CI runs the dev stack with `docker-compose.ci.yml` on top, through `make docker-up-ci` and `make docker-down-ci`. CI reaches the services with `docker compose exec`, so the file turns off Traefik (its port isn't always free on GitHub's runners) and pgweb, publishes no ports, and stops polling for file changes, which only Windows needs. Put any other change CI needs there.
 
 ## Traefik
 
-Traefik is the stack's only way in, in dev and prod alike: it publishes port 443 and routes each request by path, so the app, the API (`/api/v1`, `/docs`, `/redoc`), pgweb (`/pgweb/`) and Traefik's dashboard (`/dashboard/`) share one origin, `https://<DOMAIN>/`. Traefik only answers for `DOMAIN`, set in `.env` (`localhost` by default). Apart from the dev stack's database, no other service publishes a port, and the backend needs no CORS.
+Traefik is the stack's only way in, in dev and prod alike: it publishes `TRAEFIK_PORT` and routes each request by path, so the app, the API (`/api/v1`, `/docs`, `/redoc`), pgweb (`/pgweb/`) and Traefik's dashboard (`/dashboard/`) share one origin, `https://<DOMAIN>:<TRAEFIK_PORT>/`. Traefik only answers for `DOMAIN`. Both are set in `.env`, `isbnwatch.localhost` and `443` by default, so the app is at `https://isbnwatch.localhost/` and leaves `localhost` free for anything else on the machine. Browsers send every `*.localhost` name to the machine itself. If something else already uses 443, set `TRAEFIK_PORT` to a free port, such as `8443`. Apart from the dev stack's database, no other service publishes a port, and the backend needs no CORS.
 
 Its routes, rate limit and certificate are in `traefik/dynamic.yml`. Traefik reads it as a Go template, filling in `{{ env "..." }}` values from the variables the `traefik` service gets in `docker-compose.yml`. To make a new service reachable, add a router and a service there, and add any variable they read to the `traefik` service's `environment:`.
 
@@ -225,12 +225,12 @@ BACKEND_API_STR=/api/v1
 ```
 
 - Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section). The exception is `DOMAIN`, in the `Project` section.
-- Keep the sections in the same order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
+- Order the sections as `docker-compose.yml` orders its services: Project first, since every service uses it, then each service's sections, from Traefik to PGWeb. Keep that order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
 - In `docker-compose.yml`, list each service's variables in the order they appear in `.env.example`.
 
 ### Ports
 
-Set each port once in `.env`. A service listens on that port inside the stack, Traefik routes to it there, and its healthcheck reads it from the environment, so no port is written into the code or the Compose files. The one exception is Traefik's 443, the HTTPS standard, which is the only port published on the host apart from the dev stack's database port, for local database tools.
+Set each port once in `.env`. A service listens on that port inside the stack, Traefik routes to it there, and its healthcheck reads it from the environment, so no port is written into the code or the Compose files. Traefik is the exception: it always listens on 443, the HTTPS standard, inside its container, and `TRAEFIK_PORT` only sets the host port it's published on. That's the only port published on the host, apart from the dev stack's database port, for local database tools. Never pass a `TRAEFIK_` variable into the `traefik` service's environment: Traefik reads those as its own settings.
 
 ## Pull requests
 
