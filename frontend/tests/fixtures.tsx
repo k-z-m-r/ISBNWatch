@@ -76,8 +76,8 @@ function renderRouter(
   return router;
 }
 
-/** Render `ui` alone inside the app's providers, with the toasts, at `/`, and return its router. */
-export function renderWithProviders(ui: ReactNode) {
+/** Render `ui` alone inside the app's providers, with the toasts, at `path`, and return its router. */
+export function renderWithProviders(ui: ReactNode, path = "/") {
   return renderRouter(() =>
     createRouter({
       routeTree: createRootRoute({
@@ -88,7 +88,7 @@ export function renderWithProviders(ui: ReactNode) {
           </>
         ),
       }),
-      history: createMemoryHistory({ initialEntries: ["/"] }),
+      history: createMemoryHistory({ initialEntries: [path] }),
     }),
   );
 }

@@ -122,9 +122,11 @@ test("hovering the chart shows each store's price and shipping", async () => {
   ).toBeDefined();
 });
 
-test("says so when the range has no prices", async () => {
+test("says so when the range has no prices, linking to the Tracking tab", async () => {
   mockService(PricesService, "readPrices", { ...book, storeFronts: [] });
   renderAt(`/books/${book.isbn}/prices`);
 
-  expect(await screen.findByText("No prices yet")).toBeDefined();
+  const message = await screen.findByText(/No prices yet/);
+  const link = within(message).getByRole("link", { name: "Tracking" });
+  expect(link.getAttribute("href")).toBe(`/books/${book.isbn}/tracking`);
 });

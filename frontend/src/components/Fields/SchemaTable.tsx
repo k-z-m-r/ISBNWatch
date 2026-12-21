@@ -20,6 +20,7 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { formatValue } from "@/lib/format";
 import { Link } from "@/components/Common/Link";
@@ -94,6 +95,20 @@ export function SchemaTable<
     // Keep showing the last page while the next one loads.
     placeholderData: keepPreviousData,
   });
+
+  // A page past the end, as after the last item on it is deleted or from an old
+  // link, goes to the last page instead, in place of the URL.
+  const lastPage =
+    query.data && Math.max(1, Math.ceil(query.data.count / PER_PAGE));
+  useEffect(() => {
+    if (lastPage !== undefined && page > lastPage) {
+      navigate({
+        to: ".",
+        search: (current) => ({ ...current, page: lastPage }),
+        replace: true,
+      });
+    }
+  }, [lastPage, page, navigate]);
 
   return (
     <QueryResult query={query}>

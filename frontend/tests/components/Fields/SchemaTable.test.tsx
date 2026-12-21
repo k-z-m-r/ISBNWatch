@@ -28,13 +28,14 @@ function countOptions(count: number) {
   }));
 }
 
-/** Render a table of `ThingSchema`'s name column, a page at a time from `options`, and return its router. */
+/** Render a table of `ThingSchema`'s name column, a page at a time from `options`, at `path`, and return its router. */
 function renderThingTable(
   options: ReturnType<typeof thingOptions>,
   handlers: {
     link?: (item: typeof thing) => LinkOptions;
     onRowHover?: (item: typeof thing) => void;
   } = {},
+  path = "/",
 ) {
   return renderWithProviders(
     <SchemaTable
@@ -43,6 +44,7 @@ function renderThingTable(
       options={options}
       {...handlers}
     />,
+    path,
   );
 }
 
@@ -86,6 +88,17 @@ test("the pager loads the page it changes to", async () => {
   await waitFor(() =>
     expect(options).toHaveBeenCalledWith({ query: { offset: 20, limit: 20 } }),
   );
+});
+
+test("a page past the end goes to the last page, in place of the URL", async () => {
+  const options = countOptions(21);
+  const router = renderThingTable(options, {}, "/?page=99");
+
+  await waitFor(() =>
+    expect(options).toHaveBeenCalledWith({ query: { offset: 20, limit: 20 } }),
+  );
+  expect(router.state.location.search).toEqual({ page: 2 });
+  expect(router.history.length).toBe(1);
 });
 
 test("says so when there are no results", async () => {
