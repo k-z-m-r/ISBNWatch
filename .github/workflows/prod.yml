@@ -1,0 +1,42 @@
+name: Prod
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions: {}
+
+jobs:
+  stack:
+    name: Stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Throwaway values, living only as long as the job: the placeholders
+      # `make docker-up-prod` refuses, and a port that's free on GitHub's
+      # runners, where 443 isn't always.
+      - name: Create the environment file
+        run: |
+          sed \
+            -e "s/^PROJECT_EMAIL=.*/PROJECT_EMAIL=ci@example.org/" \
+            -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
+            -e "s/^TRAEFIK_PORT=.*/TRAEFIK_PORT=8443/" \
+            .env.example > .env
+
+      # Builds the prod images and waits until every service is healthy.
+      - name: Start the prod stack
+        run: make docker-up-prod
+
+      - name: Show the prod stack's logs
+        if: failure()
+        run: docker compose -f docker-compose.yml logs
+
+      - name: Stop the prod stack
+        if: always()
+        run: make docker-down-prod
