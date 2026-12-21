@@ -7,7 +7,7 @@ import { SchemaTable } from "@/components/Fields/SchemaTable";
 import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
 
 /** A dummy item of `ThingSchema`. */
-const thing = { name: "Widget", note: "Shiny" };
+const thing = { id: "1", name: "Widget", note: "Shiny" };
 
 /** Dummy list options, like the generated ones, whose call answers with `queryFn`. */
 function thingOptions(queryFn: () => Promise<unknown>) {

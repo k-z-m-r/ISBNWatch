@@ -55,7 +55,8 @@ type ListOptions<Item> = (options: {
 /** The props of `SchemaTable`. */
 export type SchemaTableProps<
   Schema extends ObjectSchema,
-  Item extends Record<PropertyName<Schema>, unknown>,
+  // Each row is keyed by its item's `id`.
+  Item extends Record<PropertyName<Schema>, unknown> & { id: string },
 > = {
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
@@ -80,7 +81,7 @@ export type SchemaTableProps<
  */
 export function SchemaTable<
   Schema extends ObjectSchema,
-  Item extends Record<PropertyName<Schema>, unknown>,
+  Item extends Record<PropertyName<Schema>, unknown> & { id: string },
 >({
   schema,
   fields,
@@ -129,10 +130,9 @@ export function SchemaTable<
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {data.items.map((item, index) => (
+                {data.items.map((item) => (
                   <Table.Row
-                    // biome-ignore lint/suspicious/noArrayIndexKey: rows have no key the schema guarantees.
-                    key={index}
+                    key={item.id}
                     cursor={link && "pointer"}
                     onClick={link && (() => navigate(link(item)))}
                     onMouseEnter={onRowHover && (() => onRowHover(item))}
