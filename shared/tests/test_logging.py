@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from shared.logging import configure_logging
+from shared.logging import configure_logging, log_as
 
 
 def test_configure_logging(capsys: pytest.CaptureFixture[str]) -> None:
@@ -19,3 +19,21 @@ def test_configure_logging(capsys: pytest.CaptureFixture[str]) -> None:
         r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d{4} INFO \[test demo\] Added Dune\n",
         capsys.readouterr().err,
     )
+
+
+@pytest.mark.parametrize(
+    ("level", "expected"),
+    [("INFO", []), ("DEBUG", ["DEBUG [test chatty] Request sent"])],
+)
+def test_log_as(
+    capsys: pytest.CaptureFixture[str], level: str, expected: list[str]
+) -> None:
+    """A logger's INFO lines logged as DEBUG only show at DEBUG."""
+    configure_logging("test", level)
+    log_as("chatty", "DEBUG")
+
+    logging.getLogger("chatty").info("Request sent")
+
+    # Each line without its time.
+    lines = capsys.readouterr().err.splitlines()
+    assert [line.split(" ", 1)[1] for line in lines] == expected
