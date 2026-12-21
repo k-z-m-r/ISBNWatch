@@ -11,7 +11,7 @@ jobs:
   prek:
     name: Prek
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -35,7 +35,7 @@ jobs:
   zizmor:
     name: Zizmor
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
