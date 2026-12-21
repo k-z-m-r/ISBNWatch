@@ -59,7 +59,12 @@ async function saveAfterClicking(
   renderAt(`/books/${book.isbn}/tracking`);
   await screen.findByRole("checkbox", { name: "eBay" });
   for (const store of stores) {
-    fireEvent.click(screen.getByRole("checkbox", { name: store }));
+    const box = screen.getByRole("checkbox", { name: store });
+    const root = box.closest("[data-state]") as HTMLElement;
+    const before = root.dataset.state;
+    fireEvent.click(box);
+    // The checkbox group updates its state after the click, so wait for it.
+    await waitFor(() => expect(root.dataset.state).not.toBe(before));
   }
   fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 }
