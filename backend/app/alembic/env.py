@@ -1,7 +1,5 @@
 """Alembic environment: runs migrations against the database in the settings."""
 
-from logging.config import fileConfig
-
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
@@ -10,9 +8,6 @@ from app.core.config import settings
 from shared import models  # noqa: F401 (registers the tables)
 
 config = context.config
-
-assert config.config_file_name is not None
-fileConfig(config.config_file_name)
 
 target_metadata = SQLModel.metadata
 
