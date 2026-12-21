@@ -11,6 +11,7 @@ import {
 /** The route for `/books`. */
 export const Route = createFileRoute("/_layout/books/")({
   component: BooksIndex,
+  head: () => ({ meta: [{ title: "Books · ISBNWatch" }] }),
   validateSearch: validatePageSearch,
 });
 

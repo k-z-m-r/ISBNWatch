@@ -12,6 +12,7 @@ import { SchemaForm } from "@/components/Fields/SchemaForm";
 /** The route for `/books/new`. */
 export const Route = createFileRoute("/_layout/books/new")({
   component: BooksNew,
+  head: () => ({ meta: [{ title: "Add a book · ISBNWatch" }] }),
 });
 
 /** A form that adds a book by its ISBN, then goes to the book's page. The query client toasts whether it worked. */

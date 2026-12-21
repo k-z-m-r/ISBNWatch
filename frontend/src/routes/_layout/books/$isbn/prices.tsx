@@ -24,6 +24,7 @@ import {
 } from "recharts";
 import { pricesReadPricesOptions } from "@/client/@tanstack/react-query.gen";
 import type { PricePoint, StoreFront } from "@/client/types.gen";
+import { Link as RouterLink } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
 
 /** The route for `/books/$isbn/prices`. */
@@ -151,7 +152,13 @@ function BooksIsbnPrices() {
       <QueryResult query={query}>
         {() =>
           rows.length === 0 ? (
-            <Text color="fg.muted">No prices yet</Text>
+            <Text color="fg.muted">
+              No prices yet. Track this book at a store on the{" "}
+              <RouterLink to="/books/$isbn/tracking" params={{ isbn }}>
+                Tracking
+              </RouterLink>{" "}
+              tab.
+            </Text>
           ) : (
             <>
               <Chart.Root maxH="sm" chart={chart}>

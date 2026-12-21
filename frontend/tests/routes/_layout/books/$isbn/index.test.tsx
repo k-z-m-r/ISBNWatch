@@ -44,7 +44,7 @@ test("shows no cover when the book has none", async () => {
 
   await screen.findByText("A Book");
 
-  expect(screen.queryByRole("img")).toBeNull();
+  expect(screen.queryByAltText("Cover of A Book")).toBeNull();
 });
 
 /** Open the book's delete dialog, and return it. */

@@ -20,6 +20,7 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { formatValue } from "@/lib/format";
 import { Link } from "@/components/Common/Link";
@@ -54,7 +55,8 @@ type ListOptions<Item> = (options: {
 /** The props of `SchemaTable`. */
 export type SchemaTableProps<
   Schema extends ObjectSchema,
-  Item extends Record<PropertyName<Schema>, unknown>,
+  // Each row is keyed by its item's `id`.
+  Item extends Record<PropertyName<Schema>, unknown> & { id: string },
 > = {
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
@@ -79,7 +81,7 @@ export type SchemaTableProps<
  */
 export function SchemaTable<
   Schema extends ObjectSchema,
-  Item extends Record<PropertyName<Schema>, unknown>,
+  Item extends Record<PropertyName<Schema>, unknown> & { id: string },
 >({
   schema,
   fields,
@@ -94,6 +96,20 @@ export function SchemaTable<
     // Keep showing the last page while the next one loads.
     placeholderData: keepPreviousData,
   });
+
+  // A page past the end, as after the last item on it is deleted or from an old
+  // link, goes to the last page instead, in place of the URL.
+  const lastPage =
+    query.data && Math.max(1, Math.ceil(query.data.count / PER_PAGE));
+  useEffect(() => {
+    if (lastPage !== undefined && page > lastPage) {
+      navigate({
+        to: ".",
+        search: (current) => ({ ...current, page: lastPage }),
+        replace: true,
+      });
+    }
+  }, [lastPage, page, navigate]);
 
   return (
     <QueryResult query={query}>
@@ -114,10 +130,9 @@ export function SchemaTable<
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {data.items.map((item, index) => (
+                {data.items.map((item) => (
                   <Table.Row
-                    // biome-ignore lint/suspicious/noArrayIndexKey: rows have no key the schema guarantees.
-                    key={index}
+                    key={item.id}
                     cursor={link && "pointer"}
                     onClick={link && (() => navigate(link(item)))}
                     onMouseEnter={onRowHover && (() => onRowHover(item))}

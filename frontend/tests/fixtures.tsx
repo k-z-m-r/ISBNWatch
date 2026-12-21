@@ -1,9 +1,9 @@
 /** @file Dummy data, mocks and render helpers shared by the tests. */
 
 import { ChakraProvider } from "@chakra-ui/react";
-import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import {
-  type AnyRouter,
+  type AnyRoute,
   createMemoryHistory,
   createRootRoute,
   createRouter,
@@ -55,17 +55,26 @@ export function mockService<Service extends object>(
 }
 
 /**
- * Render the router `createAppRouter` makes with the query client, inside the
- * app's providers, without retrying failed calls, and return it.
+ * Render `routeTree` at `path`, inside the app's providers, and return its
+ * router. Its loaders get the query client, which doesn't retry failed calls.
  */
-function renderRouter(
-  createAppRouter: (queryClient: QueryClient) => AnyRouter,
-) {
+function renderRoutes(routeTree: AnyRoute, path: string) {
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false } });
-  const router = createAppRouter(queryClient);
+
+  const router = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [path] }),
+    context: { queryClient },
+  });
+
   // The toasts outlive each test's render, so start without an earlier test's.
   toaster.remove();
+
+  // jsdom doesn't implement scrolling, and the router scrolls on every
+  // navigation, so jsdom would log "Not implemented: window.scrollTo" each time.
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+
   render(
     <ChakraProvider value={system}>
       <QueryClientProvider client={queryClient}>
@@ -73,33 +82,25 @@ function renderRouter(
       </QueryClientProvider>
     </ChakraProvider>,
   );
+
   return router;
 }
 
-/** Render `ui` alone inside the app's providers, with the toasts, at `/`, and return its router. */
-export function renderWithProviders(ui: ReactNode) {
-  return renderRouter(() =>
-    createRouter({
-      routeTree: createRootRoute({
-        component: () => (
-          <>
-            {ui}
-            <Toaster />
-          </>
-        ),
-      }),
-      history: createMemoryHistory({ initialEntries: ["/"] }),
-    }),
-  );
+/** Render `ui` alone inside the app's providers, with the toasts, at `path`, and return its router. */
+export function renderWithProviders(ui: ReactNode, path = "/") {
+  const root = createRootRoute({
+    component: () => (
+      <>
+        {ui}
+        <Toaster />
+      </>
+    ),
+  });
+
+  return renderRoutes(root, path);
 }
 
 /** Render the app at `path`, whose root route renders the toasts, and return its router. */
 export function renderAt(path: string) {
-  return renderRouter((queryClient) =>
-    createRouter({
-      routeTree,
-      history: createMemoryHistory({ initialEntries: [path] }),
-      context: { queryClient },
-    }),
-  );
+  return renderRoutes(routeTree, path);
 }

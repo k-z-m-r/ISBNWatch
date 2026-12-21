@@ -7,15 +7,16 @@ import { booksReadBookOptions } from "@/client/@tanstack/react-query.gen";
 import { RouteTabs } from "@/components/Common/RouteTabs";
 
 /**
- * The route for `/books/$isbn` and the pages under it. It loads the book first,
- * showing the not-found page when the ISBN isn't valid or no book has it.
+ * The route for `/books/$isbn` and the pages under it, titled with the book's
+ * title. It loads the book first, showing the not-found page when the ISBN
+ * isn't valid or no book has it.
  */
 export const Route = createFileRoute("/_layout/books/$isbn")({
   component: BooksIsbnRoute,
   loader: async ({ context: { queryClient }, params: { isbn } }) => {
     try {
       // Reuse the book if it's already cached, as when switching its tabs.
-      await queryClient.query({
+      return await queryClient.query({
         ...booksReadBookOptions({ path: { isbn } }),
         staleTime: "static",
       });
@@ -28,6 +29,10 @@ export const Route = createFileRoute("/_layout/books/$isbn")({
       // Any other failure shows on the page, as failed loads do.
     }
   },
+  // Without the book, the root route's title stays.
+  head: ({ loaderData }) => ({
+    meta: loaderData ? [{ title: `${loaderData.title} · ISBNWatch` }] : [],
+  }),
 });
 
 /** Tabs linking to the book's info, its prices and where they're tracked, above the current page. */
