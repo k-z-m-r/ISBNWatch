@@ -222,6 +222,8 @@ Give every service's keys in the same order, leaving out the ones it doesn't use
 
 CI runs the dev stack with `docker-compose.ci.yml` on top, through `make docker-up-ci` and `make docker-down-ci`. CI reaches the services with `docker compose exec`, so the file turns off Traefik (its port isn't always free on GitHub's runners) and pgweb, publishes no ports, and stops polling for file changes, which only Windows needs. Put any other change CI needs there.
 
+CI also checks the prod stack, in `.github/workflows/dynamic.yml`'s `prod` job, on every PR: it builds it and starts it with `make docker-up-prod`, on port 8443 with throwaway values for the placeholders, and fails if a service doesn't get healthy. It doesn't test what the stack does.
+
 ## Traefik
 
 Traefik is the stack's only way in, in dev and prod alike: it publishes `TRAEFIK_PORT` and routes each request by path, so the app and its API (`/api/v1`) share one origin, `https://<TRAEFIK_DOMAIN>:<TRAEFIK_PORT>/`. Traefik only answers for `TRAEFIK_DOMAIN`. Both are set in `.env`, `isbnwatch.localhost` and `443` by default, so the app is at `https://isbnwatch.localhost/` and leaves `localhost` free for anything else on the machine. Browsers send every `*.localhost` name to the machine itself. If something else already uses 443, set `TRAEFIK_PORT` to a free port, such as `8443`. Apart from the dev stack's database, no other service publishes a port, and the backend needs no CORS.
