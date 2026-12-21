@@ -1,5 +1,7 @@
 """Entry point for the ISBNWatch FastAPI application."""
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
@@ -23,14 +25,21 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 # 1. Log in the format every service shares.
 configure_logging("backend", settings.PROJECT_LOG_LEVEL)
 
-# 2. Create the app, with its OpenAPI schema under the API's prefix.
+# 2. Send uvicorn's lines to the shared format, instead of the handlers
+# `fastapi run` gives its loggers.
+for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+    uvicorn_logger = logging.getLogger(name)
+    uvicorn_logger.handlers.clear()
+    uvicorn_logger.propagate = True
+
+# 3. Create the app, with its OpenAPI schema under the API's prefix.
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.BACKEND_API_STR}/openapi.json",
     generate_unique_id_function=custom_generate_unique_id,
 )
 
-# 3. Add each group of routes under the API's prefix.
+# 4. Add each group of routes under the API's prefix.
 app.include_router(books.router, prefix=settings.BACKEND_API_STR)
 app.include_router(prices.router, prefix=settings.BACKEND_API_STR)
 app.include_router(interests.router, prefix=settings.BACKEND_API_STR)
