@@ -37,3 +37,10 @@ test("changing the page puts it in the URL", async () => {
     expect(router.state.location.search).toEqual({ page: 2 }),
   );
 });
+
+test("titles the page", async () => {
+  mockService(BooksService, "readBooks", { count: 0, items: [] });
+  renderAt("/books");
+
+  await waitFor(() => expect(document.title).toBe("Books · ISBNWatch"));
+});

@@ -20,3 +20,9 @@ test("creating a book says so and goes to its page", async () => {
   );
   expect(screen.getByText("Book added")).toBeDefined();
 });
+
+test("titles the page", async () => {
+  renderAt("/books/new");
+
+  await waitFor(() => expect(document.title).toBe("Add a book · ISBNWatch"));
+});
