@@ -1,8 +1,6 @@
 name: Dynamic Analysis
 
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions: {}
