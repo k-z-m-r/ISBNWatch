@@ -1,6 +1,28 @@
 # Contributing to ISBNWatch
 
-Thanks for your interest in contributing! This guide covers the conventions the project follows.
+## Workflow
+
+Branch from `dev`, and open your pull request into `dev`. `main` only takes merges from `dev`, for releases.
+
+Before opening it, run `make project-prek`, which lints, formats, type checks and spell checks everything, and the tests of each package you changed. CI runs the same checks on every pull request.
+
+## Where things are documented
+
+| Topic | Where |
+|---|---|
+| Running prod: settings, eBay keys, admin tools, backups, logs, upgrading | [`docs/deployment.md`](docs/deployment.md) |
+| The workspace, Make targets, dev containers | [`docs/development.md`](docs/development.md) |
+| Pinning and updating dependencies | [`docs/dependencies.md`](docs/dependencies.md) |
+| Environment variables, `.env`, ports | [`docs/environment.md`](docs/environment.md) |
+| Docker Compose conventions, the CI stacks | [`docs/docker-compose.md`](docs/docker-compose.md) |
+| Traefik, routing, certificates | [`docs/traefik.md`](docs/traefik.md) |
+| Logging | [`docs/logging.md`](docs/logging.md) |
+| Models | [`docs/models.md`](docs/models.md) |
+| Writing tests | [`docs/testing.md`](docs/testing.md) |
+| The API, migrations | [`backend/README.md`](backend/README.md) |
+| What the services share | [`shared/README.md`](shared/README.md) |
+| Scrapers, adding a store | [`scraper/README.md`](scraper/README.md) |
+| The frontend | [`frontend/README.md`](frontend/README.md) |
 
 ## Spell checking
 
