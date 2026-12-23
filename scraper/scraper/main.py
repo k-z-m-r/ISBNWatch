@@ -17,6 +17,11 @@ logger = logging.getLogger(__name__)
 # Scrapes are due every interval, counted from this time.
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
+# The longest single wait for a scrape, in seconds. Re-reading the clock after
+# each keeps scrapes on time where a long wait drifts from the wall clock, as in
+# Docker Desktop's VM.
+MAX_WAIT_SECONDS = 60
+
 
 def next_scrape(now: datetime, interval_minutes: int) -> datetime:
     """Find when the next scrape is due.
@@ -40,7 +45,8 @@ async def schedule(interval_minutes: int, stop: asyncio.Event) -> None:
 
     Nothing is scraped at start: the first run waits for the next scrape time,
     and a missed one is skipped. A failed run is logged, and the next one still
-    happens on time.
+    happens on time. It waits in steps of up to `MAX_WAIT_SECONDS`, re-reading
+    the clock after each, so a long wait doesn't drift from the wall clock.
 
     Args:
         interval_minutes: The minutes between scrapes.
@@ -50,11 +56,18 @@ async def schedule(interval_minutes: int, stop: asyncio.Event) -> None:
         now = datetime.now(UTC)
         due = next_scrape(now, interval_minutes)
         wait = (due - now).total_seconds()
-        logger.info("Next scrape at %s UTC, in %d minutes", f"{due:%H:%M}", wait // 60)
-        with suppress(TimeoutError):
-            await asyncio.wait_for(stop.wait(), timeout=wait)
-            logger.info("Stopping")
-            return
+        logger.info(
+            "Next scrape at %s UTC, in %d minutes", f"{due:%H:%M}", round(wait / 60)
+        )
+
+        # Wait in steps until the clock reaches the scrape time.
+        while (remaining := (due - datetime.now(UTC)).total_seconds()) > 0:
+            with suppress(TimeoutError):
+                await asyncio.wait_for(
+                    stop.wait(), timeout=min(remaining, MAX_WAIT_SECONDS)
+                )
+                logger.info("Stopping")
+                return
 
         try:
             await run()
