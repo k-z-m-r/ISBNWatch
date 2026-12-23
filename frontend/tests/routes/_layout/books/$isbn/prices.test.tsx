@@ -139,6 +139,27 @@ test("hovering the chart shows each store's price and shipping", async () => {
   ).toBeDefined();
 });
 
+test("a store no longer tracked drops out of the chart after its last check", async () => {
+  // eBay's one price is before Barnes and Noble's last, and eBay is untracked.
+  mockService(InterestsService, "readInterests", {
+    count: 1,
+    items: [interest("Barnes and Noble")],
+  });
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  await screen.findByRole("row", { name: /eBay/ });
+
+  // Toward the right of the chart, past every price.
+  const chart = document.querySelector(".recharts-wrapper");
+  fireEvent.mouseMove(chart as Element, { clientX: 550, clientY: 150 });
+
+  expect(
+    await screen.findByText("$11.99 ($11.99 + $0.00 shipping)"),
+  ).toBeDefined();
+  expect(screen.queryByText("$15.98 ($11.99 + $3.99 shipping)")).toBeNull();
+});
+
 test("says so when the range has no prices, linking to the Tracking tab", async () => {
   mockService(PricesService, "readPrices", { ...book, storeFronts: [] });
   renderAt(`/books/${book.isbn}/prices`);

@@ -52,6 +52,17 @@ const STORE_FRONT_COLORS: Record<StoreFront, string> = {
 /** A moment a price was fetched, with every store's latest price then. */
 type Row = Partial<Record<StoreFront, PricePoint>> & { time: number };
 
+/** The newest of a store's prices, or `undefined` if it has none. */
+function newest(prices: PricePoint[]): PricePoint | undefined {
+  return prices.reduce<PricePoint | undefined>(
+    (found, price) =>
+      found && Date.parse(found.timestamp) >= Date.parse(price.timestamp)
+        ? found
+        : price,
+    undefined,
+  );
+}
+
 /** Local midnight at the start of a `YYYY-MM-DD` day, `days` days later. */
 function startOfDay(day: string, days = 0): Date {
   const date = new Date(`${day}T00:00`);
@@ -99,6 +110,7 @@ function BooksIsbnPrices() {
       },
     }),
   );
+
   // The store fronts the book is tracked at: a book has a handful at most.
   // Until they load, none counts as tracked.
   const interests = useQuery(
@@ -110,23 +122,47 @@ function BooksIsbnPrices() {
     interests.data?.items.map((interest) => interest.storeFront),
   );
 
-  // A row per price, oldest first, each with every store's latest price then:
-  // a price holds until the next check.
-  const latest: Partial<Record<StoreFront, PricePoint>> = {};
-  const rows = (query.data?.storeFronts ?? [])
+  const storeFronts = query.data?.storeFronts ?? [];
+
+  // When each store was last checked.
+  const lastChecked = new Map(
+    storeFronts.map(({ storeFront, prices }) => [
+      storeFront,
+      Date.parse(newest(prices)?.timestamp ?? ""),
+    ]),
+  );
+
+  // Every price, oldest first, with its store.
+  const timeline = storeFronts
     .flatMap(({ storeFront, prices }) =>
       prices.map((price) => ({ storeFront, price })),
     )
     .sort(
       (a, b) => Date.parse(a.price.timestamp) - Date.parse(b.price.timestamp),
-    )
-    .map(({ storeFront, price }): Row => {
-      latest[storeFront] = price;
-      return { time: Date.parse(price.timestamp), ...latest };
-    });
+    );
+
+  // A row per price, each with every store's latest price then: a price holds
+  // until the store's next check. A store no longer tracked has no next check,
+  // so it drops out after its last one.
+  const latest: Partial<Record<StoreFront, PricePoint>> = {};
+  const rows = timeline.map(({ storeFront, price }): Row => {
+    latest[storeFront] = price;
+    const time = Date.parse(price.timestamp);
+
+    const row: Row = { time };
+    const held = Object.entries(latest) as [StoreFront, PricePoint][];
+    for (const [store, heldPrice] of held) {
+      const lastCheck = lastChecked.get(store) ?? 0;
+      if (tracked.has(store) || time <= lastCheck) {
+        row[store] = heldPrice;
+      }
+    }
+    return row;
+  });
+
   const chart = useChart<Row>({
     data: rows,
-    series: (query.data?.storeFronts ?? []).map(({ storeFront }) => ({
+    series: storeFronts.map(({ storeFront }) => ({
       name: storeFront,
       color: STORE_FRONT_COLORS[storeFront],
     })),
@@ -246,11 +282,15 @@ function BooksIsbnPrices() {
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
-                  {/* After the rows, `latest` holds each store's last price. */}
-                  {(Object.entries(latest) as [StoreFront, PricePoint][]).map(
-                    ([store, price]) => (
-                      <Table.Row key={store}>
-                        <Table.Cell>{store}</Table.Cell>
+                  {storeFronts.map(({ storeFront, prices }) => {
+                    const price = newest(prices);
+                    if (price === undefined) {
+                      return null;
+                    }
+
+                    return (
+                      <Table.Row key={storeFront}>
+                        <Table.Cell>{storeFront}</Table.Cell>
                         <Table.Cell>{formatCents(price.totalCents)}</Table.Cell>
                         <Table.Cell>{formatCents(price.priceCents)}</Table.Cell>
                         <Table.Cell>
@@ -269,8 +309,8 @@ function BooksIsbnPrices() {
                           </Link>
                         </Table.Cell>
                       </Table.Row>
-                    ),
-                  )}
+                    );
+                  })}
                 </Table.Body>
               </Table.Root>
             </>
