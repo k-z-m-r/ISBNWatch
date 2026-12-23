@@ -130,13 +130,36 @@ test("hovering the chart shows each store's price and shipping", async () => {
   renderAt(`/books/${book.isbn}/prices`);
   await screen.findByRole("row", { name: /eBay/ });
 
-  // Toward the right of the chart, past every price.
+  // Toward the right of the chart, past every price. eBay is still tracked, so
+  // its one price holds until now.
   const chart = document.querySelector(".recharts-wrapper");
   fireEvent.mouseMove(chart as Element, { clientX: 550, clientY: 150 });
 
   expect(
     await screen.findByText("$15.98 ($11.99 + $3.99 shipping)"),
   ).toBeDefined();
+});
+
+test("a tracked store's line runs from its one price to now", async () => {
+  mockService(PricesService, "readPrices", {
+    ...book,
+    storeFronts: [
+      {
+        storeFront: "eBay",
+        prices: [price(1199, 399, "2026-01-01T00:00:05Z")],
+      },
+    ],
+  });
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  await screen.findByRole("row", { name: /eBay/ });
+
+  // One point alone draws no line: a line needs a second point, at now.
+  await waitFor(() =>
+    expect(
+      document.querySelector(".recharts-line-curve")?.getAttribute("d"),
+    ).toMatch(/L/),
+  );
 });
 
 test("a store no longer tracked drops out of the chart after its last check", async () => {

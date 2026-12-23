@@ -160,6 +160,27 @@ function BooksIsbnPrices() {
     return row;
   });
 
+  // The chart runs to now, or to the end of the range's last day if that's
+  // earlier. An `until` that isn't a day is ignored, as the API ignores it.
+  const now = Date.now();
+  const rangeEnd = until ? startOfDay(until, 1).getTime() : now;
+  const end = Math.min(now, Number.isNaN(rangeEnd) ? now : rangeEnd);
+
+  // A last row at the end, holding each tracked store's latest price there,
+  // since it holds until the next check.
+  const endRow: Row = { time: end };
+  const latestPrices = Object.entries(latest) as [StoreFront, PricePoint][];
+  for (const [store, price] of latestPrices) {
+    if (tracked.has(store)) {
+      endRow[store] = price;
+    }
+  }
+  const lastRow = rows.at(-1);
+  const holdsAny = Object.keys(endRow).length > 1;
+  if (lastRow && end > lastRow.time && holdsAny) {
+    rows.push(endRow);
+  }
+
   const chart = useChart<Row>({
     data: rows,
     series: storeFronts.map(({ storeFront }) => ({
