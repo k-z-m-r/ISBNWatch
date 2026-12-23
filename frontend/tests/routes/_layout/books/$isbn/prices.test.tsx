@@ -2,11 +2,28 @@
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { BooksService, PricesService } from "@/client";
+import { BooksService, InterestsService, PricesService } from "@/client";
 import { book, mockService, renderAt } from "../../../../fixtures";
 
-// The book's pages load the book first.
-beforeEach(() => mockService(BooksService, "readBook", book));
+beforeEach(() => {
+  // The book's pages load the book first.
+  mockService(BooksService, "readBook", book);
+  // The book is tracked at both store fronts, unless a test says otherwise.
+  mockService(InterestsService, "readInterests", {
+    count: 2,
+    items: [interest("Barnes and Noble"), interest("eBay")],
+  });
+});
+
+/** A dummy active interest at `storeFront`, as the API returns it. */
+function interest(storeFront: string) {
+  return {
+    id: storeFront,
+    isbn: book.isbn,
+    storeFront,
+    active: true,
+  };
+}
 
 /** A dummy price, as the API returns it. */
 function price(priceCents: number, shippingCents: number, timestamp: string) {
@@ -113,13 +130,73 @@ test("hovering the chart shows each store's price and shipping", async () => {
   renderAt(`/books/${book.isbn}/prices`);
   await screen.findByRole("row", { name: /eBay/ });
 
-  // Toward the right of the chart, past every price.
+  // Toward the right of the chart, past every price. eBay is still tracked, so
+  // its one price holds until now.
   const chart = document.querySelector(".recharts-wrapper");
   fireEvent.mouseMove(chart as Element, { clientX: 550, clientY: 150 });
 
   expect(
     await screen.findByText("$15.98 ($11.99 + $3.99 shipping)"),
   ).toBeDefined();
+});
+
+test("a tracked store's line runs from its one price to now", async () => {
+  mockService(PricesService, "readPrices", {
+    ...book,
+    storeFronts: [
+      {
+        storeFront: "eBay",
+        prices: [price(1199, 399, "2026-01-01T00:00:05Z")],
+      },
+    ],
+  });
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  await screen.findByRole("row", { name: /eBay/ });
+
+  // One point alone draws no line: a line needs a second point, at now.
+  await waitFor(() =>
+    expect(
+      document.querySelector(".recharts-line-curve")?.getAttribute("d"),
+    ).toMatch(/L/),
+  );
+});
+
+test("a store no longer tracked drops out of the chart after its last check", async () => {
+  // eBay's one price is before Barnes and Noble's last, and eBay is untracked.
+  mockService(InterestsService, "readInterests", {
+    count: 1,
+    items: [interest("Barnes and Noble")],
+  });
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  await screen.findByRole("row", { name: /eBay/ });
+
+  // Toward the right of the chart, past every price.
+  const chart = document.querySelector(".recharts-wrapper");
+  fireEvent.mouseMove(chart as Element, { clientX: 550, clientY: 150 });
+
+  expect(
+    await screen.findByText("$11.99 ($11.99 + $0.00 shipping)"),
+  ).toBeDefined();
+  expect(screen.queryByText("$15.98 ($11.99 + $3.99 shipping)")).toBeNull();
+});
+
+test("a store no longer tracked with one price is a dot", async () => {
+  // eBay has one price and is untracked; Barnes and Noble is tracked.
+  mockService(InterestsService, "readInterests", {
+    count: 1,
+    items: [interest("Barnes and Noble")],
+  });
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  await screen.findByRole("row", { name: /eBay/ });
+
+  await waitFor(() =>
+    expect(document.querySelectorAll(".recharts-line-dot")).toHaveLength(1),
+  );
 });
 
 test("says so when the range has no prices, linking to the Tracking tab", async () => {

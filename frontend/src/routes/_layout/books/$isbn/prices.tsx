@@ -22,7 +22,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { pricesReadPricesOptions } from "@/client/@tanstack/react-query.gen";
+import {
+  interestsReadInterestsOptions,
+  pricesReadPricesOptions,
+} from "@/client/@tanstack/react-query.gen";
 import type { PricePoint, StoreFront } from "@/client/types.gen";
 import { Link as RouterLink } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
@@ -48,6 +51,17 @@ const STORE_FRONT_COLORS: Record<StoreFront, string> = {
 
 /** A moment a price was fetched, with every store's latest price then. */
 type Row = Partial<Record<StoreFront, PricePoint>> & { time: number };
+
+/** The newest of a store's prices, or `undefined` if it has none. */
+function newest(prices: PricePoint[]): PricePoint | undefined {
+  return prices.reduce<PricePoint | undefined>(
+    (found, price) =>
+      found && Date.parse(found.timestamp) >= Date.parse(price.timestamp)
+        ? found
+        : price,
+    undefined,
+  );
+}
 
 /** Local midnight at the start of a `YYYY-MM-DD` day, `days` days later. */
 function startOfDay(day: string, days = 0): Date {
@@ -97,23 +111,90 @@ function BooksIsbnPrices() {
     }),
   );
 
-  // A row per price, oldest first, each with every store's latest price then:
-  // a price holds until the next check.
-  const latest: Partial<Record<StoreFront, PricePoint>> = {};
-  const rows = (query.data?.storeFronts ?? [])
+  // The store fronts the book is tracked at: a book has a handful at most.
+  // Until they load, none counts as tracked.
+  const interests = useQuery(
+    interestsReadInterestsOptions({
+      query: { isbn, active: true, limit: 100 },
+    }),
+  );
+  const tracked = new Set(
+    interests.data?.items.map((interest) => interest.storeFront),
+  );
+
+  const storeFronts = query.data?.storeFronts ?? [];
+
+  // When each store was last checked.
+  const lastChecked = new Map(
+    storeFronts.map(({ storeFront, prices }) => [
+      storeFront,
+      Date.parse(newest(prices)?.timestamp ?? ""),
+    ]),
+  );
+
+  // Every price, oldest first, with its store.
+  const timeline = storeFronts
     .flatMap(({ storeFront, prices }) =>
       prices.map((price) => ({ storeFront, price })),
     )
     .sort(
       (a, b) => Date.parse(a.price.timestamp) - Date.parse(b.price.timestamp),
-    )
-    .map(({ storeFront, price }): Row => {
-      latest[storeFront] = price;
-      return { time: Date.parse(price.timestamp), ...latest };
-    });
+    );
+
+  // A row per price, each with every store's latest price then: a price holds
+  // until the store's next check. A store no longer tracked has no next check,
+  // so it drops out after its last one.
+  const latest: Partial<Record<StoreFront, PricePoint>> = {};
+  const rows = timeline.map(({ storeFront, price }): Row => {
+    latest[storeFront] = price;
+    const time = Date.parse(price.timestamp);
+
+    const row: Row = { time };
+    const held = Object.entries(latest) as [StoreFront, PricePoint][];
+    for (const [store, heldPrice] of held) {
+      const lastCheck = lastChecked.get(store) ?? 0;
+      if (tracked.has(store) || time <= lastCheck) {
+        row[store] = heldPrice;
+      }
+    }
+    return row;
+  });
+
+  // The chart runs to now, or to the end of the range's last day if that's
+  // earlier. An `until` that isn't a day is ignored, as the API ignores it.
+  const now = Date.now();
+  const rangeEnd = until ? startOfDay(until, 1).getTime() : now;
+  const end = Math.min(now, Number.isNaN(rangeEnd) ? now : rangeEnd);
+
+  // A last row at the end, holding each tracked store's latest price there,
+  // since it holds until the next check.
+  const endRow: Row = { time: end };
+  const latestPrices = Object.entries(latest) as [StoreFront, PricePoint][];
+  for (const [store, price] of latestPrices) {
+    if (tracked.has(store)) {
+      endRow[store] = price;
+    }
+  }
+  const lastRow = rows.at(-1);
+  const holdsAny = Object.keys(endRow).length > 1;
+  if (lastRow && end > lastRow.time && holdsAny) {
+    rows.push(endRow);
+  }
+
+  // Stores no longer tracked with one price: a single point draws no line, so
+  // these get a dot.
+  const dots = new Set(
+    storeFronts
+      .filter(
+        ({ storeFront, prices }) =>
+          prices.length === 1 && !tracked.has(storeFront),
+      )
+      .map(({ storeFront }) => storeFront),
+  );
+
   const chart = useChart<Row>({
     data: rows,
-    series: (query.data?.storeFronts ?? []).map(({ storeFront }) => ({
+    series: storeFronts.map(({ storeFront }) => ({
       name: storeFront,
       color: STORE_FRONT_COLORS[storeFront],
     })),
@@ -215,7 +296,7 @@ function BooksIsbnPrices() {
                       }
                       stroke={chart.color(item.color)}
                       strokeOpacity={chart.getSeriesOpacity(item.name, 0.2)}
-                      dot={false}
+                      dot={dots.has(item.name as StoreFront)}
                       isAnimationActive={false}
                     />
                   ))}
@@ -233,11 +314,15 @@ function BooksIsbnPrices() {
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
-                  {/* After the rows, `latest` holds each store's last price. */}
-                  {(Object.entries(latest) as [StoreFront, PricePoint][]).map(
-                    ([store, price]) => (
-                      <Table.Row key={store}>
-                        <Table.Cell>{store}</Table.Cell>
+                  {storeFronts.map(({ storeFront, prices }) => {
+                    const price = newest(prices);
+                    if (price === undefined) {
+                      return null;
+                    }
+
+                    return (
+                      <Table.Row key={storeFront}>
+                        <Table.Cell>{storeFront}</Table.Cell>
                         <Table.Cell>{formatCents(price.totalCents)}</Table.Cell>
                         <Table.Cell>{formatCents(price.priceCents)}</Table.Cell>
                         <Table.Cell>
@@ -256,8 +341,8 @@ function BooksIsbnPrices() {
                           </Link>
                         </Table.Cell>
                       </Table.Row>
-                    ),
-                  )}
+                    );
+                  })}
                 </Table.Body>
               </Table.Root>
             </>
