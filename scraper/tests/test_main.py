@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from sqlmodel import select
@@ -83,3 +84,34 @@ async def test_schedule(
     added = [price for price in after if price not in before]
     assert len(added) == 1
     assert added[0].priceCents > 0
+
+
+@pytest.mark.anyio
+async def test_schedule_follows_the_wall_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A scrape starts once the wall clock reaches its time, however long the wait.
+
+    The wall clock jumps past the scrape time during the first step of the wait,
+    as it does when the event loop's clock drifts from it. Re-reading it after
+    each step starts the scrape then, instead of after the whole wait.
+    """
+    start = datetime(2026, 12, 12, 3, 0, 30, tzinfo=UTC)
+    # Twice at `start` (to schedule, then to wait), then an hour later.
+    readings = iter([start, start])
+    later = start + timedelta(hours=1)
+    monkeypatch.setattr(
+        "scraper.main.datetime", SimpleNamespace(now=lambda _: next(readings, later))
+    )
+    monkeypatch.setattr("scraper.main.MAX_WAIT_SECONDS", 0.01)
+
+    # The first scrape ends the schedule.
+    stop = asyncio.Event()
+
+    async def stop_on_run() -> None:
+        stop.set()
+
+    monkeypatch.setattr("scraper.main.run", stop_on_run)
+
+    # The scrape is an hour away by the first reading: a second is ample only if
+    # the schedule follows the clock's jump.
+    await asyncio.wait_for(schedule(60, stop), timeout=1)
+    assert stop.is_set()
