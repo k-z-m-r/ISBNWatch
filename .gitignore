@@ -12,6 +12,7 @@ htmlcov/
 .coverage
 .coverage.*
 .pytest_cache/
+frontend/coverage/
 
 # Environments
 .env
