@@ -181,6 +181,17 @@ function BooksIsbnPrices() {
     rows.push(endRow);
   }
 
+  // Stores no longer tracked with one price: a single point draws no line, so
+  // these get a dot.
+  const dots = new Set(
+    storeFronts
+      .filter(
+        ({ storeFront, prices }) =>
+          prices.length === 1 && !tracked.has(storeFront),
+      )
+      .map(({ storeFront }) => storeFront),
+  );
+
   const chart = useChart<Row>({
     data: rows,
     series: storeFronts.map(({ storeFront }) => ({
@@ -285,7 +296,7 @@ function BooksIsbnPrices() {
                       }
                       stroke={chart.color(item.color)}
                       strokeOpacity={chart.getSeriesOpacity(item.name, 0.2)}
-                      dot={false}
+                      dot={dots.has(item.name as StoreFront)}
                       isAnimationActive={false}
                     />
                   ))}

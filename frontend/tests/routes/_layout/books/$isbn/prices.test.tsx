@@ -183,6 +183,22 @@ test("a store no longer tracked drops out of the chart after its last check", as
   expect(screen.queryByText("$15.98 ($11.99 + $3.99 shipping)")).toBeNull();
 });
 
+test("a store no longer tracked with one price is a dot", async () => {
+  // eBay has one price and is untracked; Barnes and Noble is tracked.
+  mockService(InterestsService, "readInterests", {
+    count: 1,
+    items: [interest("Barnes and Noble")],
+  });
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  await screen.findByRole("row", { name: /eBay/ });
+
+  await waitFor(() =>
+    expect(document.querySelectorAll(".recharts-line-dot")).toHaveLength(1),
+  );
+});
+
 test("says so when the range has no prices, linking to the Tracking tab", async () => {
   mockService(PricesService, "readPrices", { ...book, storeFronts: [] });
   renderAt(`/books/${book.isbn}/prices`);
