@@ -22,7 +22,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { pricesReadPricesOptions } from "@/client/@tanstack/react-query.gen";
+import {
+  interestsReadInterestsOptions,
+  pricesReadPricesOptions,
+} from "@/client/@tanstack/react-query.gen";
 import type { PricePoint, StoreFront } from "@/client/types.gen";
 import { Link as RouterLink } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
@@ -95,6 +98,16 @@ function BooksIsbnPrices() {
         until: until && startOfDay(until, 1).toJSON(),
       },
     }),
+  );
+  // The store fronts the book is tracked at: a book has a handful at most.
+  // Until they load, none counts as tracked.
+  const interests = useQuery(
+    interestsReadInterestsOptions({
+      query: { isbn, active: true, limit: 100 },
+    }),
+  );
+  const tracked = new Set(
+    interests.data?.items.map((interest) => interest.storeFront),
   );
 
   // A row per price, oldest first, each with every store's latest price then:

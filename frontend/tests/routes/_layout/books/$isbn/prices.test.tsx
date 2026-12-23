@@ -2,11 +2,28 @@
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { BooksService, PricesService } from "@/client";
+import { BooksService, InterestsService, PricesService } from "@/client";
 import { book, mockService, renderAt } from "../../../../fixtures";
 
-// The book's pages load the book first.
-beforeEach(() => mockService(BooksService, "readBook", book));
+beforeEach(() => {
+  // The book's pages load the book first.
+  mockService(BooksService, "readBook", book);
+  // The book is tracked at both store fronts, unless a test says otherwise.
+  mockService(InterestsService, "readInterests", {
+    count: 2,
+    items: [interest("Barnes and Noble"), interest("eBay")],
+  });
+});
+
+/** A dummy active interest at `storeFront`, as the API returns it. */
+function interest(storeFront: string) {
+  return {
+    id: storeFront,
+    isbn: book.isbn,
+    storeFront,
+    active: true,
+  };
+}
 
 /** A dummy price, as the API returns it. */
 function price(priceCents: number, shippingCents: number, timestamp: string) {
