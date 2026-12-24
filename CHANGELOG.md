@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The backend and scraper declare their dependencies without extras, which Dependabot can't read: `fastapi`, `fastapi-cli` and `httpx` instead of `fastapi[standard]`, `psycopg` and `psycopg-binary` instead of `psycopg[binary]`, and `sqlmodel` and `greenlet` instead of `sqlmodel[asyncio]`. The backend no longer installs the rest of `fastapi[standard]`, which it didn't use.
+- The backend and scraper declare their dependencies without extras, which Dependabot can't read: `fastapi`, `fastapi-cli` and `httpx` instead of `fastapi[standard]`, `psycopg` and `psycopg-binary` instead of `psycopg[binary]`, and `sqlmodel` and `greenlet` instead of `sqlmodel[asyncio]`. The backend's tests add `httpx2`, which Starlette's test client uses. The backend no longer installs the rest of `fastapi[standard]`, which it didn't use.
 
 ## [1.0.0] - 2026-12-23
 
