@@ -9,7 +9,7 @@ import { FiMoon, FiSun } from "react-icons/fi";
  * is Chakra's `dark` class on `<html>`, outside any route, so it stays while
  * moving between pages. Nothing is saved, so every load starts light.
  */
-export function ColorModeSwitch() {
+export function ThemeToggle() {
   // Read from `<html>`, so it's right again when the header comes back after a
   // page without it, such as the not-found page.
   const [dark, setDark] = useState(() =>

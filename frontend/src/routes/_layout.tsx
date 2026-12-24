@@ -2,8 +2,8 @@
 
 import { Flex, Image } from "@chakra-ui/react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { ColorModeSwitch } from "@/components/Common/ColorModeSwitch";
 import { Link } from "@/components/Common/Link";
+import { ThemeToggle } from "@/components/Common/ThemeToggle";
 
 /** The pathless route that wraps every page in the layout. */
 export const Route = createFileRoute("/_layout")({
@@ -28,7 +28,7 @@ function Layout() {
         <Link to="/">
           <Image src="/logo.svg" alt="ISBNWatch" h="8" />
         </Link>
-        <ColorModeSwitch />
+        <ThemeToggle />
       </Flex>
       <Flex as="main" direction="column" flex="1" p={6}>
         <Outlet />
