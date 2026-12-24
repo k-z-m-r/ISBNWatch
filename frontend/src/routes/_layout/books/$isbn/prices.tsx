@@ -43,9 +43,13 @@ export const Route = createFileRoute("/_layout/books/$isbn/prices")({
   }),
 });
 
-/** Each store's line color, the same on every book. */
+/**
+ * Each store's line color, the same on every book. Blue and orange stay apart
+ * for colorblind readers too; give a new store a Chakra color unlike these.
+ * `.solid` follows the color mode.
+ */
 const STORE_FRONT_COLORS: Record<StoreFront, string> = {
-  "Barnes and Noble": "teal.solid",
+  "Barnes and Noble": "blue.solid",
   eBay: "orange.solid",
 };
 
