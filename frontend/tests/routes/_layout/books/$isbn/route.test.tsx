@@ -29,6 +29,13 @@ test("a book that fails to load keeps the default title", async () => {
   expect(document.title).toBe("ISBNWatch");
 });
 
+test("titles the not-found page for a book that doesn't exist", async () => {
+  vi.spyOn(BooksService, "readBook").mockRejectedValue(apiError("Gone", 404));
+  renderAt(`/books/${book.isbn}`);
+
+  await waitFor(() => expect(document.title).toBe("Not found · ISBNWatch"));
+});
+
 test.each([
   // An invalid ISBN, or no book with it: there's no page.
   [422, "Page not found"],
