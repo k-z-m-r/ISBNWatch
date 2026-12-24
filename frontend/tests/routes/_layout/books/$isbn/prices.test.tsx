@@ -140,6 +140,37 @@ test("hovering the chart shows each store's price and shipping", async () => {
   ).toBeDefined();
 });
 
+test("draws each store's line in its color", async () => {
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+
+  await waitFor(() =>
+    expect(document.querySelectorAll(".recharts-line-curve")).toHaveLength(2),
+  );
+  const lines = document.querySelectorAll(".recharts-line-curve");
+  const strokes = Array.from(lines, (line) => line.getAttribute("stroke"));
+
+  expect(strokes).toEqual([
+    expect.stringContaining("blue"),
+    expect.stringContaining("orange"),
+  ]);
+});
+
+test("clicking stores in the legend hides each one's line", async () => {
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  const lines = () => document.querySelectorAll(".recharts-line-curve");
+  await waitFor(() => expect(lines()).toHaveLength(2));
+
+  fireEvent.click(screen.getByRole("button", { name: "Barnes and Noble" }));
+  await waitFor(() => expect(lines()).toHaveLength(1));
+
+  fireEvent.click(screen.getByRole("button", { name: "eBay" }));
+  await waitFor(() => expect(lines()).toHaveLength(0));
+});
+
 test("a tracked store's line runs from its one price to now", async () => {
   mockService(PricesService, "readPrices", {
     ...book,
