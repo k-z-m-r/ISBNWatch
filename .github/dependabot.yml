@@ -22,6 +22,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # Raise each `~=` pin to the new version, so an update inside the pinned
+    # range still changes a requirement, which a grouped update needs.
+    versioning-strategy: increase
     groups:
       uv:
         patterns: ["*"]

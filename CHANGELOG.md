@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-23
+
+### Fixed
+
+- Dependabot now opens pull requests for the Python dependencies. It raises each `~=` pin to the new version.
+
+### Changed
+
+- The backend and scraper declare their dependencies without extras, which Dependabot can't read: `fastapi`, `fastapi-cli` and `httpx` instead of `fastapi[standard]`, `psycopg` and `psycopg-binary` instead of `psycopg[binary]`, and `sqlmodel` and `greenlet` instead of `sqlmodel[asyncio]`. The backend no longer installs the rest of `fastapi[standard]`, which it didn't use.
+
 ## [1.0.0] - 2026-12-23
 
 ### Added
@@ -31,5 +41,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `FRONTEND_HOST` and `FRONTEND_API_URL`: the app and its API share one origin behind Traefik.
 
-[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/k-z-m-r/ISBNWatch/releases/tag/v1.0.0

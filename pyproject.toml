@@ -1,6 +1,6 @@
 [project]
 name = "isbnwatch"
-version = "1.0.0"
+version = "1.0.1"
 description = "Track book prices over time by ISBN."
 authors = [
     { name = "Jeremy Kazimer", email = "jeremykazimer@gmail.com" },
