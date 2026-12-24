@@ -3,9 +3,9 @@
 import { ChakraProvider, Spinner } from "@chakra-ui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { ThemeProvider } from "next-themes";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
+import { ThemeProvider } from "./components/Common/ThemeProvider";
 import { createQueryClient } from "./lib/queryClient";
 import { routeTree } from "./routeTree.gen";
 import { system } from "./theme";
@@ -33,17 +33,7 @@ declare module "@tanstack/react-router" {
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <ChakraProvider value={system}>
-      {/*
-       * The light or dark theme, as Chakra's class on `<html>`, saved in the
-       * browser so reloads and new tabs keep it. It starts light, without
-       * following the operating system.
-       */}
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="light"
-        enableSystem={false}
-        disableTransitionOnChange
-      >
+      <ThemeProvider>
         <QueryClientProvider client={queryClient}>
           <RouterProvider router={router} />
         </QueryClientProvider>
