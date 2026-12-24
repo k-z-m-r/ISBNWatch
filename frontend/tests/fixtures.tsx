@@ -12,11 +12,16 @@ import {
 import { render } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
+import { ThemeProvider } from "@/components/Common/ThemeProvider";
 import { Toaster, toaster } from "@/components/Common/Toaster";
 import { createQueryClient } from "@/lib/queryClient";
 import { routeTree } from "@/routeTree.gen";
 import { system } from "@/theme";
+
+// The saved theme outlives each test, so the next one starts light, as a first
+// visit does. A test can save one before it renders, as a returning visit.
+afterEach(() => localStorage.clear());
 
 /** A dummy schema, shaped like the generated ones. */
 export const ThingSchema = {
@@ -77,9 +82,11 @@ function renderRoutes(routeTree: AnyRoute, path: string) {
 
   render(
     <ChakraProvider value={system}>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </ThemeProvider>
     </ChakraProvider>,
   );
 

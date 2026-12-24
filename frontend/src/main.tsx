@@ -1,10 +1,11 @@
-/** @file The app's entry point: renders the router with a query client. */
+/** @file The app's entry point: renders the router with a query client and the saved theme. */
 
 import { ChakraProvider, Spinner } from "@chakra-ui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
+import { ThemeProvider } from "./components/Common/ThemeProvider";
 import { createQueryClient } from "./lib/queryClient";
 import { routeTree } from "./routeTree.gen";
 import { system } from "./theme";
@@ -32,9 +33,11 @@ declare module "@tanstack/react-router" {
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <ChakraProvider value={system}>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </ThemeProvider>
     </ChakraProvider>
   </StrictMode>,
 );
