@@ -5,6 +5,7 @@ import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { isAxiosError } from "axios";
 import { booksReadBookOptions } from "@/client/@tanstack/react-query.gen";
 import { RouteTabs } from "@/components/Common/RouteTabs";
+import { Title } from "@/components/Common/Title";
 
 /**
  * The route for `/books/$isbn` and the pages under it. It loads the book first,
@@ -40,18 +41,16 @@ function BooksIsbnRoute() {
   const book = Route.useLoaderData();
 
   return (
-    <>
-      <title>{book ? `${book.title} · ISBNWatch` : "ISBNWatch"}</title>
-      <Stack gap={4}>
-        <RouteTabs
-          tabs={[
-            { label: "Info", to: `/books/${isbn}` },
-            { label: "Prices", to: `/books/${isbn}/prices` },
-            { label: "Tracking", to: `/books/${isbn}/tracking` },
-          ]}
-        />
-        <Outlet />
-      </Stack>
-    </>
+    <Stack gap={4}>
+      <Title title={book?.title} />
+      <RouteTabs
+        tabs={[
+          { label: "Info", to: `/books/${isbn}` },
+          { label: "Prices", to: `/books/${isbn}/prices` },
+          { label: "Tracking", to: `/books/${isbn}/tracking` },
+        ]}
+      />
+      <Outlet />
+    </Stack>
   );
 }

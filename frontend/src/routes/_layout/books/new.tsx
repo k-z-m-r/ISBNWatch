@@ -7,6 +7,7 @@ import {
   booksReadBooksQueryKey,
 } from "@/client/@tanstack/react-query.gen";
 import { BookCreateSchema } from "@/client/schemas.gen";
+import { Title } from "@/components/Common/Title";
 import { SchemaForm } from "@/components/Fields/SchemaForm";
 
 /** The route for `/books/new`. */
@@ -21,7 +22,7 @@ function BooksNew() {
 
   return (
     <>
-      <title>Add a book · ISBNWatch</title>
+      <Title title="Add a book" />
       <SchemaForm
         schema={BookCreateSchema}
         mutation={{

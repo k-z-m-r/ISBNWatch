@@ -3,6 +3,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { booksReadBooksOptions } from "@/client/@tanstack/react-query.gen";
 import { BookPublicSchema } from "@/client/schemas.gen";
+import { Title } from "@/components/Common/Title";
 import {
   SchemaTable,
   validatePageSearch,
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_layout/books/")({
 function BooksIndex() {
   return (
     <>
-      <title>Books · ISBNWatch</title>
+      <Title title="Books" />
       <SchemaTable
         schema={BookPublicSchema}
         fields={["title", "author", "isbn"]}
