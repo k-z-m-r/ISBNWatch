@@ -432,9 +432,9 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "prek", specifier = ">=0.5.12,<0.7.0" },
+    { name = "prek", specifier = "~=0.6.1" },
     { name = "ruff", specifier = "~=0.17.2" },
-    { name = "ty", specifier = ">=0.0.82,<1.5.0" },
+    { name = "ty", specifier = "~=1.4.0" },
     { name = "typos", specifier = "~=1.53.0" },
     { name = "zizmor", specifier = "~=1.33.1" },
 ]
@@ -448,6 +448,7 @@ dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
     { name = "fastapi-cli" },
+    { name = "httptools" },
     { name = "httpx" },
     { name = "isbnwatch-shared" },
     { name = "psycopg" },
@@ -455,6 +456,7 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "sqlmodel" },
     { name = "tenacity" },
+    { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
 
 [package.dev-dependencies]
@@ -468,8 +470,9 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = "~=1.20.1" },
-    { name = "fastapi", specifier = ">=0.165,<0.169" },
+    { name = "fastapi", specifier = "~=0.168.1" },
     { name = "fastapi-cli", specifier = "~=0.0.34" },
+    { name = "httptools", specifier = "~=0.9.0" },
     { name = "httpx", specifier = "~=0.29.0" },
     { name = "isbnwatch-shared", editable = "shared" },
     { name = "psycopg", specifier = "~=3.3.9" },
@@ -477,6 +480,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = "~=2.16.3" },
     { name = "sqlmodel", specifier = "~=0.0.50" },
     { name = "tenacity", specifier = "~=9.2.1" },
+    { name = "uvloop", marker = "sys_platform != 'win32'", specifier = "~=0.23.0" },
 ]
 
 [package.metadata.requires-dev]
