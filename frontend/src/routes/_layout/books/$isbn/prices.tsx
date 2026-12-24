@@ -3,6 +3,7 @@
 import { Chart, useChart } from "@chakra-ui/charts";
 import {
   Button,
+  ColorSwatch,
   Field,
   HStack,
   Input,
@@ -13,9 +14,9 @@ import {
 } from "@chakra-ui/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import {
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   Tooltip,
@@ -196,6 +197,15 @@ function BooksIsbnPrices() {
       .map(({ storeFront }) => storeFront),
   );
 
+  // The stores whose lines are hidden, each toggled on its own in the legend.
+  const [hidden, setHidden] = useState<StoreFront[]>([]);
+  const toggle = (store: StoreFront) =>
+    setHidden((stores) =>
+      stores.includes(store)
+        ? stores.filter((other) => other !== store)
+        : [...stores, store],
+    );
+
   const chart = useChart<Row>({
     data: rows,
     series: storeFronts.map(({ storeFront }) => ({
@@ -246,66 +256,87 @@ function BooksIsbnPrices() {
             </Text>
           ) : (
             <>
-              <Chart.Root maxH="sm" chart={chart}>
-                {/* `responsive` fills `Chart.Root`, which sizes the chart. */}
-                <LineChart data={chart.data} responsive>
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                    dataKey={chart.key("time")}
-                    type="number"
-                    scale="time"
-                    domain={["dataMin", "dataMax"]}
-                    tickFormatter={(time: number) =>
-                      new Date(time).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                      })
-                    }
-                  />
-                  <YAxis tickFormatter={formatCents} />
-                  <Tooltip
-                    content={({ payload, label }) => {
-                      const row: Row | undefined = payload?.[0]?.payload;
-                      return (
-                        <Chart.Tooltip
-                          payload={payload}
-                          label={label}
-                          labelFormatter={(time) => formatTime(Number(time))}
-                          // Each store's total, then its price and shipping.
-                          formatter={(
-                            totalCents: number,
-                            store: StoreFront,
-                          ) => {
-                            const price = row?.[store];
-                            return [
-                              price &&
-                                `${formatCents(totalCents)} (${formatCents(price.priceCents)} + ${formatCents(price.shippingCents)} shipping)`,
-                              store,
-                            ];
-                          }}
-                        />
-                      );
-                    }}
-                  />
-                  <Legend content={<Chart.Legend interaction="click" />} />
-                  {chart.series.map((item) => (
-                    <Line
-                      key={item.name}
-                      // A price holds until the next check.
-                      type="stepAfter"
-                      name={item.name}
-                      // Every series is a store, named after it.
-                      dataKey={(row: Row) =>
-                        row[item.name as StoreFront]?.totalCents
-                      }
-                      stroke={chart.color(item.color)}
-                      strokeOpacity={chart.getSeriesOpacity(item.name, 0.2)}
-                      dot={dots.has(item.name as StoreFront)}
-                      isAnimationActive={false}
-                    />
+              <Stack gap={2}>
+                {/* Chakra's legend can't hide lines, so this one does. */}
+                <HStack gap={3} justify="center" textStyle="sm">
+                  {storeFronts.map(({ storeFront }) => (
+                    <HStack
+                      key={storeFront}
+                      as="button"
+                      gap={1.5}
+                      cursor="pointer"
+                      aria-pressed={!hidden.includes(storeFront)}
+                      opacity={hidden.includes(storeFront) ? 0.6 : 1}
+                      onClick={() => toggle(storeFront)}
+                    >
+                      <ColorSwatch
+                        boxSize={2}
+                        value={chart.color(STORE_FRONT_COLORS[storeFront])}
+                      />
+                      <Text color="fg.muted">{storeFront}</Text>
+                    </HStack>
                   ))}
-                </LineChart>
-              </Chart.Root>
+                </HStack>
+                <Chart.Root maxH="sm" chart={chart}>
+                  {/* `responsive` fills `Chart.Root`, which sizes it. */}
+                  <LineChart data={chart.data} responsive>
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey={chart.key("time")}
+                      type="number"
+                      scale="time"
+                      domain={["dataMin", "dataMax"]}
+                      tickFormatter={(time: number) =>
+                        new Date(time).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })
+                      }
+                    />
+                    <YAxis tickFormatter={formatCents} />
+                    <Tooltip
+                      content={({ payload, label }) => {
+                        const row: Row | undefined = payload?.[0]?.payload;
+                        return (
+                          <Chart.Tooltip
+                            payload={payload}
+                            label={label}
+                            labelFormatter={(time) => formatTime(Number(time))}
+                            // Each store's total, then its price and shipping.
+                            formatter={(
+                              totalCents: number,
+                              store: StoreFront,
+                            ) => {
+                              const price = row?.[store];
+                              return [
+                                price &&
+                                  `${formatCents(totalCents)} (${formatCents(price.priceCents)} + ${formatCents(price.shippingCents)} shipping)`,
+                                store,
+                              ];
+                            }}
+                          />
+                        );
+                      }}
+                    />
+                    {chart.series.map((item) => (
+                      <Line
+                        key={item.name}
+                        // A price holds until the next check.
+                        type="stepAfter"
+                        name={item.name}
+                        // Every series is a store, named after it.
+                        dataKey={(row: Row) =>
+                          row[item.name as StoreFront]?.totalCents
+                        }
+                        stroke={chart.color(item.color)}
+                        hide={hidden.includes(item.name as StoreFront)}
+                        dot={dots.has(item.name as StoreFront)}
+                        isAnimationActive={false}
+                      />
+                    ))}
+                  </LineChart>
+                </Chart.Root>
+              </Stack>
               <Table.Root>
                 <Table.Header>
                   <Table.Row>
