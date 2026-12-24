@@ -17,7 +17,7 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-engine = create_engine(settings.DB_URI)
+engine = create_engine(settings.POSTGRES_URI)
 
 MAX_TRIES = 60 * 5  # 5 minutes
 WAIT_SECONDS = 1

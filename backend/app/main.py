@@ -1,46 +1,13 @@
 """Entry point for the ISBNWatch FastAPI application."""
 
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
-from sqlalchemy import event
-from sqlmodel import SQLModel
 
-from app.api import models  # noqa: F401  # Registers the tables on `SQLModel.metadata`.
-from app.api.routes import books, utils
+from app.api.routes import books, interests, prices, utils
 from app.core.config import settings
-from app.core.db import engine, wait_for_db
-
-
-@asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-    """Prepare the database before serving requests, and close it on shutdown.
-
-    Turns on foreign key checks for SQLite, waits for the database, then
-    creates any tables that don't exist yet.
-
-    Args:
-        _app: The FastAPI application (unused).
-
-    Yields:
-        Control to FastAPI while the application runs.
-    """
-    if settings.DB_DRIVER == "sqlite":
-        # SQLite leaves foreign key checks off by default, so turn them on for
-        # every new connection. This must run before the first connection opens.
-        event.listen(
-            engine,
-            "connect",
-            lambda dbapi_connection, _: dbapi_connection.execute(
-                "PRAGMA foreign_keys=ON"
-            ),
-        )
-    wait_for_db(engine)
-    SQLModel.metadata.create_all(engine)
-    yield
-    engine.dispose()
+from shared.logging import configure_logging, log_as
 
 
 def custom_generate_unique_id(route: APIRoute) -> str:
@@ -55,12 +22,26 @@ def custom_generate_unique_id(route: APIRoute) -> str:
     return f"{route.tags[0]}-{route.name}"
 
 
+# 1. Log in the format every service shares.
+configure_logging("backend", settings.PROJECT_LOG_LEVEL)
+
+# 2. Send uvicorn's lines to the shared format, instead of the handlers
+# `fastapi run` gives its loggers, and log each request at DEBUG.
+for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+    uvicorn_logger = logging.getLogger(name)
+    uvicorn_logger.handlers.clear()
+    uvicorn_logger.propagate = True
+log_as("uvicorn.access", "DEBUG")
+
+# 3. Create the app, with its OpenAPI schema under the API's prefix.
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.BACKEND_API_STR}/openapi.json",
     generate_unique_id_function=custom_generate_unique_id,
-    lifespan=lifespan,
 )
 
+# 4. Add each group of routes under the API's prefix.
 app.include_router(books.router, prefix=settings.BACKEND_API_STR)
+app.include_router(prices.router, prefix=settings.BACKEND_API_STR)
+app.include_router(interests.router, prefix=settings.BACKEND_API_STR)
 app.include_router(utils.router, prefix=settings.BACKEND_API_STR)

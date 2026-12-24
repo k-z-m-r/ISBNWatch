@@ -12,6 +12,7 @@ htmlcov/
 .coverage
 .coverage.*
 .pytest_cache/
+frontend/coverage/
 
 # Environments
 .env
@@ -24,6 +25,11 @@ venv/
 # Ruff stuff:
 .ruff_cache/
 
-# SQLite databases
-*.db
-*.db-journal
+# Node
+node_modules/
+
+# Traefik certificates
+traefik/certs/
+
+# Database backups
+backups/

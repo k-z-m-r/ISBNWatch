@@ -1,49 +1,72 @@
-"""Routes for books and their prices."""
+"""Routes for books."""
 
-from itertools import groupby
-from operator import attrgetter
+import logging
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import selectinload
-from sqlmodel import col, select
+from sqlmodel import Field, SQLModel, col, select
 
-from app.api.models.books import (
-    Book,
-    BookCreate,
-    BookPublic,
-    PriceHistoryPublic,
-    PricePoint,
-    StoreFrontPrices,
+from app.api.deps import HTTPClientDep, SessionDep
+from app.models.books import BookCreate, BookPublic
+from app.models.pagination import Paginated, Pagination
+from app.services.openlibrary.errors import (
+    IncompleteRecordError,
+    OpenLibraryError,
+    RecordNotFoundError,
 )
-from app.api.models.types import ISBN
-from app.core.deps import SessionDep
-from app.services.openlibrary import fetch_metadata
+from app.services.openlibrary.metadata import fetch_metadata
+from shared.models.books import Book
+from shared.models.types import ISBN
 
-# cspell: ignore openlibrary, selectinload
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/books", tags=["books"])
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-def create_book(book_in: BookCreate, session: SessionDep) -> BookPublic:
+def create_book(
+    book_in: BookCreate, session: SessionDep, http_client: HTTPClientDep
+) -> BookPublic:
     """Add a book by its ISBN.
 
     Args:
         book_in: The book's ISBN.
         session: The database session.
+        http_client: The HTTP client to reach Open Library with.
 
     Returns:
         The new book.
     """
     # Each ISBN can only be added once.
-    if session.get(Book, book_in.isbn) is not None:
+    existing = session.exec(select(Book).where(Book.isbn == book_in.isbn)).first()
+    if existing is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         )
 
     # Fill in the title, author, etc. from the ISBN.
-    book = Book.model_validate(fetch_metadata(book_in.isbn), from_attributes=True)
+    try:
+        metadata = fetch_metadata(book_in.isbn, http_client)
+    except RecordNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="ISBN not found on Open Library",
+        ) from error
+    except IncompleteRecordError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Open Library's record for this ISBN is incomplete",
+        ) from error
+    except OpenLibraryError as error:
+        logger.warning(
+            "Could not fetch %s from Open Library", book_in.isbn, exc_info=True
+        )
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not reach Open Library",
+        ) from error
+    book = Book.model_validate(metadata, from_attributes=True)
 
     # Save the book, unless another request saved the same ISBN first.
     session.add(book)
@@ -55,7 +78,26 @@ def create_book(book_in: BookCreate, session: SessionDep) -> BookPublic:
             status_code=status.HTTP_409_CONFLICT, detail="Book already exists"
         ) from error
 
-    return book
+    logger.info('Added %s, "%s"', book.isbn, book.title)
+    return BookPublic.model_validate(book, from_attributes=True)
+
+
+@router.get("/")
+def read_books(
+    query: Annotated[Pagination, Query()], session: SessionDep
+) -> Paginated[BookPublic]:
+    """Get a page of the saved books, ordered by title.
+
+    Args:
+        query: The page to get.
+        session: The database session.
+
+    Returns:
+        The page of books.
+    """
+    # Order by ISBN too, so books with the same title keep the same order.
+    books = select(Book).order_by(col(Book.title), col(Book.isbn))
+    return Paginated[BookPublic].fetch(session, books, query)
 
 
 @router.get("/{isbn}")
@@ -69,50 +111,45 @@ def read_book(isbn: ISBN, session: SessionDep) -> BookPublic:
     Returns:
         The book.
     """
-    # Look up the book by its primary key.
-    book = session.get(Book, isbn)
+    book = session.exec(select(Book).where(Book.isbn == isbn)).first()
     if book is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
         )
 
-    return book
+    return BookPublic.model_validate(book, from_attributes=True)
 
 
-@router.get("/prices/{isbn}")
-def read_prices(isbn: ISBN, session: SessionDep) -> PriceHistoryPublic:
-    """Get a book and its price history by its ISBN.
+class Message(SQLModel):
+    """A message saying what a request did."""
+
+    message: str = Field(
+        title="Message",
+        description="What the request did.",
+    )
+
+
+@router.delete("/{isbn}")
+def delete_book(isbn: ISBN, session: SessionDep) -> Message:
+    """Delete a book by its ISBN, with its interests and prices.
+
+    The database deletes the book's interests and prices with it, since their
+    foreign keys cascade.
 
     Args:
         isbn: The book's ISBN.
         session: The database session.
 
     Returns:
-        The book and its prices, grouped by store front.
+        A message saying the book was deleted.
     """
-    # Load the book and its prices together.
-    load_prices = selectinload(col(Book.prices))  # ty: ignore[invalid-argument-type]
-    book = session.exec(
-        select(Book).where(Book.isbn == isbn).options(load_prices)
-    ).first()
+    book = session.exec(select(Book).where(Book.isbn == isbn)).first()
     if book is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
         )
 
-    # Group the prices by store front, oldest first within each.
-    prices = sorted(book.prices, key=attrgetter("storeFront", "timestamp"))
-    store_fronts = [
-        StoreFrontPrices(
-            storeFront=store_front,
-            prices=[
-                PricePoint(priceCents=price.priceCents, timestamp=price.timestamp)
-                for price in store_prices
-            ],
-        )
-        for store_front, store_prices in groupby(prices, key=attrgetter("storeFront"))
-    ]
-
-    return PriceHistoryPublic.model_validate(
-        book, from_attributes=True, update={"storeFronts": store_fronts}
-    )
+    session.delete(book)
+    session.commit()
+    logger.info("Deleted %s", isbn)
+    return Message(message="Book deleted")

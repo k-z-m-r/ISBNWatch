@@ -1,0 +1,18 @@
+# Ignore everything, then allow only what the images need.
+*
+!Makefile
+!pyproject.toml
+!uv.lock
+!backend/
+!frontend/
+!scraper/
+!shared/
+backend/**/__pycache__
+backend/tests
+frontend/dist
+frontend/node_modules
+frontend/tests
+scraper/**/__pycache__
+scraper/tests
+shared/**/__pycache__
+shared/tests

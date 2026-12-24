@@ -1,0 +1,192 @@
+name: isbnwatch
+
+# Each service gets only the variables it reads, filled in from `.env`. These
+# match `ProjectSettings` and `DatabaseSettings` in shared/shared/config.py.
+x-project-env: &project-env
+  ENVIRONMENT: prod
+  PROJECT_NAME: ${PROJECT_NAME}
+  PROJECT_EMAIL: ${PROJECT_EMAIL}
+  PROJECT_URL: ${PROJECT_URL}
+  PROJECT_LOG_LEVEL: ${PROJECT_LOG_LEVEL}
+
+x-database-env: &database-env
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_HOST: ${POSTGRES_HOST}
+  POSTGRES_PORT: ${POSTGRES_PORT}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+# Prestart loads the backend's settings, so it gets the same variables.
+x-backend-env: &backend-env
+  <<: [*project-env, *database-env]
+  BACKEND_API_STR: ${BACKEND_API_STR}
+  BACKEND_PORT: ${BACKEND_PORT}
+
+x-after-prestart: &after-prestart
+  depends_on:
+    prestart:
+      condition: service_completed_successfully
+
+# Rotate each service's logs at 10 MB, keeping three files.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-healthcheck: &healthcheck
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+  # Check often while starting, so `up --wait` doesn't wait a full interval.
+  start_interval: 2s
+
+services:
+  traefik:
+    image: traefik:v3.8.3@sha256:06107e29a84b949f5c194b49407c5d09370ebc7e43d4fb1ae2b4652231cf7fb7
+    restart: unless-stopped
+    ports:
+      # The app.
+      - "${TRAEFIK_PORT}:443"
+      # The admin tools, on the host's loopback only.
+      - "127.0.0.1:8080:8080"
+    # The values traefik/dynamic.yml reads with `{{ env "..." }}`. Traefik reads
+    # any `TRAEFIK_` variable as its own setting, so TRAEFIK_DOMAIN goes in as
+    # DOMAIN.
+    environment:
+      DOMAIN: ${TRAEFIK_DOMAIN}
+      BACKEND_API_STR: ${BACKEND_API_STR}
+      BACKEND_PORT: ${BACKEND_PORT}
+      FRONTEND_PORT: ${FRONTEND_PORT}
+      PGWEB_PORT: ${PGWEB_PORT}
+    volumes:
+      # The dynamic config, and your certificate in traefik/certs/ as `cert.pem`
+      # (the full chain) and `key.pem`. Without them, Traefik serves its own
+      # self-signed certificate.
+      - ./traefik:/etc/traefik:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+    command:
+      # Read the routes, middlewares and certificate from the dynamic config
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      # Create an entrypoint "websecure" listening on port 443, the HTTPS standard,
+      # published on the host as TRAEFIK_PORT
+      - --entrypoints.websecure.address=:443
+      # Serve every route on it over HTTPS
+      - --entrypoints.websecure.http.tls=true
+      # Apply the `ratelimit` middleware from the dynamic config to every route
+      - --entrypoints.websecure.http.middlewares=ratelimit@file
+      # Create an entrypoint "traefik" listening on port 8080, for the admin tools,
+      # published on the host's loopback only
+      - --entrypoints.traefik.address=:8080
+      # Enable the dashboard, routed in the dynamic config
+      - --api.dashboard=true
+      # Enable the /ping endpoint, for the healthcheck
+      - --ping
+      # Enable the access log, with HTTP requests
+      - --accesslog
+    logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+
+  db:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      # Postgres and `pg_isready` both read their port from `PGPORT`.
+      PGPORT: ${POSTGRES_PORT}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      start_period: 30s
+
+  prestart:
+    build:
+      dockerfile: backend/Dockerfile
+      target: prod
+    environment: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "app.jobs.prestart"]
+    logging: *logging
+
+  backend:
+    build:
+      dockerfile: backend/Dockerfile
+      target: prod
+    restart: unless-stopped
+    environment: *backend-env
+    <<: *after-prestart
+    logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ['BACKEND_PORT']}{os.environ['BACKEND_API_STR']}/utils/health-check/", timeout=5)
+
+  scraper:
+    build:
+      dockerfile: scraper/Dockerfile
+      target: prod
+    restart: unless-stopped
+    init: true
+    environment:
+      <<: [*project-env, *database-env]
+      SCRAPER_HEALTH_PORT: ${SCRAPER_HEALTH_PORT}
+      SCRAPER_INTERVAL_MINUTES: ${SCRAPER_INTERVAL_MINUTES}
+      EBAY_CLIENT_ID: ${EBAY_CLIENT_ID}
+      EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET}
+    <<: *after-prestart
+    logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      test:
+        - CMD
+        - python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen(f"http://127.0.0.1:{os.environ['SCRAPER_HEALTH_PORT']}/", timeout=5)
+
+  frontend:
+    build:
+      dockerfile: frontend/Dockerfile
+      target: prod
+    restart: unless-stopped
+    environment:
+      FRONTEND_PORT: ${FRONTEND_PORT}
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:$$FRONTEND_PORT/"]
+
+  pgweb:
+    image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
+    restart: unless-stopped
+    environment:
+      PGWEB_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+    # Served under /pgweb, where Traefik routes it.
+    command: ["--readonly", "--bind=0.0.0.0", "--listen=${PGWEB_PORT}", "--prefix=pgweb"]
+    logging: *logging
+    profiles: [tools]
+
+volumes:
+  db-data:
+    name: isbnwatch-db-data
+    external: true

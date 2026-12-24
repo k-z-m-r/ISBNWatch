@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>ISBNWatch</title>
+  <rect width="64" height="64" rx="14" fill="#0f766e"/>
+  <!-- An open book, with an eye across its pages: ISBN, watched -->
+  <path d="M31 17 C25 12.5 16 11.5 8 13.5 V47 C16 45 25 46 31 50.5 Z" fill="#fff"/>
+  <path d="M33 17 C39 12.5 48 11.5 56 13.5 V47 C48 45 39 46 33 50.5 Z" fill="#fff"/>
+  <path d="M13 31 Q32 15 51 31 Q32 47 13 31 Z" fill="#0f766e"/>
+  <circle cx="32" cy="31" r="6.5" fill="#fff"/>
+  <circle cx="32" cy="31" r="3.2" fill="#0f766e"/>
+</svg>

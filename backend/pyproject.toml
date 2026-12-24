@@ -1,21 +1,49 @@
-# cspell: ignore psycopg, sqlmodel
 [project]
 name = "isbnwatch-backend"
-version = "0.1.0"
+version = "1.0.0"
 description = "FastAPI backend for ISBNWatch."
 requires-python = ">=3.14"
 dependencies = [
+    "alembic~=1.20.1",
     "fastapi[standard]~=0.165.0",
+    "isbnwatch-shared",
     "psycopg[binary]~=3.3.9",
     "pydantic-settings~=2.16.3",
     "sqlmodel~=0.0.50",
     "tenacity~=9.2.1",
 ]
 
+[dependency-groups]
+dev = [
+    "coverage~=7.18.0",
+    "pytest~=9.2.0",
+]
+
 [build-system]
+# The uv image's minor version in the Dockerfiles.
 requires = ["uv_build~=0.13.10"]
 build-backend = "uv_build"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-config", "--strict-markers", "-ra"]
+filterwarnings = ["error"]
+
+[tool.uv]
+default-groups = []
 
 [tool.uv.build-backend]
 module-name = "app"
 module-root = ""
+
+[tool.uv.sources]
+isbnwatch-shared = { workspace = true }

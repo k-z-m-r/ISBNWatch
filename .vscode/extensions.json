@@ -1,8 +1,9 @@
 {
   "recommendations": [
     "astral-sh.ty",
+    "biomejs.biome",
     "charliermarsh.ruff",
     "ms-python.python",
-    "streetsidesoftware.code-spell-checker"
+    "tekumara.typos-vscode"
   ]
 }

@@ -1,0 +1,46 @@
+# Settings shared by the services.
+x-dev: &dev
+  build:
+    target: dev
+  environment:
+    ENVIRONMENT: dev
+    # For Windows-based development.
+    WATCHFILES_FORCE_POLLING: "true"
+
+x-source: &source
+  volumes:
+    - ./:/src/
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
+    volumes:
+      - db-data-dev:/var/lib/postgresql
+
+  prestart:
+    <<: *dev
+
+  backend:
+    <<: [*dev, *source]
+
+  scraper:
+    <<: [*dev, *source]
+
+  frontend:
+    <<: *dev
+    volumes:
+      - ./:/src/
+      # Keep the image's packages instead of any installed on the host.
+      - /src/frontend/node_modules
+    # The dev image has Node instead of nginx, and no curl.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - 'fetch("http://127.0.0.1:" + process.env.FRONTEND_PORT + "/").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+
+volumes:
+  db-data-dev:
+    name: isbnwatch-db-data-dev
