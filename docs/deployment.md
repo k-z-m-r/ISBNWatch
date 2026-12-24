@@ -1,0 +1,74 @@
+# Deployment
+
+Running ISBNWatch's prod stack. The quick start is in the [README](../README.md).
+
+## Settings
+
+Copy `.env.example` to `.env`. `make docker-up-prod` refuses to start while `PROJECT_EMAIL` or `POSTGRES_PASSWORD` still has its `.env.example` value.
+
+Don't use `$` in values: Compose reads it as the start of a variable. Write `$$` for a literal `$`.
+
+| Variable | Required | What it does |
+|---|---|---|
+| `PROJECT_NAME` | Yes | The app's name, in the API's title and in its requests to other sites. |
+| `PROJECT_EMAIL` | Yes | Who to contact about this deployment's requests to other sites, sent with each one. |
+| `PROJECT_URL` | Yes | Where this deployment's code lives, sent with each request to other sites. A fork points it at the fork. |
+| `PROJECT_LOG_LEVEL` | Yes | The least severe log level shown: `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
+| `TRAEFIK_DOMAIN` | Yes | The domain the app answers on, `isbnwatch.localhost` by default. |
+| `TRAEFIK_PORT` | Yes | The host port the app is published on, `443` by default. Change it if 443 is taken, such as to `8443`. |
+| `POSTGRES_PASSWORD` | Yes | The database password. |
+| `SCRAPER_INTERVAL_MINUTES` | Yes | Minutes between scrapes, counted from 00:00 UTC. |
+| `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | No | eBay API keys. Without them, eBay isn't scraped. |
+| `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER` | Yes | Where the services find the database. Leave them as they are. |
+| `BACKEND_API_STR`, `BACKEND_PORT`, `SCRAPER_HEALTH_PORT`, `FRONTEND_PORT`, `PGWEB_PORT` | Yes | The API's path and the ports inside the stack. Leave them as they are. |
+
+## eBay
+
+eBay is scraped through its Browse API, which needs keys from an eBay developer account: create an application, and put its client ID and client secret in `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`. Sandbox keys work too.
+
+eBay allows 5,000 searches a day by default, and each scrape makes one search per book tracked on eBay. Keep the books tracked on eBay times the scrapes a day under that: each scrape warns when they aren't.
+
+## Certificates
+
+Traefik serves its own self-signed certificate until you give it one. To use a trusted certificate, see [`docs/traefik.md`](traefik.md).
+
+## Admin tools
+
+The admin tools are served over plain HTTP on port 8080 of the host's loopback, so only the machine running the stack can open them:
+
+- The API docs: `http://localhost:8080/docs` and `/redoc`.
+- pgweb: `http://localhost:8080/pgweb/`. In prod it only runs on request: `docker compose -f docker-compose.yml --profile tools up -d pgweb`.
+- Traefik's dashboard: `http://localhost:8080/dashboard/`.
+
+## Backups
+
+`make db-backup-prod` saves the database to `backups/`, named by the time in UTC. `make db-restore-prod FILE=backups/<name>.dump` restores one, stopping the backend and scraper while it does.
+
+To back up every night at 03:00, add a line like this to the crontab of the user who runs the stack:
+
+```cron
+0 3 * * * cd /path/to/ISBNWatch && make db-backup-prod
+```
+
+## Logs
+
+`docker compose -f docker-compose.yml logs <service>` shows a service's logs, such as `scraper`. Set `PROJECT_LOG_LEVEL=DEBUG` to see every price found and every request made, then run `make docker-restart-prod`.
+
+## Upgrading from before 1.0
+
+Once, before the first `make docker-up-prod` on 1.0:
+
+1. Copy the database into the volume 1.0 uses. The old volume is `isbnwatch_db-data` (`docker volume ls` lists it):
+   ```bash
+   make docker-volumes-prod
+   docker run --rm -v isbnwatch_db-data:/from:ro -v isbnwatch-db-data:/to alpine cp -a /from/. /to/
+   ```
+2. Compare `.env` with `.env.example`: add the variables that are new, and remove the ones that are gone.
+3. Record the database as already migrated, since it was made before migrations:
+   ```bash
+   docker compose -f docker-compose.yml run --rm prestart alembic -c backend/alembic.ini stamp head
+   ```
+4. Run `make docker-up-prod`, then check the database matches the models:
+   ```bash
+   docker compose -f docker-compose.yml exec backend make backend-check_migrations
+   ```
