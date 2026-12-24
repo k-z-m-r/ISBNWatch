@@ -11,7 +11,6 @@ import {
 /** The route for `/books`. */
 export const Route = createFileRoute("/_layout/books/")({
   component: BooksIndex,
-  head: () => ({ meta: [{ title: "Books · ISBNWatch" }] }),
   validateSearch: validatePageSearch,
 });
 
@@ -21,18 +20,21 @@ export const Route = createFileRoute("/_layout/books/")({
  */
 function BooksIndex() {
   return (
-    <SchemaTable
-      schema={BookPublicSchema}
-      fields={["title", "author", "isbn"]}
-      options={booksReadBooksOptions}
-      link={(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })}
-      onRowHover={(book) => {
-        // Open Library can take a few seconds to send a cover, so start early
-        // and let the browser keep it for the book's page.
-        if (book.imageUrl !== null) {
-          new window.Image().src = book.imageUrl;
-        }
-      }}
-    />
+    <>
+      <title>Books · ISBNWatch</title>
+      <SchemaTable
+        schema={BookPublicSchema}
+        fields={["title", "author", "isbn"]}
+        options={booksReadBooksOptions}
+        link={(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })}
+        onRowHover={(book) => {
+          // Open Library can take a few seconds to send a cover, so start early
+          // and let the browser keep it for the book's page.
+          if (book.imageUrl !== null) {
+            new window.Image().src = book.imageUrl;
+          }
+        }}
+      />
+    </>
   );
 }
