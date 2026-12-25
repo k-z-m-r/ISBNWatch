@@ -21,6 +21,6 @@ Libraries log through the same format and `PROJECT_LOG_LEVEL`. When a library lo
 
 Set up a library used by both services in `configure_logging`, and a library one service uses in that service's entry point:
 
-- httpx, in `configure_logging`: each request's line at `DEBUG`. httpcore, which traces every connection, is off.
+- httpx2, in `configure_logging`: each request's line at `DEBUG`. httpcore2, which traces every connection, is off.
 - uvicorn, in `backend/app/main.py`: its loggers' own handlers are cleared, so their lines use the shared format. Its access log is at `DEBUG`, since Traefik's access log already records every request.
 - Alembic sets up no logging: `backend/app/alembic/env.py` has no `fileConfig`, and `backend/alembic.ini` has no logging sections. During prestart, its lines use prestart's setup. Run from the migration targets, it only prints warnings and errors, and the revision file shows what autogenerate detected.

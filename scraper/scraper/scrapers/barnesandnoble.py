@@ -5,7 +5,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import override
 
-import httpx
+import httpx2
 
 from scraper.scrapers.base import PriceScraper, ScrapedPrice
 from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
@@ -22,7 +22,7 @@ class BarnesAndNobleScraper(PriceScraper):
     """Scrapes book prices from Barnes & Noble."""
 
     @override
-    async def scrape(self, isbn: str, client: httpx.AsyncClient) -> ScrapedPrice:
+    async def scrape(self, isbn: str, client: httpx2.AsyncClient) -> ScrapedPrice:
         """Scrape a book's current price from Barnes & Noble."""
         # The search URL redirects to the book's page, so it's also the link.
         url = f"{BASE_URL}/s/{isbn}"

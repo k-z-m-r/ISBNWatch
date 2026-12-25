@@ -443,6 +443,12 @@ export type booksReadBooksData = {
      * The maximum number of results to get, from 1 to 100.
      */
     limit?: number;
+    /**
+     * Sort
+     *
+     * The columns to sort by, in order, each with `-` in front to sort it descending, such as `sort=-title&sort=author`.
+     */
+    sort?: Array<string>;
   };
   url: "/api/v1/books/";
 };
@@ -623,6 +629,12 @@ export type interestsReadInterestsData = {
      * The maximum number of results to get, from 1 to 100.
      */
     limit?: number;
+    /**
+     * Sort
+     *
+     * The columns to sort by, in order, each with `-` in front to sort it descending, such as `sort=-title&sort=author`.
+     */
+    sort?: Array<string>;
     /**
      * ISBN
      *

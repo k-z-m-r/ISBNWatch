@@ -16,9 +16,10 @@ It skips what has to be updated by hand:
 
 - `@hey-api/openapi-ts`, since a new version changes the generated client. Bump it in `frontend/package.json`, run `make frontend-generate_client` in the frontend dev container, and commit both.
 - Postgres major versions, since the database files don't carry over to a new major version. Back up with `make db-backup-prod`, start the new version on an empty volume, and restore with `make db-restore-prod FILE=…`.
-- Python and uv minor versions, and every Node version, since each is pinned in more than one place. Update all of a version's pins in one PR:
-  - Python: the `python` image in `backend/Dockerfile` and `scraper/Dockerfile`, and `.python-version`.
-  - uv: the `ghcr.io/astral-sh/uv` image in `backend/Dockerfile` and `scraper/Dockerfile`, and `uv_build` in the three packages' `pyproject.toml`.
-  - Node: the `node` image in `frontend/Dockerfile`, and `node-version` in `.github/workflows/static.yml` and `.github/workflows/tests.yml`.
+- Python and uv minor versions, and every Node version, since each is written in more than one place: see [Versions in several places](#versions-in-several-places). Dependabot still updates Python and uv patch versions, which none of the other copies need.
 
-  Dependabot still updates Python and uv patch versions, which none of the other pins need.
+## Versions in several places
+
+Some versions are written in more than one file: ISBNWatch's own, Node's, and Python's and uv's minor versions. `scripts/check_versions.py` lists each group's copies, and fails, printing them, when a group disagrees or a copy can't be found. `make project-versions` runs it, and so does prek, on commit and in CI. Change every copy of a version in the same PR.
+
+To add a copy or a group, add it to `GROUPS` in the script, with a regex that matches exactly one line of its file.

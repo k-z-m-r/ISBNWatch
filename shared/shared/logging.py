@@ -7,8 +7,8 @@ def configure_logging(service: str, level: str) -> None:
     """Log one line per message to stderr.
 
     Each line reads `<time> <LEVEL> [<service> <logger>] <message>`, with the
-    time's UTC offset. httpx's line for each request is logged at DEBUG, and
-    httpcore's trace of each connection not at all.
+    time's UTC offset. httpx2's line for each request is logged at DEBUG, and
+    httpcore2's trace of each connection not at all.
 
     Args:
         service: The service's name, such as "backend", shown on every line.
@@ -21,17 +21,17 @@ def configure_logging(service: str, level: str) -> None:
         force=True,
     )
 
-    # Clear httpx's filters first, so calling this again doesn't stack them.
-    logging.getLogger("httpx").filters.clear()
-    log_as("httpx", "DEBUG")
-    logging.getLogger("httpcore").setLevel(logging.WARNING)
+    # Clear httpx2's filters first, so calling this again doesn't stack them.
+    logging.getLogger("httpx2").filters.clear()
+    log_as("httpx2", "DEBUG")
+    logging.getLogger("httpcore2").setLevel(logging.WARNING)
 
 
 def log_as(name: str, level: str) -> None:
     """Log every line from a logger at one level, whatever level it was logged at.
 
     Args:
-        name: The logger's name, such as "httpx".
+        name: The logger's name, such as "httpx2".
         level: The level to log its lines at, such as "DEBUG".
     """
     levelno = logging.getLevelNamesMapping()[level]

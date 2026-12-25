@@ -16,6 +16,12 @@ repos:
 
   - repo: local
     hooks:
+      - id: docker-compose
+        name: docker compose config
+        entry: make docker-check
+        language: system
+        files: ^(docker-compose(\.[a-z]+)?\.yml|\.env\.example)$
+        pass_filenames: false
       - id: ruff-check
         name: ruff check
         entry: make python-lint
@@ -56,6 +62,12 @@ repos:
         name: typos
         entry: make project-typos
         language: system
+        pass_filenames: false
+      - id: versions
+        name: versions
+        entry: make project-versions
+        language: system
+        files: ^(scripts/check_versions\.py|\.node-version|\.python-version|(backend|scraper|frontend)/Dockerfile|((backend|scraper|shared)/)?pyproject\.toml)$
         pass_filenames: false
       - id: zizmor
         name: zizmor

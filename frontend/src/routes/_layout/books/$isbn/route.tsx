@@ -5,11 +5,11 @@ import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { isAxiosError } from "axios";
 import { booksReadBookOptions } from "@/client/@tanstack/react-query.gen";
 import { RouteTabs } from "@/components/Common/RouteTabs";
+import { Title } from "@/components/Common/Title";
 
 /**
- * The route for `/books/$isbn` and the pages under it, titled with the book's
- * title. It loads the book first, showing the not-found page when the ISBN
- * isn't valid or no book has it.
+ * The route for `/books/$isbn` and the pages under it. It loads the book first,
+ * showing the not-found page when the ISBN isn't valid or no book has it.
  */
 export const Route = createFileRoute("/_layout/books/$isbn")({
   component: BooksIsbnRoute,
@@ -29,17 +29,20 @@ export const Route = createFileRoute("/_layout/books/$isbn")({
       // Any other failure shows on the page, as failed loads do.
     }
   },
-  // Without the book, the root route's title stays.
-  head: ({ loaderData }) => ({
-    meta: loaderData ? [{ title: `${loaderData.title} · ISBNWatch` }] : [],
-  }),
 });
 
-/** Tabs linking to the book's info, its prices and where they're tracked, above the current page. */
+/**
+ * Tabs linking to the book's info, its prices and where they're tracked, above
+ * the current page, titled with the book's title.
+ */
 function BooksIsbnRoute() {
   const { isbn } = Route.useParams();
+  // Without the book, the title is just "ISBNWatch".
+  const book = Route.useLoaderData();
+
   return (
     <Stack gap={4}>
+      <Title title={book?.title} />
       <RouteTabs
         tabs={[
           { label: "Info", to: `/books/${isbn}` },

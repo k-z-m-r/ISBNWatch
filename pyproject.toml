@@ -1,6 +1,6 @@
 [project]
 name = "isbnwatch"
-version = "1.0.1"
+version = "1.1.0"
 description = "Track book prices over time by ISBN."
 authors = [
     { name = "Jeremy Kazimer", email = "jeremykazimer@gmail.com" },
@@ -11,9 +11,9 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "prek~=0.5.12",
+    "prek~=0.6.1",
     "ruff~=0.17.2",
-    "ty~=0.0.82",
+    "ty~=1.4.0",
     "typos~=1.53.0",
     "zizmor~=1.33.1",
 ]

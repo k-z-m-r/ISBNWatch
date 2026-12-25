@@ -74,7 +74,7 @@ def test_read_interests(
     session.add(PriceInterest(isbn=book.isbn, storeFront=StoreFront.EBAY, active=False))
     session.commit()
 
-    response = client.get("/interests/", params=params)
+    response = client.get("/interests/", params={**params, "sort": "storeFront"})
     assert response.status_code == status.HTTP_200_OK
     page = response.json()
     assert page["count"] == len(expected)

@@ -1,8 +1,9 @@
 """Tests for the book routes, using Open Library live."""
 
 from datetime import UTC, datetime
+from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -64,11 +65,13 @@ def test_unknown_book(
     ("transport", "status_code"),
     [
         (
-            httpx.MockTransport(lambda _: httpx.Response(200, json={"title": "Dune"})),
+            httpx2.MockTransport(
+                lambda _: httpx2.Response(200, json={"title": "Dune"})
+            ),
             status.HTTP_404_NOT_FOUND,
         ),  # The record is incomplete.
         (
-            httpx.MockTransport(lambda _: httpx.Response(500)),
+            httpx2.MockTransport(lambda _: httpx2.Response(500)),
             status.HTTP_502_BAD_GATEWAY,
         ),  # Open Library is down.
     ],
@@ -76,11 +79,11 @@ def test_unknown_book(
 def test_create_book_errors(
     client: TestClient,
     caplog: pytest.LogCaptureFixture,
-    transport: httpx.MockTransport,
+    transport: httpx2.MockTransport,
     status_code: int,
 ) -> None:
     """Books Open Library can't provide aren't created, and its failures are logged."""
-    app.dependency_overrides[get_http_client] = lambda: httpx.Client(
+    app.dependency_overrides[get_http_client] = lambda: httpx2.Client(
         transport=transport
     )
     response = client.post("/books/", json={"isbn": UNKNOWN_ISBN})
@@ -92,20 +95,54 @@ def test_create_book_errors(
 
 
 def test_read_books(client: TestClient, session: Session) -> None:
-    """Books come a page at a time, ordered by title, with the total count."""
+    """Books come a page at a time, with the total count."""
     books = select(Book).order_by(col(Book.title), col(Book.isbn))
     expected = [saved.isbn for saved in session.exec(books)]
+    sort = ["title", "isbn"]
 
     # Skip the first book, and get the next two.
-    response = client.get("/books/", params={"offset": 1, "limit": 2})
+    response = client.get("/books/", params={"offset": 1, "limit": 2, "sort": sort})
     assert response.status_code == status.HTTP_200_OK
     page = response.json()
     assert page["count"] == len(expected)
     assert [item["isbn"] for item in page["items"]] == expected[1:3]
 
     # By default, the first 20.
-    response = client.get("/books/")
+    response = client.get("/books/", params={"sort": sort})
     assert [item["isbn"] for item in response.json()["items"]] == expected[:20]
+
+
+@pytest.mark.parametrize(
+    ("sort", "order"),
+    [
+        (["title"], [col(Book.title)]),
+        (["-title"], [col(Book.title).desc()]),
+        (["author", "-title"], [col(Book.author), col(Book.title).desc()]),
+    ],
+)
+@pytest.mark.usefixtures("book")
+def test_read_books_sorted(
+    client: TestClient, session: Session, sort: list[str], order: list[Any]
+) -> None:
+    """Books are sorted by each column in turn, `-` sorting it descending."""
+    # Compare the sorted columns only, which ties leave in any order.
+    columns = [name.removeprefix("-") for name in sort]
+    books = select(Book).order_by(*order).limit(100)
+    expected = [
+        [getattr(saved, name) for name in columns] for saved in session.exec(books)
+    ]
+
+    response = client.get("/books/", params={"sort": sort, "limit": 100})
+    assert response.status_code == status.HTTP_200_OK
+    items = response.json()["items"]
+    assert [[item[name] for name in columns] for item in items] == expected
+
+
+def test_read_books_unknown_sort(client: TestClient) -> None:
+    """Sorting by anything but the table's columns is rejected, naming it."""
+    response = client.get("/books/", params={"sort": ["title", "-price"]})
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    assert response.json() == {"detail": "Can't sort by -price"}
 
 
 @pytest.mark.parametrize("params", [{"offset": -1}, {"limit": 0}, {"limit": 101}])

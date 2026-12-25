@@ -1,6 +1,6 @@
 """Tests for fetching book metadata, using Open Library live."""
 
-import httpx
+import httpx2
 import pytest
 
 from app.core.http import open_client
@@ -27,27 +27,29 @@ def test_fetch_metadata() -> None:
     [
         (None, RecordNotFoundError),  # Live: an ISBN Open Library doesn't have.
         (
-            httpx.MockTransport(lambda _: httpx.Response(500)),
+            httpx2.MockTransport(lambda _: httpx2.Response(500)),
             OpenLibraryUnreachableError,
         ),  # The site is down.
         (
-            httpx.MockTransport(
-                lambda _: httpx.Response(
+            httpx2.MockTransport(
+                lambda _: httpx2.Response(
                     200, json={"title": "Dune", "works": [{"key": "/works/OL1W"}]}
                 )
             ),
             IncompleteRecordError,
         ),  # Every request gets this edition, so its work has no authors.
         (
-            httpx.MockTransport(lambda _: httpx.Response(200, json={"title": "Dune"})),
+            httpx2.MockTransport(
+                lambda _: httpx2.Response(200, json={"title": "Dune"})
+            ),
             IncompleteRecordError,
         ),  # The edition has no work.
     ],
 )
 def test_fetch_metadata_errors(
-    transport: httpx.MockTransport | None, error: type[OpenLibraryError]
+    transport: httpx2.MockTransport | None, error: type[OpenLibraryError]
 ) -> None:
     """Missing, unreachable and incomplete records raise the matching error."""
-    with httpx.Client(transport=transport, timeout=10) as client:
+    with httpx2.Client(transport=transport, timeout=10) as client:
         with pytest.raises(error):
             fetch_metadata(UNKNOWN_ISBN, client)

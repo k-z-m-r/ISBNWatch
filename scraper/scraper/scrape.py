@@ -5,7 +5,7 @@ import logging
 import math
 from datetime import UTC, datetime
 
-import httpx
+import httpx2
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -27,7 +27,7 @@ CONCURRENCY = 4
 
 
 async def scrape_prices(
-    session: AsyncSession, client: httpx.AsyncClient, settings: Settings
+    session: AsyncSession, client: httpx2.AsyncClient, settings: Settings
 ) -> None:
     """Add a price history row for every active price interest.
 

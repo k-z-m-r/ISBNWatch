@@ -23,9 +23,17 @@ services:
 
   backend:
     <<: [*dev, *source]
+    deploy:
+      resources:
+        limits:
+          memory: 2G
 
   scraper:
     <<: [*dev, *source]
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   frontend:
     <<: *dev
@@ -33,6 +41,10 @@ services:
       - ./:/src/
       # Keep the image's packages instead of any installed on the host.
       - /src/frontend/node_modules
+    deploy:
+      resources:
+        limits:
+          memory: 1G
     # The dev image has Node instead of nginx, and no curl.
     healthcheck:
       test:

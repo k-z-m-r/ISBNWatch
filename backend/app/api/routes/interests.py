@@ -88,7 +88,7 @@ def create_interests(
 def read_interests(
     query: Annotated[PriceInterestFilters, Query()], session: SessionDep
 ) -> Paginated[PriceInterestPublic]:
-    """Get a page of the interests, ordered by ISBN, then store front.
+    """Get a page of the interests, sorted by the given columns.
 
     Args:
         query: Which interests to get, and the page of them.
@@ -97,10 +97,7 @@ def read_interests(
     Returns:
         The page of interests.
     """
-    # A book can have several interests at a store front, so order by ID too.
-    interests = select(PriceInterest).order_by(
-        col(PriceInterest.isbn), col(PriceInterest.storeFront), col(PriceInterest.id)
-    )
+    interests = select(PriceInterest)
     if query.isbn is not None:
         interests = interests.where(PriceInterest.isbn == query.isbn)
     if query.active is not None:

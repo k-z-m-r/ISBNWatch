@@ -1,11 +1,11 @@
 [project]
 name = "isbnwatch-scraper"
-version = "1.0.1"
+version = "1.1.0"
 description = "Scrapes book prices for ISBNWatch."
 requires-python = ">=3.14"
 dependencies = [
     "greenlet~=3.5.6",
-    "httpx~=0.29.0",
+    "httpx2~=2.18.2",
     "isbnwatch-shared",
     "psycopg~=3.3.9",
     "psycopg-binary~=3.3.9",
@@ -21,7 +21,7 @@ dev = [
 
 [build-system]
 # The uv image's minor version in the Dockerfiles.
-requires = ["uv_build~=0.13.10"]
+requires = ["uv_build~=0.14.0"]
 build-backend = "uv_build"
 
 [tool.coverage.run]
