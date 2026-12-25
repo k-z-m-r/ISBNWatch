@@ -169,7 +169,16 @@ traefik-generate_cert: _traefik-check_mkcert ## Generate a locally trusted certi
 ##@ Docker
 # ==============================================================================
 
-.PHONY: docker-volumes-prod docker-up-dev docker-down-dev docker-restart-dev docker-up-prod docker-down-prod docker-restart-prod docker-up-ci docker-down-ci
+.PHONY: docker-check docker-volumes-prod docker-up-dev docker-down-dev docker-restart-dev docker-up-prod docker-down-prod docker-restart-prod docker-up-ci docker-down-ci
+
+# Compose only warns about a variable that isn't set, so any warning fails too.
+docker-check: ## Check every stack's Compose files with docker compose config
+	@for compose in "$(COMPOSE_PROD)" "$(COMPOSE_DEV)" "$(COMPOSE_DEV) -f docker-compose.ci.yml"; do \
+		output=$$($$compose --env-file .env.example config --quiet 2>&1); status=$$?; \
+		if [ $$status -ne 0 ] || [ -n "$$output" ]; then \
+			echo "$$compose:" >&2; echo "$$output" >&2; exit 1; \
+		fi; \
+	done
 
 docker-volumes-prod: ## Create the external volumes prod needs, if missing
 	docker volume inspect isbnwatch-db-data > /dev/null 2>&1 || docker volume create isbnwatch-db-data
