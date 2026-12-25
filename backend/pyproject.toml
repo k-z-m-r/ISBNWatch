@@ -1,6 +1,6 @@
 [project]
 name = "isbnwatch-backend"
-version = "1.1.0"
+version = "1.1.1"
 description = "FastAPI backend for ISBNWatch."
 requires-python = ">=3.14"
 dependencies = [
