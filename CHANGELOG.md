@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
+### Added
+
+- Sort the books list by clicking its column headers: each click adds a column to the sort, then flips it, then takes it out, so several columns can sort at once. The page, the rows per page (`limit`) and the sort are kept in the URL.
+- A `sort` parameter on `GET /books/` and `GET /interests/`: column names as repeated keys, each with `-` in front to sort it descending, such as `sort=-title&sort=author`. An unknown column is a 422.
+- A light and dark mode switch in the header, remembered across reloads and tabs.
+- Page titles on every page, the not-found and error pages included.
+- Memory limits on every service, and CPU limits on the backend and scraper, in `docker-compose.yml`. Dev and CI give the backend, scraper and frontend more memory.
+- `make project-versions`, which checks that versions written in several places agree: ISBNWatch's own, Node's, Python's, uv's, and each GitHub Action's pin.
+- `make docker-check`, which checks the Compose files of every stack with `docker compose config`.
+
+### Changed
+
+- `GET /books/` and `GET /interests/` have no order of their own any more: without `sort`, rows come in the database's order.
+- The books list is ordered by author, then title.
+- The Prices chart's store colors stay apart for colorblind readers, and its legend is above the chart, larger, and hides or shows each store's line on its own.
+- Table columns keep even widths, and text too long for its cell is cut off with "…", shown in full on hover.
+- The backend and scraper use httpx2, httpx's maintained continuation, in place of httpx.
+- The backend uses uvloop and httptools again, except on Windows.
+- Node's version is read from `.node-version`, and the packages build with `uv_build` 0.14, the uv images' version.
+
 ## [1.0.1] - 2026-12-23
 
 ### Fixed
@@ -41,6 +63,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `FRONTEND_HOST` and `FRONTEND_API_URL`: the app and its API share one origin behind Traefik.
 
-[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/k-z-m-r/ISBNWatch/releases/tag/v1.0.0

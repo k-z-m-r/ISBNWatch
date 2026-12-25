@@ -378,7 +378,7 @@ wheels = [
 
 [[package]]
 name = "isbnwatch"
-version = "1.0.1"
+version = "1.1.0"
 source = { virtual = "." }
 default-groups = []
 
@@ -404,7 +404,7 @@ dev = [
 
 [[package]]
 name = "isbnwatch-backend"
-version = "1.0.1"
+version = "1.1.0"
 source = { editable = "backend" }
 default-groups = []
 dependencies = [
@@ -454,7 +454,7 @@ dev = [
 
 [[package]]
 name = "isbnwatch-scraper"
-version = "1.0.1"
+version = "1.1.0"
 source = { editable = "scraper" }
 default-groups = []
 dependencies = [
@@ -492,7 +492,7 @@ dev = [
 
 [[package]]
 name = "isbnwatch-shared"
-version = "1.0.1"
+version = "1.1.0"
 source = { editable = "shared" }
 default-groups = []
 dependencies = [
