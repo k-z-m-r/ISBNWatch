@@ -54,6 +54,12 @@ To back up every night at 03:00, add a line like this to the crontab of the user
 
 `docker compose -f docker-compose.yml logs <service>` shows a service's logs, such as `scraper`. Set `PROJECT_LOG_LEVEL=DEBUG` to see every price found and every request made, then run `make docker-restart-prod`.
 
+## Resource limits
+
+Each service's memory and CPU limits are in `docker-compose.yml`: see [`docs/docker-compose.md`](docker-compose.md).
+
+Docker needs the kernel's memory cgroup to apply memory limits, and Raspberry Pi OS turns it off. Without it, `docker stats` shows `0B / 0B` for every service, and Docker runs them without limits. To turn it on, add `cgroup_enable=memory cgroup_memory=1` to the end of the one line in `/boot/firmware/cmdline.txt` (`/boot/cmdline.txt` on older releases), and reboot.
+
 ## Upgrading from before 1.0
 
 Once, before the first `make docker-up-prod` on 1.0:
