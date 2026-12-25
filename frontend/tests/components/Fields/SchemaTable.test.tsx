@@ -112,6 +112,80 @@ test("a page past the end goes to the last page, in place of the URL", async () 
   expect(router.history.length).toBe(1);
 });
 
+test("starts in its default sort, shown on its header", async () => {
+  const options = countOptions(1);
+  renderThingTable(options);
+
+  const header = await screen.findByRole("columnheader", { name: "Name" });
+
+  expect(header.getAttribute("aria-sort")).toBe("ascending");
+  expect(options).toHaveBeenCalledWith({
+    query: { offset: 0, limit: 20, sort: ["name"] },
+  });
+});
+
+test.each([
+  // Sorted ascending: a click flips it.
+  ["/", "descending", "-name"],
+  // Sorted descending: a click takes it out, leaving no sort at all.
+  ["/?sort=-name", "none", ""],
+  // Not sorted: a click adds it, ascending.
+  ["/?sort=", "ascending", "name"],
+])("clicking a header at %s sorts %s", async (path, ariaSort, sort) => {
+  const options = countOptions(1);
+  const router = renderThingTable(options, {}, path);
+
+  fireEvent.click(await screen.findByRole("button", { name: "Name" }));
+
+  await waitFor(() => expect(router.state.location.search).toEqual({ sort }));
+  const header = screen.getByRole("columnheader", { name: "Name" });
+  expect(header.getAttribute("aria-sort")).toBe(ariaSort);
+  expect(options).toHaveBeenLastCalledWith({
+    query: { offset: 0, limit: 20, sort: sort.split(",").filter(Boolean) },
+  });
+});
+
+test("clicking another header sorts by it after the first", async () => {
+  const options = countOptions(1);
+  const router = renderWithProviders(
+    <SchemaTable
+      schema={ThingSchema}
+      fields={["name", "note"]}
+      options={options}
+      defaultLimit={20}
+      defaultSort={["name"]}
+    />,
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: "Note" }));
+
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ sort: "name,note" }),
+  );
+});
+
+test("a new sort goes back to the first page", async () => {
+  const options = countOptions(21);
+  const router = renderThingTable(options, {}, "/?page=2");
+
+  fireEvent.click(await screen.findByRole("button", { name: "Name" }));
+
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ sort: "-name" }),
+  );
+});
+
+test("the URL's limit sets the rows per page", async () => {
+  const options = countOptions(21);
+  renderThingTable(options, {}, "/?page=2&limit=5");
+
+  await waitFor(() =>
+    expect(options).toHaveBeenCalledWith({
+      query: { offset: 5, limit: 5, sort: ["name"] },
+    }),
+  );
+});
+
 test("says so when there are no results", async () => {
   renderThingTable(countOptions(0));
 
