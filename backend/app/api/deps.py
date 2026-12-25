@@ -3,7 +3,7 @@
 from collections.abc import Generator
 from typing import Annotated
 
-import httpx
+import httpx2
 from fastapi import Depends
 from sqlmodel import Session
 
@@ -11,7 +11,7 @@ from app.core.db import engine
 from app.core.http import open_client
 
 
-def get_http_client() -> Generator[httpx.Client]:
+def get_http_client() -> Generator[httpx2.Client]:
     """Open an HTTP client for one request.
 
     Yields:
@@ -21,7 +21,7 @@ def get_http_client() -> Generator[httpx.Client]:
         yield client
 
 
-HTTPClientDep = Annotated[httpx.Client, Depends(get_http_client)]
+HTTPClientDep = Annotated[httpx2.Client, Depends(get_http_client)]
 
 
 def get_session() -> Generator[Session]:

@@ -5,7 +5,7 @@ import logging
 import time
 from typing import Self, override
 
-import httpx
+import httpx2
 
 from scraper.config import Settings
 from scraper.scrapers.base import PriceScraper, ScrapedPrice
@@ -75,7 +75,7 @@ class EbayScraper(PriceScraper):
         )
 
     @override
-    async def scrape(self, isbn: str, client: httpx.AsyncClient) -> ScrapedPrice:
+    async def scrape(self, isbn: str, client: httpx2.AsyncClient) -> ScrapedPrice:
         """Scrape a book's current price from eBay."""
         try:
             token = await self._get_token(client)
@@ -116,7 +116,7 @@ class EbayScraper(PriceScraper):
                     offers.append(
                         (price + cheapest, price, cheapest, listing["itemWebUrl"])
                     )
-        except httpx.HTTPError as error:
+        except httpx2.HTTPError as error:
             raise PriceScrapeError(f"Request for {isbn} failed") from error
         # `ValueError` covers both malformed numbers and malformed JSON.
         except (AttributeError, KeyError, TypeError, ValueError) as error:
@@ -132,7 +132,7 @@ class EbayScraper(PriceScraper):
             url=url,
         )
 
-    async def _get_token(self, client: httpx.AsyncClient) -> str:
+    async def _get_token(self, client: httpx2.AsyncClient) -> str:
         """Get an application token, reusing it until shortly before it expires.
 
         Concurrent searches wait for one token request instead of each making

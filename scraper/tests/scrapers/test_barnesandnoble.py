@@ -6,7 +6,7 @@ scraper needs updating when they do.
 
 import json
 
-import httpx
+import httpx2
 import pytest
 
 from scraper.http import open_client
@@ -26,7 +26,7 @@ async def test_scrape() -> None:
     assert price.url == f"{BASE_URL}/s/{DUNE_ISBN13}"
 
 
-def page(*blocks: str) -> httpx.MockTransport:
+def page(*blocks: str) -> httpx2.MockTransport:
     """Serve a page with the given JSON-LD blocks.
 
     Args:
@@ -38,7 +38,7 @@ def page(*blocks: str) -> httpx.MockTransport:
     html = "".join(
         f'<script type="application/ld+json">{block}</script>' for block in blocks
     )
-    return httpx.MockTransport(lambda _: httpx.Response(200, text=html))
+    return httpx2.MockTransport(lambda _: httpx2.Response(200, text=html))
 
 
 def product_group(sku: str, currency: str = "USD") -> str:
@@ -61,7 +61,7 @@ def product_group(sku: str, currency: str = "USD") -> str:
         (None, BookNotFoundError),  # Live: an ISBN Barnes & Noble doesn't sell.
         (page(product_group(DUNE_ISBN13)), BookNotFoundError),  # Another edition.
         (
-            httpx.MockTransport(lambda _: httpx.Response(500)),
+            httpx2.MockTransport(lambda _: httpx2.Response(500)),
             PriceScrapeError,
         ),  # The site is down.
         (page(), PriceScrapeError),  # No product on the page.
@@ -71,10 +71,10 @@ def product_group(sku: str, currency: str = "USD") -> str:
 )
 @pytest.mark.anyio
 async def test_scrape_errors(
-    transport: httpx.MockTransport | None, error: type[Exception]
+    transport: httpx2.MockTransport | None, error: type[Exception]
 ) -> None:
     """Unsold books, failed requests and unexpected pages raise the matching error."""
     scraper = BarnesAndNobleScraper()
-    async with httpx.AsyncClient(transport=transport, timeout=20) as client:
+    async with httpx2.AsyncClient(transport=transport, timeout=20) as client:
         with pytest.raises(error):
             await scraper.scrape(UNKNOWN_ISBN, client)

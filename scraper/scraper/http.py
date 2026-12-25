@@ -1,6 +1,6 @@
 """The HTTP client for the stores."""
 
-import httpx
+import httpx2
 
 from scraper.config import settings
 
@@ -10,10 +10,10 @@ USER_AGENT = (
 )
 
 
-def open_client() -> httpx.AsyncClient:
+def open_client() -> httpx2.AsyncClient:
     """Open an HTTP client for the stores, identified as ISBNWatch.
 
     Returns:
         The client. The caller closes it.
     """
-    return httpx.AsyncClient(timeout=20, headers={"User-Agent": USER_AGENT})
+    return httpx2.AsyncClient(timeout=20, headers={"User-Agent": USER_AGENT})

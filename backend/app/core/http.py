@@ -1,6 +1,6 @@
 """The HTTP client the backend calls other services with."""
 
-import httpx
+import httpx2
 
 from app.core.config import settings
 
@@ -11,10 +11,10 @@ USER_AGENT = (
 )
 
 
-def open_client() -> httpx.Client:
+def open_client() -> httpx2.Client:
     """Open an HTTP client, identified as ISBNWatch.
 
     Returns:
         The client. The caller closes it.
     """
-    return httpx.Client(timeout=10, headers={"User-Agent": USER_AGENT})
+    return httpx2.Client(timeout=10, headers={"User-Agent": USER_AGENT})

@@ -3,7 +3,7 @@
 from abc import ABC, abstractmethod
 from typing import NamedTuple, Self
 
-import httpx
+import httpx2
 
 from scraper.config import Settings
 from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
@@ -38,7 +38,7 @@ class PriceScraper(ABC):
         return cls()
 
     @abstractmethod
-    async def scrape(self, isbn: str, client: httpx.AsyncClient) -> ScrapedPrice:
+    async def scrape(self, isbn: str, client: httpx2.AsyncClient) -> ScrapedPrice:
         """Scrape a book's current price and shipping cost.
 
         Args:
@@ -51,7 +51,7 @@ class PriceScraper(ABC):
         ...
 
     async def _get_page_content(
-        self, url: str, isbn: str, client: httpx.AsyncClient
+        self, url: str, isbn: str, client: httpx2.AsyncClient
     ) -> str:
         """Get the text of a store's page for a book.
 
@@ -65,9 +65,9 @@ class PriceScraper(ABC):
         """
         try:
             response = await client.get(url, follow_redirects=True)
-            if response.status_code == httpx.codes.NOT_FOUND:
+            if response.status_code == httpx2.codes.NOT_FOUND:
                 raise BookNotFoundError(isbn)
             response.raise_for_status()
-        except httpx.HTTPError as error:
+        except httpx2.HTTPError as error:
             raise PriceScrapeError(f"Request for {isbn} failed") from error
         return response.text

@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-import httpx
+import httpx2
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -64,11 +64,13 @@ def test_unknown_book(
     ("transport", "status_code"),
     [
         (
-            httpx.MockTransport(lambda _: httpx.Response(200, json={"title": "Dune"})),
+            httpx2.MockTransport(
+                lambda _: httpx2.Response(200, json={"title": "Dune"})
+            ),
             status.HTTP_404_NOT_FOUND,
         ),  # The record is incomplete.
         (
-            httpx.MockTransport(lambda _: httpx.Response(500)),
+            httpx2.MockTransport(lambda _: httpx2.Response(500)),
             status.HTTP_502_BAD_GATEWAY,
         ),  # Open Library is down.
     ],
@@ -76,11 +78,11 @@ def test_unknown_book(
 def test_create_book_errors(
     client: TestClient,
     caplog: pytest.LogCaptureFixture,
-    transport: httpx.MockTransport,
+    transport: httpx2.MockTransport,
     status_code: int,
 ) -> None:
     """Books Open Library can't provide aren't created, and its failures are logged."""
-    app.dependency_overrides[get_http_client] = lambda: httpx.Client(
+    app.dependency_overrides[get_http_client] = lambda: httpx2.Client(
         transport=transport
     )
     response = client.post("/books/", json={"isbn": UNKNOWN_ISBN})
