@@ -1,6 +1,6 @@
 [project]
 name = "isbnwatch-backend"
-version = "1.1.0"
+version = "1.1.1"
 description = "FastAPI backend for ISBNWatch."
 requires-python = ">=3.14"
 dependencies = [
@@ -15,7 +15,7 @@ dependencies = [
     "pydantic-settings~=2.16.3",
     "sqlmodel~=0.0.50",
     "tenacity~=9.2.1",
-    "uvloop~=0.23.0; sys_platform != 'win32'",
+    "uvloop~=0.24.0; sys_platform != 'win32'",
 ]
 
 [dependency-groups]
