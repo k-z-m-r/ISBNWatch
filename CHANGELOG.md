@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-25
+
+### Added
+
+- `docs/dependencies.md` says how to bump each kind of pin by hand, Python and frontend packages, images, GitHub Actions and prek hooks, taking releases at least 7 days old.
+
+### Changed
+
+- The first versions bumped by hand: fastapi 0.168.3, ruff 0.17.8, ty 1.5, uvloop 0.24, TanStack Query 5.108.9, jsdom 31.3, Vite 8.4.4, and the Python 3.14.11 and nginx 1.31.11 images.
+
+### Removed
+
+- Dependabot. Its updates rewrote `~=` pins as ranges, so every pin is now bumped by hand.
+
 ## [1.1.0] - 2026-12-25
 
 ### Added
@@ -63,7 +77,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `FRONTEND_HOST` and `FRONTEND_API_URL`: the app and its API share one origin behind Traefik.
 
-[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/k-z-m-r/ISBNWatch/releases/tag/v1.0.0
