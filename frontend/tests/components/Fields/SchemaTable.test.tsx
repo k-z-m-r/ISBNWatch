@@ -111,7 +111,18 @@ test("a page past the end goes to the last page, in place of the URL", async () 
       query: { offset: 20, limit: 20, sort: ["name"] },
     }),
   );
-  expect(router.state.location.search).toEqual({ page: 2 });
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ page: 2, limit: 20 }),
+  );
+  expect(router.history.length).toBe(1);
+});
+
+test("fills in the default limit in the URL, in place", async () => {
+  const router = renderThingTable(countOptions(1));
+
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ limit: 20 }),
+  );
   expect(router.history.length).toBe(1);
 });
 
@@ -140,7 +151,9 @@ test.each([
 
   fireEvent.click(await screen.findByRole("button", { name: "Name" }));
 
-  await waitFor(() => expect(router.state.location.search).toEqual({ sort }));
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ limit: 20, sort }),
+  );
   const header = screen.getByRole("columnheader", { name: "Name" });
   expect(header.getAttribute("aria-sort")).toBe(ariaSort);
   expect(options).toHaveBeenLastCalledWith({
@@ -163,7 +176,10 @@ test("clicking another header sorts by it after the first", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Note" }));
 
   await waitFor(() =>
-    expect(router.state.location.search).toEqual({ sort: "name,note" }),
+    expect(router.state.location.search).toEqual({
+      limit: 20,
+      sort: "name,note",
+    }),
   );
 });
 
@@ -174,7 +190,7 @@ test("a new sort goes back to the first page", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Name" }));
 
   await waitFor(() =>
-    expect(router.state.location.search).toEqual({ sort: "-name" }),
+    expect(router.state.location.search).toEqual({ limit: 20, sort: "-name" }),
   );
 });
 

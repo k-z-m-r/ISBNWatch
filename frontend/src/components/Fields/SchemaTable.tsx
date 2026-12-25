@@ -147,7 +147,7 @@ export function SchemaTable<
   // Change some of the URL's search, keeping the rest, such as a route's own.
   const navigate = useNavigate();
   const setSearch = (
-    changes: { page?: number; sort?: string },
+    changes: { page?: number; limit?: number; sort?: string },
     replace = false,
   ) =>
     navigate({
@@ -217,12 +217,16 @@ export function SchemaTable<
     isMultiSortEvent: () => true,
   });
 
-  // A page past the end, as after the last item on it is deleted or from an old
-  // link, goes to the last page instead, in place of the URL.
+  // Fix the URL in place: one at a time, each render.
   const lastPage =
     query.data && Math.max(1, Math.ceil(query.data.count / limit));
   useEffect(() => {
-    if (lastPage !== undefined && page > lastPage) {
+    if (search.limit === undefined) {
+      // It always shows the page size, as `defaultLimit` if nothing else.
+      setSearch({ limit: defaultLimit }, true);
+    } else if (lastPage !== undefined && page > lastPage) {
+      // A page past the end, as after the last item on it is deleted or from
+      // an old link, goes to the last page instead.
       setSearch({ page: lastPage }, true);
     }
   });
@@ -235,7 +239,11 @@ export function SchemaTable<
         }
         return (
           <Stack gap={4} align="flex-start">
-            <Table.Root interactive={link !== undefined}>
+            {/*
+             * Even column widths, which don't shift with each page's text. Text
+             * too long for its cell is cut off with "…", in full on hover.
+             */}
+            <Table.Root interactive={link !== undefined} tableLayout="fixed">
               <Table.Header>
                 <Table.Row>
                   {table.getFlatHeaders().map((header) => {
@@ -270,7 +278,11 @@ export function SchemaTable<
                     }
                   >
                     {row.getAllCells().map((cell) => (
-                      <Table.Cell key={cell.id}>
+                      <Table.Cell
+                        key={cell.id}
+                        truncate
+                        title={formatValue(cell.getValue())}
+                      >
                         <table.FlexRender cell={cell} />
                       </Table.Cell>
                     ))}

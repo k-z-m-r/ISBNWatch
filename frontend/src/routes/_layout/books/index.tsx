@@ -28,7 +28,7 @@ function BooksIndex() {
         fields={["title", "author", "isbn"]}
         options={booksReadBooksOptions}
         defaultLimit={20}
-        defaultSort={["title"]}
+        defaultSort={["author", "title"]}
         link={(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })}
         onRowHover={(book) => {
           // Open Library can take a few seconds to send a cover, so start early
