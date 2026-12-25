@@ -143,7 +143,18 @@ export function SchemaTable<
   const page = search.page ?? 1;
   const limit = search.limit ?? defaultLimit;
   const sort = search.sort?.split(",").filter(Boolean) ?? defaultSort;
+
+  // Change some of the URL's search, keeping the rest, such as a route's own.
   const navigate = useNavigate();
+  const setSearch = (
+    changes: { page?: number; sort?: string },
+    replace = false,
+  ) =>
+    navigate({
+      to: ".",
+      search: (current) => ({ ...current, ...changes }),
+      replace,
+    });
 
   const query = useQuery({
     ...options({
@@ -160,7 +171,7 @@ export function SchemaTable<
       fields.map(
         (name, index): ColumnDef<typeof features, Item> => ({
           accessorKey: name,
-          header: schema.properties[name].title,
+          header: schema.properties[name].title ?? name,
           cell: (context) => {
             const value = formatValue(context.getValue());
             return link && index === 0 ? (
@@ -199,10 +210,7 @@ export function SchemaTable<
         .join(",");
       // A new sort starts again from the first page. Taking out every column
       // leaves `?sort=` empty, so the table is unsorted, not in `defaultSort`.
-      navigate({
-        to: ".",
-        search: (current) => ({ ...current, page: undefined, sort: next }),
-      });
+      setSearch({ page: undefined, sort: next });
     },
     manualSorting: true,
     enableMultiSort: true,
@@ -215,13 +223,9 @@ export function SchemaTable<
     query.data && Math.max(1, Math.ceil(query.data.count / limit));
   useEffect(() => {
     if (lastPage !== undefined && page > lastPage) {
-      navigate({
-        to: ".",
-        search: (current) => ({ ...current, page: lastPage }),
-        replace: true,
-      });
+      setSearch({ page: lastPage }, true);
     }
-  }, [lastPage, page, navigate]);
+  });
 
   return (
     <QueryResult query={query}>
@@ -278,12 +282,7 @@ export function SchemaTable<
               count={data.count}
               pageSize={limit}
               page={page}
-              onPageChange={(details) =>
-                navigate({
-                  to: ".",
-                  search: (current) => ({ ...current, page: details.page }),
-                })
-              }
+              onPageChange={(details) => setSearch({ page: details.page })}
             >
               <ButtonGroup>
                 <Pagination.PrevTrigger asChild>

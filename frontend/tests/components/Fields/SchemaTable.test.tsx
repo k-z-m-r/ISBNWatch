@@ -3,7 +3,10 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { LinkOptions } from "@tanstack/react-router";
 import { expect, test, vi } from "vitest";
-import { SchemaTable } from "@/components/Fields/SchemaTable";
+import {
+  SchemaTable,
+  validateTableSearch,
+} from "@/components/Fields/SchemaTable";
 import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
 
 /** A dummy item of `ThingSchema`. */
@@ -200,4 +203,20 @@ test("shows the API's reason when the list can't be loaded", async () => {
   );
 
   expect(await screen.findByText("Backend down")).toBeDefined();
+});
+
+test.each([
+  [
+    { page: "2", limit: "50", sort: "-title" },
+    { page: 2, limit: 50, sort: "-title" },
+  ],
+  // Not a number: the defaults.
+  [
+    { page: "first", limit: "lots" },
+    { page: undefined, limit: undefined },
+  ],
+  // An empty sort is no sort, not the default.
+  [{ sort: "" }, { sort: "" }],
+])("reads %o from the URL as %o", (search, expected) => {
+  expect(validateTableSearch(search)).toEqual(expected);
 });
