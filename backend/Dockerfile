@@ -1,12 +1,12 @@
 # ==============================================================================
 # Base: Python and uv
 # ==============================================================================
-# uv in a stage of its own, since Dependabot only updates images in FROM lines.
+# uv in a stage of its own, pinned in a FROM line like the other images.
 # Keep `uv_build` in the pyproject.toml files on the same minor version.
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # Keep .python-version on the same minor version.
-FROM python:3.14.10-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS base
+FROM python:3.14.11-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 AS base
 
 COPY --from=uv /uv /uvx /bin/
 
