@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Field, SQLModel, col, select
+from sqlmodel import Field, SQLModel, select
 
 from app.api.deps import HTTPClientDep, SessionDep
 from app.models.books import BookCreate, BookPublic
@@ -86,7 +86,7 @@ def create_book(
 def read_books(
     query: Annotated[Pagination, Query()], session: SessionDep
 ) -> Paginated[BookPublic]:
-    """Get a page of the saved books, ordered by title.
+    """Get a page of the saved books, sorted by the given columns.
 
     Args:
         query: The page to get.
@@ -95,9 +95,7 @@ def read_books(
     Returns:
         The page of books.
     """
-    # Order by ISBN too, so books with the same title keep the same order.
-    books = select(Book).order_by(col(Book.title), col(Book.isbn))
-    return Paginated[BookPublic].fetch(session, books, query)
+    return Paginated[BookPublic].fetch(session, select(Book), query)
 
 
 @router.get("/{isbn}")
