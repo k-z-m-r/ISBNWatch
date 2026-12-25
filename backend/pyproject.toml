@@ -15,7 +15,7 @@ dependencies = [
     "pydantic-settings~=2.16.3",
     "sqlmodel~=0.0.50",
     "tenacity~=9.2.1",
-    "uvloop~=0.23.0; sys_platform != 'win32'",
+    "uvloop>=0.23,<0.25; sys_platform != 'win32'",
 ]
 
 [dependency-groups]
