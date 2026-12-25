@@ -37,3 +37,17 @@ def test_log_as(
     # Each line without its time.
     lines = capsys.readouterr().err.splitlines()
     assert [line.split(" ", 1)[1] for line in lines] == expected
+
+
+def test_configure_logging_http(capsys: pytest.CaptureFixture[str]) -> None:
+    """httpx2's request lines show at DEBUG, and httpcore2's trace not at all."""
+    configure_logging("test", "DEBUG")
+
+    logging.getLogger("httpx2").info("HTTP Request: GET https://example.org")
+    logging.getLogger("httpcore2.connection").debug("connect_tcp.started")
+
+    # Each line without its time.
+    lines = capsys.readouterr().err.splitlines()
+    assert [line.split(" ", 1)[1] for line in lines] == [
+        "DEBUG [test httpx2] HTTP Request: GET https://example.org"
+    ]
