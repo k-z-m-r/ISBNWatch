@@ -18,7 +18,7 @@ Name targets `<service>-<action>`, adding `-<deployment>` only when the target a
 - `<service>-<action>` runs where you call it. For example, `python-lint` and `shared-test` run on the host, and `backend-test` runs inside the backend container. Container targets refuse to run outside a container: open the service's dev container, or run `docker compose -f docker-compose.yml -f docker-compose.dev.yml exec <service> bash`, then run the target there. CI does the same with `exec -T <service> make <target>`.
 - `<service>-<action>-<deployment>` acts on that stack from the host. For example, `docker-up-prod` starts the prod stack.
 
-Each package has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for every package.
+Each package, and `scripts/`, has its own `-check`, `-format` and `-lint` targets, such as `backend-lint`. The `python-` targets run them for all of them.
 
 Targets that only other targets use, such as the `_project-check_container` check, start with an underscore and have no `## ` help comment, so `make help` doesn't list them.
 

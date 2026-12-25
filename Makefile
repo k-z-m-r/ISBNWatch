@@ -37,11 +37,11 @@ help: ## Show this help
 
 .PHONY: python-check python-format python-lint
 
-python-check: backend-check scraper-check shared-check ## Type check every package with ty
+python-check: backend-check scraper-check shared-check scripts-check ## Type check every package and the scripts with ty
 
-python-format: backend-format scraper-format shared-format ## Format every package with Ruff
+python-format: backend-format scraper-format shared-format scripts-format ## Format every package and the scripts with Ruff
 
-python-lint: backend-lint scraper-lint shared-lint ## Lint every package with Ruff, applying safe fixes
+python-lint: backend-lint scraper-lint shared-lint scripts-lint ## Lint every package and the scripts with Ruff, applying safe fixes
 
 # ==============================================================================
 ##@ Backend
@@ -67,6 +67,21 @@ backend-lint: ## Lint the backend code with Ruff, applying safe fixes
 backend-test: _project-check_container ## Run the backend tests with coverage, in the backend container
 	uv run --locked --group dev --directory backend coverage run -m pytest
 	uv run --locked --group dev --directory backend coverage report
+
+# ==============================================================================
+##@ Scripts
+# ==============================================================================
+
+.PHONY: scripts-check scripts-format scripts-lint
+
+scripts-check: ## Type check the scripts with ty
+	uv run --locked --group dev ty check scripts
+
+scripts-format: ## Format the scripts with Ruff
+	uv run --locked --group dev ruff format scripts
+
+scripts-lint: ## Lint the scripts with Ruff, applying safe fixes
+	uv run --locked --group dev ruff check --fix scripts
 
 # ==============================================================================
 ##@ Frontend
@@ -210,13 +225,16 @@ db-restore-prod: ## Restore the prod database from FILE, a dump made by db-backu
 ##@ Project
 # ==============================================================================
 
-.PHONY: project-prek project-typos project-zizmor
+.PHONY: project-prek project-typos project-versions project-zizmor
 
 project-prek: ## Run all pre-commit hooks on every file with prek
 	uv run --locked --group dev prek run --all-files --show-diff-on-failure
 
 project-typos: ## Check spelling with Typos
 	uv run --locked --group dev typos
+
+project-versions: ## Check that versions written in several places agree
+	uv run --locked python scripts/check_versions.py
 
 project-zizmor: ## Audit GitHub Actions workflows with zizmor
 	uv run --locked --group dev zizmor .

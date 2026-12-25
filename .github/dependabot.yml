@@ -60,7 +60,7 @@ updates:
     ignore:
       # Versions pinned by hand elsewhere too, so they're updated by hand: the
       # Python minor version (.python-version), the uv minor version (`uv_build`
-      # in the pyproject.toml files) and Node (`node-version` in the workflows).
+      # in the pyproject.toml files) and Node (`.node-version`).
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: ghcr.io/astral-sh/uv

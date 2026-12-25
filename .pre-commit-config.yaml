@@ -57,6 +57,12 @@ repos:
         entry: make project-typos
         language: system
         pass_filenames: false
+      - id: versions
+        name: versions
+        entry: make project-versions
+        language: system
+        files: ^(scripts/check_versions\.py|\.node-version|\.python-version|(backend|scraper|frontend)/Dockerfile|((backend|scraper|shared)/)?pyproject\.toml)$
+        pass_filenames: false
       - id: zizmor
         name: zizmor
         entry: make project-zizmor
