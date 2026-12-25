@@ -20,6 +20,6 @@ It skips what has to be updated by hand:
 
 ## Versions in several places
 
-Some versions are written in more than one file: ISBNWatch's own, Node's, and Python's and uv's minor versions. `scripts/check_versions.py` lists each group's copies, and fails, printing them, when a group disagrees or a copy can't be found. `make project-versions` runs it, and so does prek, on commit and in CI. Change every copy of a version in the same PR.
+Some versions are written in more than one place: ISBNWatch's own, Node's, Python's and uv's minor versions, and each GitHub Action's pin, a commit with its version in a comment, in every workflow step that uses it. `scripts/check_versions.py` lists each group's copies, and fails, printing them, when a group disagrees or a copy can't be found. `make project-versions` runs it, and so does prek, on commit and in CI. Change every copy of a version in the same PR.
 
-To add a copy or a group, add it to `GROUPS` in the script, with a regex that matches exactly one line of its file.
+To add a copy or a group, add it to `GROUPS` in the script, with a regex that matches exactly one line of its file. Actions need nothing added: every `uses:` line in the workflows is checked.
