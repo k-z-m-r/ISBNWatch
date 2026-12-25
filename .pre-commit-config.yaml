@@ -73,5 +73,5 @@ repos:
         name: zizmor
         entry: make project-zizmor
         language: system
-        files: ^\.github/(workflows/[^/]+|dependabot)\.ya?ml$
+        files: ^\.github/workflows/[^/]+\.ya?ml$
         pass_filenames: false
