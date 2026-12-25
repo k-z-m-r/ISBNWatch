@@ -20,6 +20,32 @@ jobs:
       - name: Create the environment file
         run: cp .env.example .env
 
+      # A builder that can keep a cache, which Compose builds with too.
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Fills the builder from GitHub's cache, building whatever isn't there and
+      # saving it back, so `make docker-up-ci` finds every layer. One scope per
+      # image, and `mode=max` keeps the build stages' layers too. Prestart is
+      # backend's image, so building backend covers it.
+      - name: Build the images
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: |
+            docker-compose.yml
+            docker-compose.dev.yml
+            docker-compose.ci.yml
+          targets: backend, scraper, frontend
+          set: |
+            *.output=type=cacheonly
+            backend.cache-from=type=gha,scope=dev-backend
+            backend.cache-to=type=gha,scope=dev-backend,mode=max
+            scraper.cache-from=type=gha,scope=dev-scraper
+            scraper.cache-to=type=gha,scope=dev-scraper,mode=max
+            frontend.cache-from=type=gha,scope=dev-frontend
+            frontend.cache-to=type=gha,scope=dev-frontend,mode=max
+
       - name: Start the CI stack
         run: make docker-up-ci
 
@@ -52,6 +78,32 @@ jobs:
 
       - name: Create the environment file
         run: cp .env.example .env
+
+      # A builder that can keep a cache, which Compose builds with too.
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Fills the builder from GitHub's cache, building whatever isn't there and
+      # saving it back, so `make docker-up-ci` finds every layer. One scope per
+      # image, and `mode=max` keeps the build stages' layers too. Prestart is
+      # backend's image, so building backend covers it.
+      - name: Build the images
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: |
+            docker-compose.yml
+            docker-compose.dev.yml
+            docker-compose.ci.yml
+          targets: backend, scraper, frontend
+          set: |
+            *.output=type=cacheonly
+            backend.cache-from=type=gha,scope=dev-backend
+            backend.cache-to=type=gha,scope=dev-backend,mode=max
+            scraper.cache-from=type=gha,scope=dev-scraper
+            scraper.cache-to=type=gha,scope=dev-scraper,mode=max
+            frontend.cache-from=type=gha,scope=dev-frontend
+            frontend.cache-to=type=gha,scope=dev-frontend,mode=max
 
       # Prestart runs every migration on the new, empty database.
       - name: Start the CI stack
@@ -89,6 +141,30 @@ jobs:
             -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
             -e "s/^TRAEFIK_PORT=.*/TRAEFIK_PORT=8443/" \
             .env.example > .env
+
+      # A builder that can keep a cache, which Compose builds with too.
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Fills the builder from GitHub's cache, building whatever isn't there and
+      # saving it back, so `make docker-up-prod` finds every layer. One scope per
+      # image, and `mode=max` keeps the build stages' layers too. Prestart is
+      # backend's image, so building backend covers it.
+      - name: Build the images
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: |
+            docker-compose.yml
+          targets: backend, scraper, frontend
+          set: |
+            *.output=type=cacheonly
+            backend.cache-from=type=gha,scope=prod-backend
+            backend.cache-to=type=gha,scope=prod-backend,mode=max
+            scraper.cache-from=type=gha,scope=prod-scraper
+            scraper.cache-to=type=gha,scope=prod-scraper,mode=max
+            frontend.cache-from=type=gha,scope=prod-frontend
+            frontend.cache-to=type=gha,scope=prod-frontend,mode=max
 
       # Builds the prod images and waits until every service is healthy.
       - name: Start the prod stack
