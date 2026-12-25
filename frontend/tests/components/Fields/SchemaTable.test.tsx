@@ -9,9 +9,12 @@ import { apiError, renderWithProviders, ThingSchema } from "../../fixtures";
 /** A dummy item of `ThingSchema`. */
 const thing = { id: "1", name: "Widget", note: "Shiny" };
 
+/** The query a list call gets: its page, and the columns to sort by. */
+type ListQuery = { offset: number; limit: number; sort: string[] };
+
 /** Dummy list options, like the generated ones, whose call answers with `queryFn`. */
 function thingOptions(queryFn: () => Promise<unknown>) {
-  return vi.fn((options: { query: { offset: number; limit: number } }) => ({
+  return vi.fn((options: { query: ListQuery }) => ({
     queryKey: ["things", options.query],
     queryFn: queryFn as () => Promise<{
       count: number;
@@ -42,6 +45,7 @@ function renderThingTable(
       schema={ThingSchema}
       fields={["name"]}
       options={options}
+      defaultSort={["name"]}
       {...handlers}
     />,
     path,
@@ -55,7 +59,9 @@ test("shows a column per chosen property, with the first page's rows", async () 
   expect(await screen.findByText("Widget")).toBeDefined();
   expect(screen.getByText("Name")).toBeDefined();
   expect(screen.queryByText("Shiny")).toBeNull();
-  expect(options).toHaveBeenCalledWith({ query: { offset: 0, limit: 20 } });
+  expect(options).toHaveBeenCalledWith({
+    query: { offset: 0, limit: 20, sort: ["name"] },
+  });
 });
 
 test("links each row's first cell to its item's page, and so does clicking the row", async () => {
@@ -86,7 +92,9 @@ test("the pager loads the page it changes to", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
 
   await waitFor(() =>
-    expect(options).toHaveBeenCalledWith({ query: { offset: 20, limit: 20 } }),
+    expect(options).toHaveBeenCalledWith({
+      query: { offset: 20, limit: 20, sort: ["name"] },
+    }),
   );
 });
 
@@ -95,7 +103,9 @@ test("a page past the end goes to the last page, in place of the URL", async () 
   const router = renderThingTable(options, {}, "/?page=99");
 
   await waitFor(() =>
-    expect(options).toHaveBeenCalledWith({ query: { offset: 20, limit: 20 } }),
+    expect(options).toHaveBeenCalledWith({
+      query: { offset: 20, limit: 20, sort: ["name"] },
+    }),
   );
   expect(router.state.location.search).toEqual({ page: 2 });
   expect(router.history.length).toBe(1);

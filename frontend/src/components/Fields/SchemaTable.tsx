@@ -1,7 +1,9 @@
-/** @file A paginated table built from a generated schema, filled by a generated list call. */
+/** @file A paginated, sortable table built from a generated schema, filled by a generated list call. */
 
 import {
+  Button,
   ButtonGroup,
+  Icon,
   IconButton,
   Pagination,
   Stack,
@@ -20,8 +22,17 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
+import {
+  type ColumnDef,
+  type ColumnSort,
+  functionalUpdate,
+  rowSortingFeature,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
+import { useEffect, useMemo } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { LuChevronDown, LuChevronsUpDown, LuChevronUp } from "react-icons/lu";
 import { formatValue } from "@/lib/format";
 import { Link } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
@@ -31,21 +42,48 @@ import type { ObjectSchema, PropertyName } from "./schema";
 const PER_PAGE = 20;
 
 /**
- * Reads the table's page from the URL, as `?page=2`, for a route's
- * `validateSearch`. Without it, the table starts on page 1.
+ * Reads the table's page and sort from the URL, as
+ * `?page=2&sort=-title,author`, for a route's `validateSearch`. Without them,
+ * the table starts on page 1, in its `defaultSort`. An empty `?sort=` is no
+ * sort at all.
  */
-export function validatePageSearch(search: Record<string, unknown>): {
+export function validateTableSearch(search: Record<string, unknown>): {
   page?: number;
+  sort?: string;
 } {
-  return { page: Number(search.page) || undefined };
+  return {
+    page: Number(search.page) || undefined,
+    sort: typeof search.sort === "string" ? search.sort : undefined,
+  };
 }
+
+/** The table's features: sorting, which the API does. */
+const features = tableFeatures({ rowSortingFeature });
+
+/** No rows while the first page loads: one array, so rows aren't redone. */
+const noItems: never[] = [];
+
+/**
+ * Each sort direction's chevron, faint for an unsorted column, and how
+ * `aria-sort` says it.
+ */
+const SORT_ICONS = {
+  asc: <LuChevronUp />,
+  desc: <LuChevronDown />,
+  none: <Icon as={LuChevronsUpDown} color="fg.subtle" />,
+};
+const ARIA_SORT = {
+  asc: "ascending",
+  desc: "descending",
+  none: "none",
+} as const;
 
 /** A page of a list call's results, such as `Paginated[BookPublic]`. */
 type Page<Item> = { count: number; items: Item[] };
 
 /** A generated list call's query options, such as `booksReadBooksOptions`. */
 type ListOptions<Item> = (options: {
-  query: { offset: number; limit: number };
+  query: { offset: number; limit: number; sort: string[] };
 }) => {
   queryKey: QueryKey;
   // biome-ignore lint/suspicious/noExplicitAny: each list call types its own key.
@@ -65,6 +103,11 @@ export type SchemaTableProps<
   /** The generated list call's query options to get each page with. */
   options: ListOptions<Item>;
   /**
+   * The columns to sort by while the URL has none, each with `-` in front to
+   * sort it descending, such as `["title"]`.
+   */
+  defaultSort: string[];
+  /**
    * The page a row's item opens, such as
    * `(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })`. Each
    * row's first cell then links there, for the keyboard and middle-clicks, and
@@ -76,8 +119,9 @@ export type SchemaTableProps<
 };
 
 /**
- * A table with a column per chosen property of a schema, a page at a time. The
- * page is kept in the URL, as `?page=2`.
+ * A table with a column per chosen property of a schema, a page at a time.
+ * Clicking a column's header adds it to the sort, then flips it, then takes it
+ * out. The page and sort are kept in the URL, as `?page=2&sort=-title,author`.
  */
 export function SchemaTable<
   Schema extends ObjectSchema,
@@ -86,15 +130,78 @@ export function SchemaTable<
   schema,
   fields,
   options,
+  defaultSort,
   link,
   onRowHover,
 }: SchemaTableProps<Schema, Item>) {
-  const { page = 1 } = useSearch({ strict: false });
+  // The page and sort from the URL, such as `?page=2&sort=-title,author`.
+  const search = useSearch({ strict: false });
+  const page = search.page ?? 1;
+  const sort = search.sort?.split(",").filter(Boolean) ?? defaultSort;
   const navigate = useNavigate();
+
   const query = useQuery({
-    ...options({ query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE } }),
+    ...options({
+      query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE, sort },
+    }),
     // Keep showing the last page while the next one loads.
     placeholderData: keepPreviousData,
+  });
+
+  // A column per property. The first cell links to the row's page, for the
+  // keyboard and middle-clicks; the link navigates itself, or opens a new tab.
+  const columns = useMemo(
+    () =>
+      fields.map(
+        (name, index): ColumnDef<typeof features, Item> => ({
+          accessorKey: name,
+          header: schema.properties[name].title,
+          cell: (context) => {
+            const value = formatValue(context.getValue());
+            return link && index === 0 ? (
+              <Link
+                {...link(context.row.original)}
+                onClick={(event) => event.stopPropagation()}
+              >
+                {value}
+              </Link>
+            ) : (
+              value
+            );
+          },
+        }),
+      ),
+    [fields, schema, link],
+  );
+
+  // The API sorts each page, so the table only keeps track of the sort, as
+  // TanStack Table's `{ id: "title", desc: true }` for `-title`.
+  const sorting = sort.map(
+    (column): ColumnSort => ({
+      id: column.replace(/^-/, ""),
+      desc: column.startsWith("-"),
+    }),
+  );
+  const table = useTable({
+    features,
+    columns,
+    data: query.data?.items ?? noItems,
+    getRowId: (item) => item.id,
+    state: { sorting },
+    onSortingChange: (updater) => {
+      const next = functionalUpdate(updater, sorting)
+        .map(({ id, desc }) => (desc ? `-${id}` : id))
+        .join(",");
+      // A new sort starts again from the first page. Taking out every column
+      // leaves `?sort=` empty, so the table is unsorted, not in `defaultSort`.
+      navigate({
+        to: ".",
+        search: (current) => ({ ...current, page: undefined, sort: next }),
+      });
+    },
+    manualSorting: true,
+    enableMultiSort: true,
+    isMultiSortEvent: () => true,
   });
 
   // A page past the end, as after the last item on it is deleted or from an old
@@ -122,34 +229,40 @@ export function SchemaTable<
             <Table.Root interactive={link !== undefined}>
               <Table.Header>
                 <Table.Row>
-                  {fields.map((name) => (
-                    <Table.ColumnHeader key={name}>
-                      {schema.properties[name].title}
-                    </Table.ColumnHeader>
-                  ))}
+                  {table.getFlatHeaders().map((header) => {
+                    const direction = header.column.getIsSorted() || "none";
+                    return (
+                      <Table.ColumnHeader
+                        key={header.id}
+                        aria-sort={ARIA_SORT[direction]}
+                      >
+                        <Button
+                          px={0}
+                          gap={1}
+                          _icon={{ boxSize: 3 }}
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          <table.FlexRender header={header} />
+                          {SORT_ICONS[direction]}
+                        </Button>
+                      </Table.ColumnHeader>
+                    );
+                  })}
                 </Table.Row>
               </Table.Header>
               <Table.Body>
-                {data.items.map((item) => (
+                {table.getRowModel().rows.map((row) => (
                   <Table.Row
-                    key={item.id}
+                    key={row.id}
                     cursor={link && "pointer"}
-                    onClick={link && (() => navigate(link(item)))}
-                    onMouseEnter={onRowHover && (() => onRowHover(item))}
+                    onClick={link && (() => navigate(link(row.original)))}
+                    onMouseEnter={
+                      onRowHover && (() => onRowHover(row.original))
+                    }
                   >
-                    {fields.map((name, column) => (
-                      <Table.Cell key={name}>
-                        {link && column === 0 ? (
-                          <Link
-                            {...link(item)}
-                            // The link navigates itself, or opens a new tab.
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            {formatValue(item[name])}
-                          </Link>
-                        ) : (
-                          formatValue(item[name])
-                        )}
+                    {row.getAllCells().map((cell) => (
+                      <Table.Cell key={cell.id}>
+                        <table.FlexRender cell={cell} />
                       </Table.Cell>
                     ))}
                   </Table.Row>

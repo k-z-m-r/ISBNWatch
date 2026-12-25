@@ -6,13 +6,13 @@ import { BookPublicSchema } from "@/client/schemas.gen";
 import { Title } from "@/components/Common/Title";
 import {
   SchemaTable,
-  validatePageSearch,
+  validateTableSearch,
 } from "@/components/Fields/SchemaTable";
 
 /** The route for `/books`. */
 export const Route = createFileRoute("/_layout/books/")({
   component: BooksIndex,
-  validateSearch: validatePageSearch,
+  validateSearch: validateTableSearch,
 });
 
 /**
@@ -27,6 +27,7 @@ function BooksIndex() {
         schema={BookPublicSchema}
         fields={["title", "author", "isbn"]}
         options={booksReadBooksOptions}
+        defaultSort={["title"]}
         link={(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })}
         onRowHover={(book) => {
           // Open Library can take a few seconds to send a cover, so start early
