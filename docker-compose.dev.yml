@@ -23,12 +23,24 @@ services:
 
   backend:
     <<: [*dev, *source]
+    deploy:
+      resources:
+        limits:
+          memory: 4G
 
   scraper:
     <<: [*dev, *source]
+    deploy:
+      resources:
+        limits:
+          memory: 2G
 
   frontend:
     <<: *dev
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     volumes:
       - ./:/src/
       # Keep the image's packages instead of any installed on the host.
