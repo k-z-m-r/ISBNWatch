@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_layout/books/$isbn/tracking")({
 
 /**
  * Each store front's current interest: its active one, or else its newest. The
- * API lists a store front's interests oldest first, since their IDs are UUIDv7.
+ * interests come sorted by ID, so oldest first, since their IDs are UUIDv7.
  */
 function currentInterests(
   interests: PriceInterestPublic[],
@@ -41,7 +41,9 @@ function BooksIsbnTracking() {
   const { isbn } = Route.useParams();
   // Every interest, active or not: a book has a handful at most.
   const query = useQuery(
-    interestsReadInterestsOptions({ query: { isbn, limit: 100 } }),
+    interestsReadInterestsOptions({
+      query: { isbn, limit: 100, sort: ["id"] },
+    }),
   );
   const current = currentInterests(query.data?.items ?? []);
   const tracked = StoreFrontSchema.enum.filter(

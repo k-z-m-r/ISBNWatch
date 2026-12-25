@@ -34,7 +34,7 @@ test("changing the page puts it in the URL", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Next page" }));
 
   await waitFor(() =>
-    expect(router.state.location.search).toEqual({ page: 2 }),
+    expect(router.state.location.search).toEqual({ page: 2, limit: 20 }),
   );
 });
 
