@@ -2,7 +2,7 @@
 
 import logging
 
-import httpx
+import httpx2
 import pytest
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -21,7 +21,7 @@ from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
         # skipped.
         (None, [DUNE_ISBN13]),
         # The site is down: both are skipped.
-        (httpx.MockTransport(lambda _: httpx.Response(500)), []),
+        (httpx2.MockTransport(lambda _: httpx2.Response(500)), []),
     ],
 )
 @pytest.mark.anyio
@@ -30,7 +30,7 @@ async def test_scrape_prices(
     book: Book,
     unconfigured: Settings,
     caplog: pytest.LogCaptureFixture,
-    transport: httpx.MockTransport | None,
+    transport: httpx2.MockTransport | None,
     expected: list[str],
 ) -> None:
     """Active interests get a new price, and failed or unconfigured ones are skipped."""
@@ -53,7 +53,7 @@ async def test_scrape_prices(
         col(PriceHistory.isbn).in_([book.isbn, UNKNOWN_ISBN])
     )
     before = (await session.exec(query)).all()
-    async with httpx.AsyncClient(transport=transport, timeout=20) as client:
+    async with httpx2.AsyncClient(transport=transport, timeout=20) as client:
         await scrape_prices(session, client, unconfigured)
     after = (await session.exec(query)).all()
     added = [price for price in after if price not in before]

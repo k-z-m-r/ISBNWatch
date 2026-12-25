@@ -3,7 +3,7 @@
 import asyncio
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 
 from scraper.config import Settings
@@ -22,8 +22,8 @@ def ebay(
     *,
     token_status: int = 200,
     search_status: int = 200,
-    urls: list[httpx.URL] | None = None,
-) -> httpx.MockTransport:
+    urls: list[httpx2.URL] | None = None,
+) -> httpx2.MockTransport:
     """Serve eBay's token and search endpoints.
 
     Args:
@@ -36,15 +36,15 @@ def ebay(
         A transport that serves both endpoints.
     """
 
-    def handle(request: httpx.Request) -> httpx.Response:
+    def handle(request: httpx2.Request) -> httpx2.Response:
         if urls is not None:
             urls.append(request.url)
         if request.url.path.endswith("/oauth2/token"):
             token = {"access_token": "token", "expires_in": 7200}
-            return httpx.Response(token_status, json=token)
-        return httpx.Response(search_status, json={"itemSummaries": listings})
+            return httpx2.Response(token_status, json=token)
+        return httpx2.Response(search_status, json={"itemSummaries": listings})
 
-    return httpx.MockTransport(handle)
+    return httpx2.MockTransport(handle)
 
 
 def listing(price: str, shipping: str | None) -> dict[str, Any]:
@@ -83,9 +83,9 @@ async def test_scrape(client_secret: str, host: str) -> None:
         listing("8.00", "0.00"),  # $8 with free shipping: the winner.
         listing("1.00", None),  # Calculated shipping: skipped.
     ]
-    urls: list[httpx.URL] = []
+    urls: list[httpx2.URL] = []
     scraper = EbayScraper("id", client_secret)
-    async with httpx.AsyncClient(transport=ebay(listings, urls=urls)) as client:
+    async with httpx2.AsyncClient(transport=ebay(listings, urls=urls)) as client:
         prices = await asyncio.gather(
             scraper.scrape(DUNE_ISBN13, client), scraper.scrape(DUNE_ISBN13, client)
         )
@@ -120,10 +120,10 @@ async def test_scrape(client_secret: str, host: str) -> None:
 )
 @pytest.mark.anyio
 async def test_scrape_errors(
-    transport: httpx.MockTransport, error: type[Exception]
+    transport: httpx2.MockTransport, error: type[Exception]
 ) -> None:
     """Missing listings and failed or unexpected responses raise the matching error."""
-    async with httpx.AsyncClient(transport=transport) as client:
+    async with httpx2.AsyncClient(transport=transport) as client:
         with pytest.raises(error):
             await EbayScraper("id", "PRD-secret").scrape(DUNE_ISBN13, client)
 

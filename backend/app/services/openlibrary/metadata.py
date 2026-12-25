@@ -3,7 +3,7 @@
 import json
 from typing import NamedTuple
 
-import httpx
+import httpx2
 
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
@@ -25,7 +25,7 @@ class BookMetadata(NamedTuple):
     imageUrl: str | None
 
 
-def fetch_metadata(isbn: ISBN13, client: httpx.Client) -> BookMetadata:
+def fetch_metadata(isbn: ISBN13, client: httpx2.Client) -> BookMetadata:
     """Look up a book's metadata on Open Library by its ISBN.
 
     Args:
@@ -41,7 +41,7 @@ def fetch_metadata(isbn: ISBN13, client: httpx.Client) -> BookMetadata:
         response = client.get(
             f"{_OPEN_LIBRARY_URL}/isbn/{isbn}.json", follow_redirects=True
         )
-        if response.status_code == httpx.codes.NOT_FOUND:
+        if response.status_code == httpx2.codes.NOT_FOUND:
             raise RecordNotFoundError(isbn)
         response.raise_for_status()
         edition = response.json()
@@ -65,7 +65,7 @@ def fetch_metadata(isbn: ISBN13, client: httpx.Client) -> BookMetadata:
         title = edition["title"]
         author_name = author["name"]
         covers = edition.get("covers") or []
-    except (httpx.HTTPError, json.JSONDecodeError) as error:
+    except (httpx2.HTTPError, json.JSONDecodeError) as error:
         raise OpenLibraryUnreachableError(isbn) from error
     except (AttributeError, IndexError, KeyError, TypeError) as error:
         raise IncompleteRecordError(isbn) from error
