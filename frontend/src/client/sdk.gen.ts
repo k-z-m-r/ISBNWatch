@@ -52,7 +52,7 @@ export class BooksService {
   /**
    * Read Books
    *
-   * Get a page of the saved books, ordered by title.
+   * Get a page of the saved books, sorted by the given columns.
    *
    * Args:
    * query: The page to get.
@@ -196,7 +196,7 @@ export class InterestsService {
   /**
    * Read Interests
    *
-   * Get a page of the interests, ordered by ISBN, then store front.
+   * Get a page of the interests, sorted by the given columns.
    *
    * Args:
    * query: Which interests to get, and the page of them.
