@@ -13,6 +13,7 @@ PYPROJECTS = [
 ]
 PACKAGES = PYPROJECTS[1:]  # Not the root, which builds nothing.
 DOCKERFILES = ["backend/Dockerfile", "scraper/Dockerfile"]
+WORKFLOWS = sorted(str(path) for path in Path(".github/workflows").glob("*.yml"))
 
 
 def find(file: str, regex: str) -> str:
@@ -53,6 +54,24 @@ def agree(group: str, versions: dict[str, str]) -> bool:
     return False
 
 
+def actions() -> dict[str, dict[str, str]]:
+    """Find every GitHub Action's pin, in each workflow step that uses it.
+
+    Returns:
+        Each action's pins, by file and line, such as
+        `{"actions/checkout": {".github/workflows/tests.yml:16": "3d3c… # v7.0.1"}}`.
+    """
+    pins: dict[str, dict[str, str]] = {}
+    for file in WORKFLOWS:
+        lines = Path(file).read_text().splitlines()
+        for number, line in enumerate(lines, start=1):
+            # The commit and its version comment, which must change together.
+            match = re.search(r"uses: ([\w.-]+/[\w./-]+)@(\S+(?: # \S+)?)", line)
+            if match:
+                pins.setdefault(match[1], {})[f"{file}:{number}"] = match[2]
+    return pins
+
+
 # Each group's copies, read from their files. Python and uv only need the same
 # major and minor version, so their regexes capture only that.
 GROUPS = {
@@ -81,6 +100,8 @@ GROUPS = {
         },
         **{file: find(file, r'"uv_build~=(\d+\.\d+)') for file in PACKAGES},
     },
+    # Each GitHub Action, pinned the same in every step that uses it.
+    **actions(),
 }
 
 if __name__ == "__main__":

@@ -67,7 +67,7 @@ repos:
         name: versions
         entry: make project-versions
         language: system
-        files: ^(scripts/check_versions\.py|\.node-version|\.python-version|(backend|scraper|frontend)/Dockerfile|((backend|scraper|shared)/)?pyproject\.toml)$
+        files: ^(scripts/check_versions\.py|\.node-version|\.python-version|(backend|scraper|frontend)/Dockerfile|((backend|scraper|shared)/)?pyproject\.toml|\.github/workflows/[^/]+\.yml)$
         pass_filenames: false
       - id: zizmor
         name: zizmor
