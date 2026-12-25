@@ -19,6 +19,6 @@ It skips what has to be updated by hand:
 - Python and uv minor versions, and every Node version, since each is pinned in more than one place. Update all of a version's pins in one PR:
   - Python: the `python` image in `backend/Dockerfile` and `scraper/Dockerfile`, and `.python-version`.
   - uv: the `ghcr.io/astral-sh/uv` image in `backend/Dockerfile` and `scraper/Dockerfile`, and `uv_build` in the three packages' `pyproject.toml`.
-  - Node: the `node` image in `frontend/Dockerfile`, and `node-version` in `.github/workflows/static.yml` and `.github/workflows/tests.yml`.
+  - Node: the `node` image in `frontend/Dockerfile`, and `.node-version`, which the workflows read.
 
   Dependabot still updates Python and uv patch versions, which none of the other pins need.
