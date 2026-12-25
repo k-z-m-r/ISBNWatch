@@ -45,6 +45,7 @@ function renderThingTable(
       schema={ThingSchema}
       fields={["name"]}
       options={options}
+      defaultLimit={20}
       defaultSort={["name"]}
       {...handlers}
     />,

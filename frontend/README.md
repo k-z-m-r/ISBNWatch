@@ -22,7 +22,7 @@ Build inputs and read-only values from the generated schemas, such as `BookCreat
 - `SchemaField` renders one property as an input.
 - `SchemaValue` renders one property's value with its label.
 - `SchemaDataList` renders an item's values as a `SchemaValue` per chosen property of an item schema.
-- `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema. It takes the list call's generated query options and keeps its page and sort in the URL, so give its route `validateSearch: validateTableSearch`. Clicking a header sorts by that column too, through TanStack Table, starting from its `defaultSort`.
+- `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema. It takes the list call's generated query options and keeps its page, rows per page (`limit`) and sort in the URL, so give its route `validateSearch: validateTableSearch`. Without them in the URL, it uses its `defaultLimit` and `defaultSort`. Clicking a header sorts by that column too, through TanStack Table.
 
 Use `SchemaTable` to show a list, `SchemaDataList` to show one item and `SchemaForm` to create one.
 

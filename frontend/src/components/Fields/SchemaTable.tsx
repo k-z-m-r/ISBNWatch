@@ -38,21 +38,20 @@ import { Link } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
 import type { ObjectSchema, PropertyName } from "./schema";
 
-/** The number of rows on each page. */
-const PER_PAGE = 20;
-
 /**
- * Reads the table's page and sort from the URL, as
- * `?page=2&sort=-title,author`, for a route's `validateSearch`. Without them,
- * the table starts on page 1, in its `defaultSort`. An empty `?sort=` is no
- * sort at all.
+ * Reads the table's page, rows per page and sort from the URL, as
+ * `?page=2&limit=50&sort=-title,author`, for a route's `validateSearch`.
+ * Without them, the table starts on page 1, with its `defaultLimit` and
+ * `defaultSort`. An empty `?sort=` is no sort at all.
  */
 export function validateTableSearch(search: Record<string, unknown>): {
   page?: number;
+  limit?: number;
   sort?: string;
 } {
   return {
     page: Number(search.page) || undefined,
+    limit: Number(search.limit) || undefined,
     sort: typeof search.sort === "string" ? search.sort : undefined,
   };
 }
@@ -102,6 +101,8 @@ export type SchemaTableProps<
   fields: PropertyName<Schema>[];
   /** The generated list call's query options to get each page with. */
   options: ListOptions<Item>;
+  /** The rows on each page while the URL doesn't say, such as 20. */
+  defaultLimit: number;
   /**
    * The columns to sort by while the URL has none, each with `-` in front to
    * sort it descending, such as `["title"]`.
@@ -121,7 +122,8 @@ export type SchemaTableProps<
 /**
  * A table with a column per chosen property of a schema, a page at a time.
  * Clicking a column's header adds it to the sort, then flips it, then takes it
- * out. The page and sort are kept in the URL, as `?page=2&sort=-title,author`.
+ * out. The page, its size and the sort are kept in the URL, as
+ * `?page=2&limit=50&sort=-title,author`.
  */
 export function SchemaTable<
   Schema extends ObjectSchema,
@@ -130,19 +132,22 @@ export function SchemaTable<
   schema,
   fields,
   options,
+  defaultLimit,
   defaultSort,
   link,
   onRowHover,
 }: SchemaTableProps<Schema, Item>) {
-  // The page and sort from the URL, such as `?page=2&sort=-title,author`.
+  // The page, its size and the sort from the URL, such as
+  // `?page=2&limit=50&sort=-title,author`.
   const search = useSearch({ strict: false });
   const page = search.page ?? 1;
+  const limit = search.limit ?? defaultLimit;
   const sort = search.sort?.split(",").filter(Boolean) ?? defaultSort;
   const navigate = useNavigate();
 
   const query = useQuery({
     ...options({
-      query: { offset: (page - 1) * PER_PAGE, limit: PER_PAGE, sort },
+      query: { offset: (page - 1) * limit, limit, sort },
     }),
     // Keep showing the last page while the next one loads.
     placeholderData: keepPreviousData,
@@ -207,7 +212,7 @@ export function SchemaTable<
   // A page past the end, as after the last item on it is deleted or from an old
   // link, goes to the last page instead, in place of the URL.
   const lastPage =
-    query.data && Math.max(1, Math.ceil(query.data.count / PER_PAGE));
+    query.data && Math.max(1, Math.ceil(query.data.count / limit));
   useEffect(() => {
     if (lastPage !== undefined && page > lastPage) {
       navigate({
@@ -271,7 +276,7 @@ export function SchemaTable<
             </Table.Root>
             <Pagination.Root
               count={data.count}
-              pageSize={PER_PAGE}
+              pageSize={limit}
               page={page}
               onPageChange={(details) =>
                 navigate({

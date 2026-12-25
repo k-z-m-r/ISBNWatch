@@ -27,6 +27,7 @@ function BooksIndex() {
         schema={BookPublicSchema}
         fields={["title", "author", "isbn"]}
         options={booksReadBooksOptions}
+        defaultLimit={20}
         defaultSort={["title"]}
         link={(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })}
         onRowHover={(book) => {
