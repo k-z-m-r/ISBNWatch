@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- Prices have a condition, New or Used. A book tracked at a store is priced in every condition the store sells: Barnes and Noble new only, eBay new and used.
+- eBay's used price is the cheapest copy in the best used condition listed, Like New, then Very Good, Good and Acceptable.
+- The Prices tab has a line per store and condition, such as "eBay (Used)", with used lines dashed in the store's color, and a Condition column in its table.
+- `GET /prices/` groups prices by store front and condition.
+
+### Changed
+
+- Prices saved before 1.2.0 are New.
+- Each eBay interest takes two eBay searches a scrape, one per condition, and the daily search limit warning counts them that way.
+
 ## [1.1.1] - 2026-12-25
 
 ### Added
@@ -77,7 +91,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `FRONTEND_HOST` and `FRONTEND_API_URL`: the app and its API share one origin behind Traefik.
 
-[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.0...v1.0.1
