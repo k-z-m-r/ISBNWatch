@@ -14,6 +14,7 @@ from scraper.scrapers.errors import (
     PriceScrapeError,
     ScraperNotConfiguredError,
 )
+from shared.models.types import Condition
 
 logger = logging.getLogger(__name__)
 
@@ -25,14 +26,22 @@ SANDBOX_URL = "https://api.sandbox.ebay.com"
 DAILY_SEARCH_LIMIT = 5_000
 
 _SCOPE = "https://api.ebay.com/oauth/api_scope"
-_NEW_CONDITION_ID = "1000"
+
+# eBay's condition IDs in each condition, best first:
+# https://developer.ebay.com/api-docs/sell/static/metadata/condition-id-values.html
+_CONDITION_IDS = {
+    Condition.NEW: ["1000"],
+    # Like New, Very Good, Good and Acceptable.
+    Condition.USED: ["2750", "4000", "5000", "6000"],
+}
 
 
 class EbayScraper(PriceScraper):
     """Scrapes book prices from eBay.
 
-    The listing chosen is the new, fixed-price one with the lowest price plus
-    shipping, and its price without shipping and its URL are returned. Listings
+    The listing chosen is the fixed-price one in the best eBay condition found
+    for the condition asked for, and the lowest price plus shipping in that eBay
+    condition. Its price without shipping and its URL are returned. Listings
     without a fixed shipping cost are skipped, since their cost can't be
     compared.
     """
@@ -75,8 +84,11 @@ class EbayScraper(PriceScraper):
         )
 
     @override
-    async def scrape(self, isbn: str, client: httpx2.AsyncClient) -> ScrapedPrice:
+    async def scrape(
+        self, isbn: str, condition: Condition, client: httpx2.AsyncClient
+    ) -> ScrapedPrice:
         """Scrape a book's current price from eBay."""
+        condition_ids = _CONDITION_IDS[condition]
         try:
             token = await self._get_token(client)
             response = await client.get(
@@ -84,14 +96,14 @@ class EbayScraper(PriceScraper):
                 params={
                     "gtin": isbn,
                     "filter": (
-                        f"conditionIds:{{{_NEW_CONDITION_ID}}},"
+                        f"conditionIds:{{{'|'.join(condition_ids)}}},"
                         "buyingOptions:{FIXED_PRICE},"
                         "deliveryCountry:US,"
                         "priceCurrency:USD"
                     ),
                     # Cheapest first, so the cheapest listings are in the page.
                     "sort": "price",
-                    "limit": 50,
+                    "limit": 200,
                 },
                 headers={
                     "Authorization": f"Bearer {token}",
@@ -100,9 +112,9 @@ class EbayScraper(PriceScraper):
             )
             response.raise_for_status()
 
-            # Pair each listing's price plus cheapest fixed shipping with the
-            # price, shipping and URL alone.
-            offers: list[tuple[float, float, float, str]] = []
+            # Pair each listing's eBay condition, best first, and price plus
+            # cheapest fixed shipping with the price, shipping and URL alone.
+            offers: list[tuple[int, float, float, float, str]] = []
             for listing in response.json().get("itemSummaries", []):
                 shipping = [
                     float(option["shippingCost"]["value"])
@@ -110,11 +122,12 @@ class EbayScraper(PriceScraper):
                     if option["shippingCostType"] == "FIXED"
                 ]
 
-                if shipping:
+                if shipping and listing.get("conditionId") in condition_ids:
+                    rank = condition_ids.index(listing["conditionId"])
                     price = float(listing["price"]["value"])
                     cheapest = min(shipping)
                     offers.append(
-                        (price + cheapest, price, cheapest, listing["itemWebUrl"])
+                        (rank, price + cheapest, price, cheapest, listing["itemWebUrl"])
                     )
         except httpx2.HTTPError as error:
             raise PriceScrapeError(f"Request for {isbn} failed") from error
@@ -125,7 +138,7 @@ class EbayScraper(PriceScraper):
         if not offers:
             raise BookNotFoundError(isbn)
 
-        _, price, cheapest, url = min(offers)
+        _, _, price, cheapest, url = min(offers)
         return ScrapedPrice(
             priceCents=round(price * 100),
             shippingCents=round(cheapest * 100),

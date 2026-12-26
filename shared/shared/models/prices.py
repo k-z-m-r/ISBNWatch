@@ -6,7 +6,7 @@ from pydantic import AwareDatetime, computed_field
 from sqlalchemy import CheckConstraint, Enum, Index
 from sqlmodel import Field, SQLModel
 
-from shared.models.types import ISBN13, StoreFront
+from shared.models.types import ISBN13, Condition, StoreFront
 
 
 class PriceHistoryBase(SQLModel):
@@ -70,4 +70,15 @@ class PriceHistory(PriceHistoryBase, table=True):
         ),
         title="Store Front",
         description="The store the price was fetched from.",
+    )
+    condition: Condition = Field(
+        sa_type=Enum(
+            Condition,
+            native_enum=False,
+            length=255,
+            validate_strings=True,
+            values_callable=lambda condition: [member.value for member in condition],
+        ),
+        title="Condition",
+        description="The condition of the book the price is for.",
     )

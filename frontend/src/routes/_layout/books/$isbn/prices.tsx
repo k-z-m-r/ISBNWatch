@@ -1,9 +1,9 @@
-/** @file The book's Prices tab: a chart of its prices at each store over a range of days, and each store's latest price. */
+/** @file The book's Prices tab: a chart of its prices at each store in each condition over a range of days, and the latest of each. */
 
 import { Chart, useChart } from "@chakra-ui/charts";
 import {
+  Box,
   Button,
-  ColorSwatch,
   Field,
   HStack,
   Input,
@@ -27,7 +27,12 @@ import {
   interestsReadInterestsOptions,
   pricesReadPricesOptions,
 } from "@/client/@tanstack/react-query.gen";
-import type { PricePoint, StoreFront } from "@/client/types.gen";
+import type {
+  Condition,
+  PricePoint,
+  StoreFront,
+  StoreFrontPrices,
+} from "@/client/types.gen";
 import { Link as RouterLink } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
 
@@ -54,8 +59,28 @@ const STORE_FRONT_COLORS: Record<StoreFront, string> = {
   eBay: "orange.solid",
 };
 
-/** A moment a price was fetched, with every store's latest price then. */
-type Row = Partial<Record<StoreFront, PricePoint>> & { time: number };
+/**
+ * Each condition's line dashes: new is solid and used dashed, so a store keeps
+ * one color in every condition.
+ */
+const CONDITION_DASHES: Record<Condition, string | undefined> = {
+  New: undefined,
+  Used: "6 4",
+};
+
+/** A series' name: its store front and condition, such as "eBay (Used)". */
+type SeriesName = `${StoreFront} (${Condition})`;
+
+/** A series' name, from its store front and condition. */
+function seriesName({
+  storeFront,
+  condition,
+}: Pick<StoreFrontPrices, "storeFront" | "condition">): SeriesName {
+  return `${storeFront} (${condition})`;
+}
+
+/** A moment a price was fetched, with every series' latest price then. */
+type Row = Partial<Record<SeriesName, PricePoint>> & { time: number };
 
 /** The newest of a store's prices, or `undefined` if it has none. */
 function newest(prices: PricePoint[]): PricePoint | undefined {
@@ -93,8 +118,8 @@ function formatTime(time: number): string {
 
 /**
  * A form picking the range of days, above a chart of the book's prices in it,
- * a line per store, and a table of each store's latest price in it. They load
- * with the default range, and again with each range submitted.
+ * a line per store and condition, and a table of the latest of each in it.
+ * They load with the default range, and again with each range submitted.
  */
 function BooksIsbnPrices() {
   const { isbn } = Route.useParams();
@@ -127,39 +152,48 @@ function BooksIsbnPrices() {
     interests.data?.items.map((interest) => interest.storeFront),
   );
 
-  const storeFronts = query.data?.storeFronts ?? [];
+  // A series per store front and condition, named after both.
+  const series = (query.data?.storeFronts ?? []).map((group) => ({
+    ...group,
+    name: seriesName(group),
+  }));
 
-  // When each store was last checked.
+  // The series at tracked store fronts, which are still checked.
+  const trackedSeries = new Set(
+    series
+      .filter(({ storeFront }) => tracked.has(storeFront))
+      .map(({ name }) => name),
+  );
+
+  // When each series was last checked.
   const lastChecked = new Map(
-    storeFronts.map(({ storeFront, prices }) => [
-      storeFront,
+    series.map(({ name, prices }) => [
+      name,
       Date.parse(newest(prices)?.timestamp ?? ""),
     ]),
   );
 
-  // Every price, oldest first, with its store.
-  const timeline = storeFronts
-    .flatMap(({ storeFront, prices }) =>
-      prices.map((price) => ({ storeFront, price })),
-    )
+  // Every price, oldest first, with its series.
+  const timeline = series
+    .flatMap(({ name, prices }) => prices.map((price) => ({ name, price })))
     .sort(
       (a, b) => Date.parse(a.price.timestamp) - Date.parse(b.price.timestamp),
     );
 
-  // A row per price, each with every store's latest price then: a price holds
-  // until the store's next check. A store no longer tracked has no next check,
-  // so it drops out after its last one.
-  const latest: Partial<Record<StoreFront, PricePoint>> = {};
-  const rows = timeline.map(({ storeFront, price }): Row => {
-    latest[storeFront] = price;
+  // A row per price, each with every series' latest price then: a price holds
+  // until the series' next check. A series no longer tracked has no next
+  // check, so it drops out after its last one.
+  const latest: Partial<Record<SeriesName, PricePoint>> = {};
+  const rows = timeline.map(({ name, price }): Row => {
+    latest[name] = price;
     const time = Date.parse(price.timestamp);
 
     const row: Row = { time };
-    const held = Object.entries(latest) as [StoreFront, PricePoint][];
-    for (const [store, heldPrice] of held) {
-      const lastCheck = lastChecked.get(store) ?? 0;
-      if (tracked.has(store) || time <= lastCheck) {
-        row[store] = heldPrice;
+    const held = Object.entries(latest) as [SeriesName, PricePoint][];
+    for (const [heldName, heldPrice] of held) {
+      const lastCheck = lastChecked.get(heldName) ?? 0;
+      if (trackedSeries.has(heldName) || time <= lastCheck) {
+        row[heldName] = heldPrice;
       }
     }
     return row;
@@ -171,13 +205,13 @@ function BooksIsbnPrices() {
   const rangeEnd = until ? startOfDay(until, 1).getTime() : now;
   const end = Math.min(now, Number.isNaN(rangeEnd) ? now : rangeEnd);
 
-  // A last row at the end, holding each tracked store's latest price there,
+  // A last row at the end, holding each tracked series' latest price there,
   // since it holds until the next check.
   const endRow: Row = { time: end };
-  const latestPrices = Object.entries(latest) as [StoreFront, PricePoint][];
-  for (const [store, price] of latestPrices) {
-    if (tracked.has(store)) {
-      endRow[store] = price;
+  const latestPrices = Object.entries(latest) as [SeriesName, PricePoint][];
+  for (const [name, price] of latestPrices) {
+    if (trackedSeries.has(name)) {
+      endRow[name] = price;
     }
   }
   const lastRow = rows.at(-1);
@@ -186,33 +220,37 @@ function BooksIsbnPrices() {
     rows.push(endRow);
   }
 
-  // Stores no longer tracked with one price: a single point draws no line, so
+  // Series no longer tracked with one price: a single point draws no line, so
   // these get a dot.
   const dots = new Set(
-    storeFronts
+    series
       .filter(
-        ({ storeFront, prices }) =>
-          prices.length === 1 && !tracked.has(storeFront),
+        ({ name, prices }) => prices.length === 1 && !trackedSeries.has(name),
       )
-      .map(({ storeFront }) => storeFront),
+      .map(({ name }) => name),
   );
 
-  // The stores whose lines are hidden, each toggled on its own in the legend.
-  const [hidden, setHidden] = useState<StoreFront[]>([]);
-  const toggle = (store: StoreFront) =>
-    setHidden((stores) =>
-      stores.includes(store)
-        ? stores.filter((other) => other !== store)
-        : [...stores, store],
+  // The series whose lines are hidden, each toggled on its own in the legend.
+  const [hidden, setHidden] = useState<SeriesName[]>([]);
+  const toggle = (name: SeriesName) =>
+    setHidden((names) =>
+      names.includes(name)
+        ? names.filter((other) => other !== name)
+        : [...names, name],
     );
 
   const chart = useChart<Row>({
     data: rows,
-    series: storeFronts.map(({ storeFront }) => ({
-      name: storeFront,
+    series: series.map(({ name, storeFront }) => ({
+      name,
       color: STORE_FRONT_COLORS[storeFront],
     })),
   });
+
+  // Each series' dashes, by name.
+  const dashes = new Map(
+    series.map(({ name, condition }) => [name, CONDITION_DASHES[condition]]),
+  );
 
   return (
     <Stack gap={6}>
@@ -259,21 +297,28 @@ function BooksIsbnPrices() {
               <Stack gap={2}>
                 {/* Chakra's legend can't hide lines, so this one does. */}
                 <HStack gap={3} justify="center" textStyle="sm">
-                  {storeFronts.map(({ storeFront }) => (
+                  {series.map(({ name, storeFront, condition }) => (
                     <HStack
-                      key={storeFront}
+                      key={name}
                       as="button"
                       gap={1.5}
                       cursor="pointer"
-                      aria-pressed={!hidden.includes(storeFront)}
-                      opacity={hidden.includes(storeFront) ? 0.6 : 1}
-                      onClick={() => toggle(storeFront)}
+                      aria-pressed={!hidden.includes(name)}
+                      opacity={hidden.includes(name) ? 0.6 : 1}
+                      onClick={() => toggle(name)}
                     >
-                      <ColorSwatch
-                        boxSize={2}
-                        value={chart.color(STORE_FRONT_COLORS[storeFront])}
+                      {/* A short stretch of the line, dashed like it. */}
+                      <Box
+                        w={4}
+                        borderTopWidth={2}
+                        borderStyle={
+                          CONDITION_DASHES[condition] ? "dashed" : "solid"
+                        }
+                        borderColor={chart.color(
+                          STORE_FRONT_COLORS[storeFront],
+                        )}
                       />
-                      <Text color="fg.muted">{storeFront}</Text>
+                      <Text color="fg.muted">{name}</Text>
                     </HStack>
                   ))}
                 </HStack>
@@ -302,16 +347,16 @@ function BooksIsbnPrices() {
                             payload={payload}
                             label={label}
                             labelFormatter={(time) => formatTime(Number(time))}
-                            // Each store's total, then its price and shipping.
+                            // Each series' total, then its price and shipping.
                             formatter={(
                               totalCents: number,
-                              store: StoreFront,
+                              name: SeriesName,
                             ) => {
-                              const price = row?.[store];
+                              const price = row?.[name];
                               return [
                                 price &&
                                   `${formatCents(totalCents)} (${formatCents(price.priceCents)} + ${formatCents(price.shippingCents)} shipping)`,
-                                store,
+                                name,
                               ];
                             }}
                           />
@@ -324,13 +369,14 @@ function BooksIsbnPrices() {
                         // A price holds until the next check.
                         type="stepAfter"
                         name={item.name}
-                        // Every series is a store, named after it.
+                        // Every series is named after its store and condition.
                         dataKey={(row: Row) =>
-                          row[item.name as StoreFront]?.totalCents
+                          row[item.name as SeriesName]?.totalCents
                         }
                         stroke={chart.color(item.color)}
-                        hide={hidden.includes(item.name as StoreFront)}
-                        dot={dots.has(item.name as StoreFront)}
+                        strokeDasharray={dashes.get(item.name as SeriesName)}
+                        hide={hidden.includes(item.name as SeriesName)}
+                        dot={dots.has(item.name as SeriesName)}
                         isAnimationActive={false}
                       />
                     ))}
@@ -341,6 +387,7 @@ function BooksIsbnPrices() {
                 <Table.Header>
                   <Table.Row>
                     <Table.ColumnHeader>Store</Table.ColumnHeader>
+                    <Table.ColumnHeader>Condition</Table.ColumnHeader>
                     <Table.ColumnHeader>Total</Table.ColumnHeader>
                     <Table.ColumnHeader>Price</Table.ColumnHeader>
                     <Table.ColumnHeader>Shipping</Table.ColumnHeader>
@@ -349,15 +396,16 @@ function BooksIsbnPrices() {
                   </Table.Row>
                 </Table.Header>
                 <Table.Body>
-                  {storeFronts.map(({ storeFront, prices }) => {
+                  {series.map(({ name, storeFront, condition, prices }) => {
                     const price = newest(prices);
                     if (price === undefined) {
                       return null;
                     }
 
                     return (
-                      <Table.Row key={storeFront}>
+                      <Table.Row key={name}>
                         <Table.Cell>{storeFront}</Table.Cell>
+                        <Table.Cell>{condition}</Table.Cell>
                         <Table.Cell>{formatCents(price.totalCents)}</Table.Cell>
                         <Table.Cell>{formatCents(price.priceCents)}</Table.Cell>
                         <Table.Cell>

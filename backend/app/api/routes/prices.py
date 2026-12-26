@@ -33,7 +33,7 @@ def read_prices(
         session: The database session.
 
     Returns:
-        The book and its prices, grouped by store front.
+        The book and its prices, grouped by store front and condition.
     """
     book = session.exec(select(Book).where(Book.isbn == query.isbn)).first()
     if book is None:
@@ -41,13 +41,18 @@ def read_prices(
             status_code=status.HTTP_404_NOT_FOUND, detail="Book not found"
         )
 
-    # Order by store front, oldest first within each, to group them below.
+    # Order by store front and condition, oldest first within each, to group
+    # them below.
     # `since` is inclusive and `until` exclusive, so back-to-back ranges don't
     # overlap.
     prices = (
         select(PriceHistory)
         .where(PriceHistory.isbn == book.isbn)
-        .order_by(col(PriceHistory.storeFront), col(PriceHistory.timestamp))
+        .order_by(
+            col(PriceHistory.storeFront),
+            col(PriceHistory.condition),
+            col(PriceHistory.timestamp),
+        )
     )
     if query.since is not None:
         prices = prices.where(col(PriceHistory.timestamp) >= query.since)
@@ -57,13 +62,14 @@ def read_prices(
     store_fronts = [
         StoreFrontPrices(
             storeFront=store_front,
+            condition=condition,
             prices=[
                 PricePoint.model_validate(price, from_attributes=True)
                 for price in store_prices
             ],
         )
-        for store_front, store_prices in groupby(
-            session.exec(prices), key=attrgetter("storeFront")
+        for (store_front, condition), store_prices in groupby(
+            session.exec(prices), key=attrgetter("storeFront", "condition")
         )
     ]
 

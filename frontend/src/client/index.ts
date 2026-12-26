@@ -31,6 +31,7 @@ export type {
   booksReadBooksResponse,
   booksReadBooksResponses,
   ClientOptions,
+  Condition,
   HTTPValidationError,
   interestsCreateInterestsData,
   interestsCreateInterestsError,

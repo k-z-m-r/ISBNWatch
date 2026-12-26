@@ -3,7 +3,7 @@
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
-from shared.models.types import ISBN, ISBN10, ISBN13
+from shared.models.types import ISBN, ISBN10, ISBN13, Condition, StoreFront
 
 
 @pytest.mark.parametrize(
@@ -77,3 +77,15 @@ def test_isbn_invalid(value: str, error: str) -> None:
     """An invalid ISBN is rejected with the error for its length."""
     with pytest.raises(ValidationError, match=error):
         TypeAdapter(ISBN).validate_python(value)
+
+
+@pytest.mark.parametrize(
+    ("store_front", "expected"),
+    [
+        (StoreFront.BARNES_AND_NOBLE, {Condition.NEW}),
+        (StoreFront.EBAY, {Condition.NEW, Condition.USED}),
+    ],
+)
+def test_eligible_conditions(store_front: StoreFront, expected: set[Condition]) -> None:
+    """Each store front sells books in its own conditions."""
+    assert store_front.eligible_conditions == expected

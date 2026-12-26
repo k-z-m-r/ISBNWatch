@@ -175,7 +175,7 @@ export class PricesService {
    * session: The database session.
    *
    * Returns:
-   * The book and its prices, grouped by store front.
+   * The book and its prices, grouped by store front and condition.
    */
   public static readPrices<ThrowOnError extends boolean = true>(
     options: Options<pricesReadPricesData, ThrowOnError>,

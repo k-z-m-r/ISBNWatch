@@ -57,6 +57,13 @@ export type BookPublic = {
 };
 
 /**
+ * Condition
+ *
+ * A book's condition.
+ */
+export type Condition = "New" | "Used";
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -155,7 +162,7 @@ export type PriceHistoryPublic = {
   /**
    * Store Fronts
    *
-   * The book's observed prices, grouped by store front.
+   * The book's observed prices, grouped by store front and condition.
    */
   storeFronts: Array<StoreFrontPrices>;
 };
@@ -280,7 +287,7 @@ export type StoreFront = "Barnes and Noble" | "eBay";
 /**
  * StoreFrontPrices
  *
- * A store front and the prices observed there.
+ * A store front, a condition, and the prices observed there in it.
  */
 export type StoreFrontPrices = {
   /**
@@ -290,9 +297,13 @@ export type StoreFrontPrices = {
    */
   storeFront: StoreFront;
   /**
+   * The condition of the books the prices are for.
+   */
+  condition: Condition;
+  /**
    * Prices
    *
-   * The prices observed at the store front.
+   * The prices observed at the store front in the condition.
    */
   prices: Array<PricePoint>;
 };
@@ -364,7 +375,7 @@ export type PriceHistoryPublicWritable = {
   /**
    * Store Fronts
    *
-   * The book's observed prices, grouped by store front.
+   * The book's observed prices, grouped by store front and condition.
    */
   storeFronts: Array<StoreFrontPricesWritable>;
 };
@@ -410,7 +421,7 @@ export type PricePointWritable = {
 /**
  * StoreFrontPrices
  *
- * A store front and the prices observed there.
+ * A store front, a condition, and the prices observed there in it.
  */
 export type StoreFrontPricesWritable = {
   /**
@@ -420,9 +431,13 @@ export type StoreFrontPricesWritable = {
    */
   storeFront: StoreFront;
   /**
+   * The condition of the books the prices are for.
+   */
+  condition: Condition;
+  /**
    * Prices
    *
-   * The prices observed at the store front.
+   * The prices observed at the store front in the condition.
    */
   prices: Array<PricePointWritable>;
 };

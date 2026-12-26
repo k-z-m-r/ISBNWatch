@@ -44,6 +44,7 @@ function mockReadPrices() {
     storeFronts: [
       {
         storeFront: "Barnes and Noble",
+        condition: "New",
         prices: [
           price(1299, 0, "2026-01-01T00:00:00Z"),
           price(1199, 0, "2026-01-02T00:00:00Z"),
@@ -51,6 +52,7 @@ function mockReadPrices() {
       },
       {
         storeFront: "eBay",
+        condition: "New",
         prices: [price(1199, 399, "2026-01-01T00:00:05Z")],
       },
     ],
@@ -157,6 +159,44 @@ test("draws each store's line in its color", async () => {
   ]);
 });
 
+test("draws a store's used prices dashed, in the store's color", async () => {
+  mockService(PricesService, "readPrices", {
+    ...book,
+    storeFronts: [
+      {
+        storeFront: "eBay",
+        condition: "New",
+        prices: [price(1199, 399, "2026-01-01T00:00:05Z")],
+      },
+      {
+        storeFront: "eBay",
+        condition: "Used",
+        prices: [price(499, 399, "2026-01-01T00:00:05Z")],
+      },
+    ],
+  });
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+
+  // A row per store and condition, saying which condition.
+  expect(await screen.findByRole("row", { name: /eBay New/ })).toBeDefined();
+  expect(screen.getByRole("row", { name: /eBay Used/ })).toBeDefined();
+  expect(screen.getByRole("button", { name: "eBay (Used)" })).toBeDefined();
+
+  await waitFor(() =>
+    expect(document.querySelectorAll(".recharts-line-curve")).toHaveLength(2),
+  );
+  const lines = Array.from(document.querySelectorAll(".recharts-line-curve"));
+  expect(lines.map((line) => line.getAttribute("stroke"))).toEqual([
+    expect.stringContaining("orange"),
+    expect.stringContaining("orange"),
+  ]);
+  expect(lines.map((line) => line.getAttribute("stroke-dasharray"))).toEqual([
+    null,
+    "6 4",
+  ]);
+});
+
 test("clicking stores in the legend hides each one's line", async () => {
   mockReadPrices();
   stubChartSize();
@@ -164,10 +204,12 @@ test("clicking stores in the legend hides each one's line", async () => {
   const lines = () => document.querySelectorAll(".recharts-line-curve");
   await waitFor(() => expect(lines()).toHaveLength(2));
 
-  fireEvent.click(screen.getByRole("button", { name: "Barnes and Noble" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Barnes and Noble (New)" }),
+  );
   await waitFor(() => expect(lines()).toHaveLength(1));
 
-  fireEvent.click(screen.getByRole("button", { name: "eBay" }));
+  fireEvent.click(screen.getByRole("button", { name: "eBay (New)" }));
   await waitFor(() => expect(lines()).toHaveLength(0));
 });
 
@@ -177,6 +219,7 @@ test("a tracked store's line runs from its one price to now", async () => {
     storeFronts: [
       {
         storeFront: "eBay",
+        condition: "New",
         prices: [price(1199, 399, "2026-01-01T00:00:05Z")],
       },
     ],
