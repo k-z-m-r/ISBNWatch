@@ -7,6 +7,7 @@ import httpx2
 
 from scraper.config import Settings
 from scraper.scrapers.errors import BookNotFoundError, PriceScrapeError
+from shared.models.types import Condition
 
 
 class ScrapedPrice(NamedTuple):
@@ -38,11 +39,17 @@ class PriceScraper(ABC):
         return cls()
 
     @abstractmethod
-    async def scrape(self, isbn: str, client: httpx2.AsyncClient) -> ScrapedPrice:
-        """Scrape a book's current price and shipping cost.
+    async def scrape(
+        self, isbn: str, condition: Condition, client: httpx2.AsyncClient
+    ) -> ScrapedPrice:
+        """Scrape a book's current price and shipping cost in a condition.
+
+        Only called with the conditions in the store front's
+        `eligible_conditions`.
 
         Args:
             isbn: The book's ISBN-13.
+            condition: The condition to scrape the price in.
             client: The HTTP client to make requests with.
 
         Returns:

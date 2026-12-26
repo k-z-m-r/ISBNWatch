@@ -57,15 +57,18 @@ async def scrape_prices(
             logger.warning("%s is not configured, skipping it", store_front)
     limits = {store_front: asyncio.Semaphore(CONCURRENCY) for store_front in scrapers}
 
-    async def scrape(isbn: str, store_front: StoreFront) -> PriceHistory | None:
+    async def scrape(
+        isbn: str, store_front: StoreFront, condition: Condition
+    ) -> PriceHistory | None:
         async with limits[store_front]:
             try:
-                price = await scrapers[store_front].scrape(isbn, client)
+                price = await scrapers[store_front].scrape(isbn, condition, client)
             except BookNotFoundError:
-                logger.debug("%s doesn't sell %s", store_front, isbn)
+                logger.debug("%s doesn't sell %s %s", store_front, condition, isbn)
                 return None
         logger.debug(
-            "%s at %s is $%d.%02d + $%d.%02d shipping",
+            "%s %s at %s is $%d.%02d + $%d.%02d shipping",
+            condition,
             isbn,
             store_front,
             price.priceCents // 100,
@@ -76,7 +79,7 @@ async def scrape_prices(
         return PriceHistory(
             isbn=isbn,
             storeFront=store_front,
-            condition=Condition.NEW,
+            condition=condition,
             priceCents=price.priceCents,
             shippingCents=price.shippingCents,
             listingUrl=price.url,
@@ -86,31 +89,29 @@ async def scrape_prices(
     active_interests = select(PriceInterest.isbn, PriceInterest.storeFront).where(
         col(PriceInterest.active)
     )
-    interests = [
-        (isbn, StoreFront(store_front))
+    # Each interest is scraped in every condition its store front sells.
+    scrapes = [
+        (isbn, StoreFront(store_front), condition)
         for isbn, store_front in await session.exec(active_interests)
         if StoreFront(store_front) in scrapers
+        for condition in sorted(StoreFront(store_front).eligible_conditions)
     ]
 
-    logger.info(
-        "Scraping %d active interests at %d store fronts",
-        len(interests),
-        len(scrapers),
-    )
+    logger.info("Scraping %d prices at %d store fronts", len(scrapes), len(scrapers))
 
-    # Each run makes one eBay search per active eBay interest.
-    ebay_interests = sum(store_front is StoreFront.EBAY for _, store_front in interests)
+    # Each run makes one eBay search per eBay price.
+    ebay_searches = sum(store_front is StoreFront.EBAY for _, store_front, _ in scrapes)
     runs_per_day = math.ceil(24 * 60 / settings.SCRAPER_INTERVAL_MINUTES)
-    if ebay_interests * runs_per_day > DAILY_SEARCH_LIMIT:
+    if ebay_searches * runs_per_day > DAILY_SEARCH_LIMIT:
         logger.warning(
-            "%d active eBay interests, scraped %d times a day, need more than "
-            "eBay's %d searches a day; raise SCRAPER_INTERVAL_MINUTES",
-            ebay_interests,
+            "%d eBay searches a run, %d runs a day, need more than eBay's %d "
+            "searches a day; raise SCRAPER_INTERVAL_MINUTES",
+            ebay_searches,
             runs_per_day,
             DAILY_SEARCH_LIMIT,
         )
     results = await asyncio.gather(
-        *(scrape(isbn, store_front) for isbn, store_front in interests),
+        *(scrape(*key) for key in scrapes),
         return_exceptions=True,
     )
 
@@ -119,11 +120,15 @@ async def scrape_prices(
     # fails, such as one whose book was deleted during the run, only rolls back
     # itself.
     saved = not_sold = failed = 0
-    for (isbn, store_front), result in zip(interests, results, strict=True):
+    for (isbn, store_front, condition), result in zip(scrapes, results, strict=True):
         if isinstance(result, BaseException):
             # The next run tries again, so one failure isn't an error.
             logger.warning(
-                "Could not scrape %s from %s", isbn, store_front, exc_info=result
+                "Could not scrape %s %s from %s",
+                condition,
+                isbn,
+                store_front,
+                exc_info=result,
             )
             failed += 1
         elif result is None:
@@ -135,7 +140,10 @@ async def scrape_prices(
                 saved += 1
             except IntegrityError:
                 logger.exception(
-                    "Could not save the price of %s from %s", isbn, store_front
+                    "Could not save the price of %s %s from %s",
+                    condition,
+                    isbn,
+                    store_front,
                 )
                 failed += 1
     await session.commit()
