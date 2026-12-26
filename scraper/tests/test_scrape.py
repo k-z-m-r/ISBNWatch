@@ -10,7 +10,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from scraper.config import Settings
 from scraper.scrape import scrape_prices
 from shared.models import Book, PriceHistory, PriceInterest
-from shared.models.types import StoreFront
+from shared.models.types import Condition, StoreFront
 from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
 
 
@@ -59,6 +59,8 @@ async def test_scrape_prices(
     added = [price for price in after if price not in before]
 
     assert [price.isbn for price in added] == expected
+    # Barnes & Noble only sells new books.
+    assert all(price.condition == Condition.NEW for price in added)
     assert all(price.priceCents > 0 for price in added)
     assert all(price.listingUrl for price in added)
     # The run ends with a summary.

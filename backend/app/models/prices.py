@@ -9,7 +9,7 @@ from sqlmodel import Field, SQLModel
 
 from app.models.books import BookPublic
 from shared.models.prices import PriceHistoryBase
-from shared.models.types import ISBN, StoreFront
+from shared.models.types import ISBN, Condition, StoreFront
 
 
 class PriceFilters(BaseModel):
@@ -53,15 +53,19 @@ class PricePoint(PriceHistoryBase):
 
 
 class StoreFrontPrices(SQLModel):
-    """A store front and the prices observed there."""
+    """A store front, a condition, and the prices observed there in it."""
 
     storeFront: StoreFront = Field(
         title="Store Front",
         description="The store the prices were fetched from.",
     )
+    condition: Condition = Field(
+        title="Condition",
+        description="The condition of the books the prices are for.",
+    )
     prices: list[PricePoint] = Field(
         title="Prices",
-        description="The prices observed at the store front.",
+        description="The prices observed at the store front in the condition.",
     )
 
 
@@ -70,5 +74,5 @@ class PriceHistoryPublic(BookPublic):
 
     storeFronts: list[StoreFrontPrices] = Field(
         title="Store Fronts",
-        description="The book's observed prices, grouped by store front.",
+        description="The book's observed prices, grouped by store front and condition.",
     )

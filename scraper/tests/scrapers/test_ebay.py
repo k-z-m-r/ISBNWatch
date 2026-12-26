@@ -14,6 +14,7 @@ from scraper.scrapers.errors import (
     PriceScrapeError,
     ScraperNotConfiguredError,
 )
+from shared.models.types import Condition
 from tests.constants import DUNE_ISBN13
 
 
@@ -47,12 +48,15 @@ def ebay(
     return httpx2.MockTransport(handle)
 
 
-def listing(price: str, shipping: str | None) -> dict[str, Any]:
+def listing(
+    price: str, shipping: str | None, condition_id: str = "1000"
+) -> dict[str, Any]:
     """Build a listing with one shipping option, at a URL made from its price.
 
     Args:
         price: The item price.
         shipping: The fixed shipping cost, or `None` for calculated shipping.
+        condition_id: The listing's eBay condition ID, New by default.
 
     Returns:
         The listing.
@@ -66,6 +70,7 @@ def listing(price: str, shipping: str | None) -> dict[str, Any]:
         }
     return {
         "price": {"value": price, "currency": "USD"},
+        "conditionId": condition_id,
         "shippingOptions": [option],
         "itemWebUrl": f"https://www.ebay.com/itm/{price}",
     }
@@ -87,13 +92,53 @@ async def test_scrape(client_secret: str, host: str) -> None:
     scraper = EbayScraper("id", client_secret)
     async with httpx2.AsyncClient(transport=ebay(listings, urls=urls)) as client:
         prices = await asyncio.gather(
-            scraper.scrape(DUNE_ISBN13, client), scraper.scrape(DUNE_ISBN13, client)
+            scraper.scrape(DUNE_ISBN13, Condition.NEW, client),
+            scraper.scrape(DUNE_ISBN13, Condition.NEW, client),
         )
     assert prices == [ScrapedPrice(800, 0, "https://www.ebay.com/itm/8.00")] * 2
     # Every request goes to the key's environment.
     assert {url.host for url in urls} == {host}
     # The token is fetched once and shared by both concurrent searches.
     assert sum(url.path.endswith("/oauth2/token") for url in urls) == 1
+
+
+@pytest.mark.parametrize(
+    ("listings", "expected"),
+    [
+        # A pricier Like New copy beats a cheaper Very Good one.
+        (
+            [
+                listing("3.00", "0.00", "4000"),
+                listing("9.00", "0.00", "2750"),
+                listing("1.00", None, "2750"),  # Calculated shipping: skipped.
+            ],
+            ScrapedPrice(900, 0, "https://www.ebay.com/itm/9.00"),
+        ),
+        # Without Like New or Very Good copies, the cheapest Good copy wins.
+        (
+            [
+                listing("1.00", "0.00", "6000"),
+                listing("7.00", "0.00", "5000"),
+                listing("4.00", "2.00", "5000"),
+            ],
+            ScrapedPrice(400, 200, "https://www.ebay.com/itm/4.00"),
+        ),
+    ],
+)
+@pytest.mark.anyio
+async def test_scrape_used(
+    listings: list[dict[str, Any]], expected: ScrapedPrice
+) -> None:
+    """A used price is the cheapest copy in the best used condition found."""
+    urls: list[httpx2.URL] = []
+    async with httpx2.AsyncClient(transport=ebay(listings, urls=urls)) as client:
+        price = await EbayScraper("id", "PRD-secret").scrape(
+            DUNE_ISBN13, Condition.USED, client
+        )
+    assert price == expected
+    # The search asks for every used condition at once.
+    search = next(url for url in urls if url.path.endswith("/search"))
+    assert "conditionIds:{2750|4000|5000|6000}" in search.params["filter"]
 
 
 @pytest.mark.parametrize(
@@ -125,7 +170,9 @@ async def test_scrape_errors(
     """Missing listings and failed or unexpected responses raise the matching error."""
     async with httpx2.AsyncClient(transport=transport) as client:
         with pytest.raises(error):
-            await EbayScraper("id", "PRD-secret").scrape(DUNE_ISBN13, client)
+            await EbayScraper("id", "PRD-secret").scrape(
+                DUNE_ISBN13, Condition.NEW, client
+            )
 
 
 def test_from_settings_not_configured(unconfigured: Settings) -> None:

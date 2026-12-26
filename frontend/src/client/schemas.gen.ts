@@ -56,6 +56,13 @@ export const BookPublicSchema = {
   description: "A book as returned by the API.",
 } as const;
 
+export const ConditionSchema = {
+  type: "string",
+  enum: ["New", "Used"],
+  title: "Condition",
+  description: "A book's condition.",
+} as const;
+
 export const HTTPValidationErrorSchema = {
   properties: {
     detail: {
@@ -167,7 +174,8 @@ export const PriceHistoryPublicSchema = {
       },
       type: "array",
       title: "Store Fronts",
-      description: "The book's observed prices, grouped by store front.",
+      description:
+        "The book's observed prices, grouped by store front and condition.",
     },
   },
   type: "object",
@@ -309,19 +317,24 @@ export const StoreFrontPricesSchema = {
       title: "Store Front",
       description: "The store the prices were fetched from.",
     },
+    condition: {
+      $ref: "#/components/schemas/Condition",
+      description: "The condition of the books the prices are for.",
+    },
     prices: {
       items: {
         $ref: "#/components/schemas/PricePoint",
       },
       type: "array",
       title: "Prices",
-      description: "The prices observed at the store front.",
+      description: "The prices observed at the store front in the condition.",
     },
   },
   type: "object",
-  required: ["storeFront", "prices"],
+  required: ["storeFront", "condition", "prices"],
   title: "StoreFrontPrices",
-  description: "A store front and the prices observed there.",
+  description:
+    "A store front, a condition, and the prices observed there in it.",
 } as const;
 
 export const ValidationErrorSchema = {
@@ -402,7 +415,8 @@ export const PriceHistoryPublicWritableSchema = {
       },
       type: "array",
       title: "Store Fronts",
-      description: "The book's observed prices, grouped by store front.",
+      description:
+        "The book's observed prices, grouped by store front and condition.",
     },
   },
   type: "object",
@@ -456,17 +470,22 @@ export const StoreFrontPricesWritableSchema = {
       title: "Store Front",
       description: "The store the prices were fetched from.",
     },
+    condition: {
+      $ref: "#/components/schemas/Condition",
+      description: "The condition of the books the prices are for.",
+    },
     prices: {
       items: {
         $ref: "#/components/schemas/PricePointWritable",
       },
       type: "array",
       title: "Prices",
-      description: "The prices observed at the store front.",
+      description: "The prices observed at the store front in the condition.",
     },
   },
   type: "object",
-  required: ["storeFront", "prices"],
+  required: ["storeFront", "condition", "prices"],
   title: "StoreFrontPrices",
-  description: "A store front and the prices observed there.",
+  description:
+    "A store front, a condition, and the prices observed there in it.",
 } as const;

@@ -15,4 +15,6 @@ title: str = Field(
 
 Table models and the base models they build on go in `shared/shared/models/`. Models only the API uses, such as `BookCreate` and `BookPublic`, go in `backend/app/models/`.
 
+Every price has a `Condition`, New or Used. Interests have none: a book tracked at a store front is priced in every condition in that store front's `StoreFront.eligible_conditions`.
+
 When you add a models module under `shared/shared/models/`, import its models in `shared/shared/models/__init__.py`. That is what registers their tables.
