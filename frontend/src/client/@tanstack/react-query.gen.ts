@@ -244,7 +244,7 @@ export const pricesReadPricesQueryKey = (
  * session: The database session.
  *
  * Returns:
- * The book and its prices, grouped by store front.
+ * The book and its prices, grouped by store front and condition.
  */
 export const pricesReadPricesOptions = (
   options: Options<pricesReadPricesData>,
