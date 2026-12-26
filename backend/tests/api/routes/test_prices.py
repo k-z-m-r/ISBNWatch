@@ -34,6 +34,7 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
     assert response.status_code == status.HTTP_200_OK
     (store_front,) = response.json()["storeFronts"]
     assert store_front["storeFront"] == StoreFront.BARNES_AND_NOBLE
+    assert store_front["condition"] == Condition.NEW
     prices = store_front["prices"]
     assert [
         (
@@ -50,6 +51,38 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
     timestamps = [datetime.fromisoformat(price["timestamp"]) for price in prices]
     assert timestamps == sorted(timestamps)
     assert all(price["id"] for price in prices)
+
+
+def test_read_prices_by_condition(
+    client: TestClient, session: Session, book: Book
+) -> None:
+    """A store front's new and used prices are grouped apart."""
+    now = datetime.now(UTC)
+    for condition, price_cents in [(Condition.USED, 499), (Condition.NEW, 1099)]:
+        session.add(
+            PriceHistory(
+                isbn=book.isbn,
+                storeFront=StoreFront.EBAY,
+                condition=condition,
+                priceCents=price_cents,
+                shippingCents=0,
+                listingUrl=f"https://www.ebay.com/itm/{price_cents}",
+                timestamp=now,
+            )
+        )
+    session.commit()
+
+    response = client.get("/prices/", params={"isbn": book.isbn})
+    assert response.status_code == status.HTTP_200_OK
+    groups = {
+        (group["storeFront"], group["condition"]): group["prices"][-1]["priceCents"]
+        for group in response.json()["storeFronts"]
+        if group["storeFront"] == StoreFront.EBAY
+    }
+    assert groups == {
+        (StoreFront.EBAY, Condition.NEW): 1099,
+        (StoreFront.EBAY, Condition.USED): 499,
+    }
 
 
 def test_read_prices_by_isbn10(client: TestClient, book: Book) -> None:
