@@ -19,7 +19,7 @@ from scraper.scrapers.errors import BookNotFoundError, ScraperNotConfiguredError
 from scraper.scrapers.registry import get_scraper
 from shared.logging import configure_logging
 from shared.models import PriceHistory, PriceInterest
-from shared.models.types import StoreFront
+from shared.models.types import Condition, StoreFront
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +76,7 @@ async def scrape_prices(
         return PriceHistory(
             isbn=isbn,
             storeFront=store_front,
+            condition=Condition.NEW,
             priceCents=price.priceCents,
             shippingCents=price.shippingCents,
             listingUrl=price.url,

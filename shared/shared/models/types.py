@@ -1,7 +1,7 @@
 """Field types shared by the table models."""
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, assert_never
 
 from pydantic import AfterValidator
 from pydantic import Field as PydanticField
@@ -111,8 +111,26 @@ ISBN = Annotated[
 ]
 
 
+class Condition(StrEnum):
+    """A book's condition."""
+
+    NEW = "New"
+    USED = "Used"
+
+
 class StoreFront(StrEnum):
     """A store that prices are fetched from."""
 
     BARNES_AND_NOBLE = "Barnes and Noble"
     EBAY = "eBay"
+
+    @property
+    def eligible_conditions(self) -> frozenset[Condition]:
+        """The conditions the store front sells books in."""
+        match self:
+            case StoreFront.BARNES_AND_NOBLE:
+                return frozenset({Condition.NEW})
+            case StoreFront.EBAY:
+                return frozenset({Condition.NEW, Condition.USED})
+            case _:
+                assert_never(self)

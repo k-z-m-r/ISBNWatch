@@ -12,7 +12,7 @@ from sqlmodel import Session, col, select
 from app.api.deps import get_http_client
 from app.main import app
 from shared.models import Book, PriceHistory, PriceInterest
-from shared.models.types import StoreFront
+from shared.models.types import Condition, StoreFront
 from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 HOBBIT = "9780547928227"
@@ -161,6 +161,7 @@ def test_delete_book(client: TestClient, session: Session, book: Book) -> None:
     price = PriceHistory(
         isbn=book.isbn,
         storeFront=StoreFront.BARNES_AND_NOBLE,
+        condition=Condition.NEW,
         priceCents=1099,
         shippingCents=0,
         listingUrl="https://www.barnesandnoble.com/1099",

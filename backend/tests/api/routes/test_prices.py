@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from shared.models import Book, PriceHistory
-from shared.models.types import StoreFront
+from shared.models.types import Condition, StoreFront
 from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 
@@ -21,6 +21,7 @@ def test_read_prices(client: TestClient, session: Session, book: Book) -> None:
             PriceHistory(
                 isbn=book.isbn,
                 storeFront=StoreFront.BARNES_AND_NOBLE,
+                condition=Condition.NEW,
                 priceCents=price_cents,
                 shippingCents=shipping_cents,
                 listingUrl=f"https://www.barnesandnoble.com/{price_cents}",
@@ -89,6 +90,7 @@ def test_read_prices_in_range(
             PriceHistory(
                 isbn=book.isbn,
                 storeFront=StoreFront.BARNES_AND_NOBLE,
+                condition=Condition.NEW,
                 priceCents=1099,
                 shippingCents=0,
                 listingUrl="https://www.barnesandnoble.com/1099",
