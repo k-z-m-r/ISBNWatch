@@ -4,6 +4,7 @@ import asyncio
 import logging
 import math
 from datetime import UTC, datetime
+from typing import NamedTuple
 
 import httpx2
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -63,6 +64,59 @@ async def latest_prices(
         (price.isbn, price.storeFront, price.condition): (price, book)
         for price, book in await session.exec(latest)
     }
+
+
+class PriceDrop(NamedTuple):
+    """A price lower than the latest before it, at its store front in its condition.
+
+    It holds plain values, not rows, so it can be read once the session commits.
+    """
+
+    title: str
+    author: str
+    storeFront: StoreFront
+    condition: Condition
+    previousCents: int
+    currentCents: int
+    url: str
+
+
+def find_drops(
+    previous: dict[PriceKey, tuple[PriceHistory, Book]], prices: list[PriceHistory]
+) -> list[PriceDrop]:
+    """Find the prices whose total is lower than the latest total before them.
+
+    A book's first price at a store front in a condition has nothing to compare
+    with, so it's never a drop.
+
+    Args:
+        previous: The latest prices before these, and their books, from
+            `latest_prices`.
+        prices: The new prices.
+
+    Returns:
+        The drops, in the order of `prices`.
+    """
+    drops: list[PriceDrop] = []
+    for price in prices:
+        found = previous.get((price.isbn, price.storeFront, price.condition))
+        if found is None:
+            continue
+
+        last, book = found
+        if price.totalCents < last.totalCents:
+            drops.append(
+                PriceDrop(
+                    title=book.title,
+                    author=book.author,
+                    storeFront=price.storeFront,
+                    condition=price.condition,
+                    previousCents=last.totalCents,
+                    currentCents=price.totalCents,
+                    url=price.listingUrl,
+                )
+            )
+    return drops
 
 
 async def scrape_prices(
@@ -154,11 +208,15 @@ async def scrape_prices(
         return_exceptions=True,
     )
 
+    # The latest prices before this run's, to find the drops among them.
+    previous = await latest_prices(session, list({isbn for isbn, _, _ in scrapes}))
+
     # The session isn't safe to share between tasks, so rows are only added
     # once every task has finished. Each goes in its own savepoint, so a row that
     # fails, such as one whose book was deleted during the run, only rolls back
     # itself.
-    saved = not_sold = failed = 0
+    saved: list[PriceHistory] = []
+    not_sold = failed = 0
     for (isbn, store_front, condition), result in zip(scrapes, results, strict=True):
         if isinstance(result, BaseException):
             # The next run tries again, so one failure isn't an error.
@@ -176,7 +234,7 @@ async def scrape_prices(
             try:
                 async with session.begin_nested():
                     session.add(result)
-                saved += 1
+                saved.append(result)
             except IntegrityError:
                 logger.exception(
                     "Could not save the price of %s %s from %s",
@@ -185,8 +243,17 @@ async def scrape_prices(
                     store_front,
                 )
                 failed += 1
+
+    # Before committing, which expires the rows.
+    drops = find_drops(previous, saved)
     await session.commit()
-    logger.info("Saved %d prices; %d not sold; %d failed", saved, not_sold, failed)
+    logger.info(
+        "Saved %d prices; %d not sold; %d failed; %d dropped",
+        len(saved),
+        not_sold,
+        failed,
+        len(drops),
+    )
 
 
 async def run() -> None:
