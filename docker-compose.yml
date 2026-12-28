@@ -63,6 +63,7 @@ services:
       BACKEND_PORT: ${BACKEND_PORT}
       FRONTEND_PORT: ${FRONTEND_PORT}
       PGWEB_PORT: ${PGWEB_PORT}
+      MAILPIT_PORT: ${MAILPIT_PORT}
     volumes:
       # The dynamic config, and your certificate in traefik/certs/ as `cert.pem`
       # (the full chain) and `key.pem`. Without them, Traefik serves its own
@@ -234,6 +235,9 @@ services:
       # Accept any login, without TLS.
       MP_SMTP_AUTH_ACCEPT_ANY: "true"
       MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      # Its inbox, served under /mailpit, where Traefik routes it.
+      MP_UI_BIND_ADDR: 0.0.0.0:${MAILPIT_PORT}
+      MP_WEBROOT: mailpit
     # Answer at `SMTP_HOST` inside the stack.
     networks:
       default:

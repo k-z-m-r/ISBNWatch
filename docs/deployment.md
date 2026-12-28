@@ -23,7 +23,7 @@ Don't use `$` in values: Compose reads it as the start of a variable. Write `$$`
 | `SMTP_USER`, `SMTP_PASSWORD` | No | The email server's login, if it needs one. |
 | `EMAILS_FROM_NAME` | No | The name emails come from, such as `ISBNWatch`. |
 | `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER` | Yes | Where the services find the database. Leave them as they are. |
-| `BACKEND_API_STR`, `BACKEND_PORT`, `SCRAPER_HEALTH_PORT`, `FRONTEND_PORT`, `PGWEB_PORT` | Yes | The API's path and the ports inside the stack. Leave them as they are. |
+| `BACKEND_API_STR`, `BACKEND_PORT`, `SCRAPER_HEALTH_PORT`, `FRONTEND_PORT`, `PGWEB_PORT`, `MAILPIT_PORT` | Yes | The API's path and the ports inside the stack. Leave them as they are. |
 
 ## eBay
 
@@ -55,6 +55,7 @@ The admin tools are served over plain HTTP on port 8080 of the host's loopback, 
 
 - The API docs: `http://localhost:8080/docs` and `/redoc`.
 - pgweb: `http://localhost:8080/pgweb/`. In prod it only runs on request: `docker compose -f docker-compose.yml --profile tools up -d pgweb`.
+- Mailpit's inbox: `http://localhost:8080/mailpit/`. In prod it only runs on request: `docker compose -f docker-compose.yml --profile mail up -d mailpit`.
 - Traefik's dashboard: `http://localhost:8080/dashboard/`.
 
 ## Backups
