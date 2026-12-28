@@ -9,38 +9,16 @@ from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from scraper.config import Settings
-from scraper.scrape import PriceDrop, find_drops, latest_prices, scrape_prices
+from scraper.scrape import (
+    PriceDrop,
+    email_drops,
+    find_drops,
+    latest_prices,
+    scrape_prices,
+)
 from shared.models import Book, PriceHistory, PriceInterest
 from shared.models.types import Condition, StoreFront
 from tests.constants import DUNE_ISBN13, UNKNOWN_ISBN
-
-DUNE = Book(isbn=DUNE_ISBN13, title="Dune", author="Frank Herbert", imageUrl=None)
-
-
-def price(
-    total_cents: int,
-    condition: Condition = Condition.NEW,
-    timestamp: datetime | None = None,
-) -> PriceHistory:
-    """Make a price for Dune at eBay, all of it the price, without shipping.
-
-    Args:
-        total_cents: The price.
-        condition: The book's condition.
-        timestamp: When it was fetched, now by default.
-
-    Returns:
-        The price, unsaved.
-    """
-    return PriceHistory(
-        isbn=DUNE_ISBN13,
-        storeFront=StoreFront.EBAY,
-        condition=condition,
-        priceCents=total_cents,
-        shippingCents=0,
-        listingUrl=f"https://www.ebay.com/itm/{total_cents}",
-        timestamp=timestamp or datetime.now(UTC),
-    )
 
 
 @pytest.mark.parametrize(
@@ -104,16 +82,31 @@ async def test_scrape_prices(
         (999, 1299, False),  # Higher.
     ],
 )
-def test_find_drops(previous: int, current: int, dropped: bool) -> None:
+@pytest.mark.anyio
+async def test_find_drops(
+    book: Book, previous: int, current: int, dropped: bool
+) -> None:
     """Only a total lower than the latest before it is a drop."""
-    last = price(previous)
-    latest = {(DUNE_ISBN13, StoreFront.EBAY, Condition.NEW): (last, DUNE)}
+    last, new = (
+        PriceHistory(
+            isbn=book.isbn,
+            storeFront=StoreFront.EBAY,
+            condition=Condition.NEW,
+            priceCents=cents,
+            shippingCents=0,
+            listingUrl=f"https://www.ebay.com/itm/{cents}",
+            timestamp=datetime.now(UTC),
+        )
+        for cents in (previous, current)
+    )
 
-    drops = find_drops(latest, [price(current)])
+    drops = find_drops(
+        {(book.isbn, StoreFront.EBAY, Condition.NEW): (last, book)}, [new]
+    )
 
     expected = PriceDrop(
-        title="Dune",
-        author="Frank Herbert",
+        title=book.title,
+        author=book.author,
         storeFront=StoreFront.EBAY,
         condition=Condition.NEW,
         previousCents=previous,
@@ -123,12 +116,25 @@ def test_find_drops(previous: int, current: int, dropped: bool) -> None:
     assert drops == ([expected] if dropped else [])
 
 
-def test_find_drops_per_condition() -> None:
+@pytest.mark.anyio
+async def test_find_drops_per_condition(book: Book) -> None:
     """A price is only compared with the latest in its own condition."""
-    latest = {(DUNE_ISBN13, StoreFront.EBAY, Condition.NEW): (price(1299), DUNE)}
+    new, used = (
+        PriceHistory(
+            isbn=book.isbn,
+            storeFront=StoreFront.EBAY,
+            condition=condition,
+            priceCents=cents,
+            shippingCents=0,
+            listingUrl=f"https://www.ebay.com/itm/{cents}",
+            timestamp=datetime.now(UTC),
+        )
+        for condition, cents in [(Condition.NEW, 1299), (Condition.USED, 499)]
+    )
 
     # Cheaper than new, but the first used price: nothing to compare.
-    assert find_drops(latest, [price(499, Condition.USED)]) == []
+    latest = {(book.isbn, StoreFront.EBAY, Condition.NEW): (new, book)}
+    assert find_drops(latest, [used]) == []
 
 
 @pytest.mark.anyio
@@ -136,9 +142,22 @@ async def test_latest_prices(session: AsyncSession, book: Book) -> None:
     """Each condition's newest price comes back, with its book."""
     # Newer than any price already saved, an hour apart.
     now = datetime.now(UTC)
-    old_new = price(1299, Condition.NEW, now + timedelta(hours=1))
-    new_new = price(1099, Condition.NEW, now + timedelta(hours=2))
-    new_used = price(499, Condition.USED, now + timedelta(hours=1))
+    old_new, new_new, new_used = (
+        PriceHistory(
+            isbn=book.isbn,
+            storeFront=StoreFront.EBAY,
+            condition=condition,
+            priceCents=cents,
+            shippingCents=0,
+            listingUrl=f"https://www.ebay.com/itm/{cents}",
+            timestamp=now + timedelta(hours=hours),
+        )
+        for condition, cents, hours in [
+            (Condition.NEW, 1299, 1),
+            (Condition.NEW, 1099, 2),
+            (Condition.USED, 499, 1),
+        ]
+    )
     session.add_all([old_new, new_new, new_used])
     await session.commit()
 
@@ -146,3 +165,61 @@ async def test_latest_prices(session: AsyncSession, book: Book) -> None:
 
     assert latest[(book.isbn, StoreFront.EBAY, Condition.NEW)] == (new_new, book)
     assert latest[(book.isbn, StoreFront.EBAY, Condition.USED)] == (new_used, book)
+
+
+@pytest.mark.anyio
+async def test_email_drops(
+    mailpit: Settings, inbox: httpx2.AsyncClient, marker: str
+) -> None:
+    """A run's drops all go in one email, each with its store, prices and listing."""
+    drops = [
+        PriceDrop(
+            title=marker,
+            author="Frank Herbert",
+            storeFront=StoreFront.EBAY,
+            condition=Condition.USED,
+            previousCents=1299,
+            currentCents=999,
+            url="https://www.ebay.com/itm/999",
+        ),
+        PriceDrop(
+            title=marker,
+            author="Frank Herbert",
+            storeFront=StoreFront.BARNES_AND_NOBLE,
+            condition=Condition.NEW,
+            previousCents=1899,
+            currentCents=1599,
+            url="https://www.barnesandnoble.com/s/1599",
+        ),
+    ]
+    await email_drops(mailpit, drops)
+
+    search = await inbox.get("/search", params={"query": marker})
+    (found,) = search.json()["messages"]
+    email = (await inbox.get(f"/message/{found['ID']}")).json()
+
+    assert email["Subject"] == f"{mailpit.PROJECT_NAME}: Price drops"
+    assert "eBay (Used): $12.99 to $9.99" in email["Text"]
+    assert "Barnes and Noble (New): $18.99 to $15.99" in email["Text"]
+    assert "https://www.ebay.com/itm/999" in email["Text"]
+
+
+@pytest.mark.anyio
+async def test_email_drops_fails(
+    mailpit: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A send that fails is logged, without failing the run."""
+    unreachable = mailpit.model_copy(update={"SMTP_HOST": "nowhere.invalid"})
+    drop = PriceDrop(
+        title="Dune",
+        author="Frank Herbert",
+        storeFront=StoreFront.EBAY,
+        condition=Condition.NEW,
+        previousCents=1299,
+        currentCents=999,
+        url="https://www.ebay.com/itm/999",
+    )
+
+    await email_drops(unreachable, [drop])
+
+    assert "Could not email the price drops" in caplog.text
