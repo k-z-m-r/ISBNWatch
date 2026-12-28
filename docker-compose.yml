@@ -223,6 +223,29 @@ services:
     logging: *logging
     profiles: [tools]
 
+  # Stands in for the SMTP server in `.env`, catching every email the scraper
+  # sends, with `SMTP_SECURITY=plain`. Dev always runs it; prod only on request.
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    restart: unless-stopped
+    environment:
+      # Mailpit's own defaults when email isn't set up.
+      MP_SMTP_BIND_ADDR: 0.0.0.0:${SMTP_PORT:-1025}
+      # Accept any login, without TLS.
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    # Answer at `SMTP_HOST` inside the stack.
+    networks:
+      default:
+        aliases:
+          - ${SMTP_HOST:-mailpit}
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+    profiles: [mail]
+
 volumes:
   db-data:
     name: isbnwatch-db-data

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
-# Dev also runs the `tools` profile (pgweb), which prod only starts on request,
-# and the `mail` profile (Mailpit), which only dev has.
+# Dev also runs the `tools` profile (pgweb) and the `mail` profile (Mailpit),
+# which prod only starts on request.
 COMPOSE_DEV := docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile tools --profile mail
 COMPOSE_PROD := docker compose -f docker-compose.yml
 
