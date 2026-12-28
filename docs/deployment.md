@@ -29,9 +29,11 @@ Don't use `$` in values: Compose reads it as the start of a variable. Write `$$`
 
 eBay is scraped through its Browse API, which needs keys from an eBay developer account: create an application, and put its client ID and client secret in `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`. Sandbox keys work too.
 
-eBay allows 5,000 searches a day by default, and each scrape makes one search per book tracked on eBay. Keep the books tracked on eBay times the scrapes a day under that: each scrape warns when they aren't.
+eBay allows 5,000 searches a day by default, and each scrape makes two searches per book tracked on eBay, one new and one used. Keep those searches times the scrapes a day under that: each scrape warns when they aren't.
 
 ## Email
+
+After each scrape, ISBNWatch emails every price that dropped: a book whose total, price plus shipping, is lower than its last at the same store in the same condition. One email lists them all, with each book's old and new total and its listing. A book's first price is never a drop, and a scrape without drops sends nothing. If the email can't be sent, the scraper logs a warning and keeps the prices.
 
 Emails are sent through any SMTP server, such as your email account's. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `EMAILS_FROM_EMAIL` and `EMAILS_TO_EMAIL` together, or none of them. `SMTP_SECURITY` is `starttls` (usually port 587), `ssl` (usually port 465) or `plain`, unencrypted.
 
