@@ -1,12 +1,9 @@
 """Tests for sending email, against the Mailpit the dev stack runs."""
 
-import asyncio
 import os
 import smtplib
 import ssl
-from collections.abc import AsyncGenerator
-from email.utils import formataddr
-from typing import Any
+from collections.abc import Iterator
 from uuid import uuid4
 
 import httpx2
@@ -15,14 +12,11 @@ from pydantic import SecretStr
 
 from scraper.config import Settings, settings
 from scraper.email import open_server, send_email
+from scraper.scrape import PriceDrop, email_drops
+from shared.models.types import Condition, StoreFront
 
 # Mailpit's API, under the path its inbox is served at.
 MAILPIT_API = f"http://mailpit:{os.environ.get('MAILPIT_PORT')}/mailpit/api/v1"
-
-# Every test email's sender, recipient and text.
-SENDER = formataddr(("ISBNWatch", "alerts@example.com"))
-RECIPIENT = "reader@example.com"
-BODY = "Prices dropped."
 
 
 @pytest.fixture
@@ -40,106 +34,139 @@ def mailpit() -> Settings:
             "SMTP_SECURITY": "plain",
             "SMTP_USER": None,
             "SMTP_PASSWORD": None,
+            "EMAILS_FROM_EMAIL": "alerts@example.com",
+            "EMAILS_FROM_NAME": "ISBNWatch",
+            "EMAILS_TO_EMAIL": "reader@example.com",
         }
     )
 
 
 @pytest.fixture
-async def inbox() -> AsyncGenerator[httpx2.AsyncClient]:
-    """Open a client for Mailpit's API.
+def marker() -> Iterator[str]:
+    """Make text no other email has, and delete its emails after the test.
+
+    A test puts it in the emails it sends, to find them among the rest.
 
     Yields:
-        The client.
+        The text.
     """
-    async with httpx2.AsyncClient(base_url=MAILPIT_API) as client:
-        yield client
-
-
-@pytest.fixture
-async def subject(inbox: httpx2.AsyncClient) -> AsyncGenerator[str]:
-    """Make a subject no other email has, and delete its emails after the test.
-
-    Args:
-        inbox: The client for Mailpit's API.
-
-    Yields:
-        The subject.
-    """
-    subject = f"test-{uuid4().hex}"
-    yield subject
+    marker = f"test-{uuid4().hex}"
+    yield marker
 
     # Only this test's emails, so the rest of the inbox stays. Without IDs,
     # Mailpit deletes every email.
-    ids = [email["ID"] for email in await search(inbox, subject)]
+    search = httpx2.get(f"{MAILPIT_API}/search", params={"query": marker})
+    ids = [email["ID"] for email in search.json()["messages"]]
     if ids:
-        await inbox.request("DELETE", "/messages", json={"IDs": ids})
+        httpx2.request("DELETE", f"{MAILPIT_API}/messages", json={"IDs": ids})
 
 
-async def search(inbox: httpx2.AsyncClient, subject: str) -> list[dict[str, Any]]:
-    """Find the emails Mailpit has received with a subject.
+def received(text: str) -> dict:
+    """Get the one email Mailpit has received with some text in it.
 
     Args:
-        inbox: The client for Mailpit's API.
-        subject: The subject to look for.
+        text: Text only that email has.
 
     Returns:
-        A summary of each email found.
+        The email, as Mailpit's API gives it.
     """
-    response = await inbox.get("/search", params={"query": subject})
-    return response.json()["messages"]
-
-
-def send(settings: Settings, subject: str) -> None:
-    """Send a test email through the server in the settings.
-
-    Args:
-        settings: The settings, pointing the email at Mailpit.
-        subject: The email's subject.
-    """
-    with open_server(settings) as server:
-        send_email(server, SENDER, RECIPIENT, subject, BODY)
+    search = httpx2.get(f"{MAILPIT_API}/search", params={"query": text})
+    (found,) = search.json()["messages"]
+    return httpx2.get(f"{MAILPIT_API}/message/{found['ID']}").json()
 
 
 @pytest.mark.parametrize(
     ("user", "password"), [(None, None), ("user", SecretStr("secret"))]
 )
-@pytest.mark.anyio
-async def test_send_email(
-    mailpit: Settings,
-    inbox: httpx2.AsyncClient,
-    subject: str,
-    user: str | None,
-    password: SecretStr | None,
+def test_send_email(
+    mailpit: Settings, marker: str, user: str | None, password: SecretStr | None
 ) -> None:
     """An email arrives with its sender, recipient, subject and text."""
     login = mailpit.model_copy(update={"SMTP_USER": user, "SMTP_PASSWORD": password})
-    await asyncio.to_thread(send, login, subject)
+    with open_server(login) as server:
+        send_email(
+            server,
+            "ISBNWatch <alerts@example.com>",
+            "reader@example.com",
+            marker,
+            "Prices dropped.",
+        )
 
-    (found,) = await search(inbox, subject)
-    email = (await inbox.get(f"/message/{found['ID']}")).json()
-
+    email = received(marker)
     assert email["From"] == {"Name": "ISBNWatch", "Address": "alerts@example.com"}
-    assert [to["Address"] for to in email["To"]] == [RECIPIENT]
-    assert email["Subject"] == subject
-    assert email["Text"].strip() == BODY
+    assert [to["Address"] for to in email["To"]] == ["reader@example.com"]
+    assert email["Subject"] == marker
+    assert email["Text"].strip() == "Prices dropped."
 
 
 @pytest.mark.parametrize(
     ("security", "error"),
     [("starttls", smtplib.SMTPNotSupportedError), ("ssl", ssl.SSLError)],
 )
-@pytest.mark.anyio
-async def test_open_server_without_tls(
+def test_open_server_without_tls(
     mailpit: Settings, security: str, error: type[Exception]
 ) -> None:
     """A server without TLS is refused when TLS is asked for, not used anyway."""
-    secured = mailpit.model_copy(update={"SMTP_SECURITY": security})
     with pytest.raises(error):
-        await asyncio.to_thread(open_server, secured)
+        open_server(mailpit.model_copy(update={"SMTP_SECURITY": security}))
 
 
 def test_open_server_not_configured() -> None:
     """Without the email settings, no server is opened."""
-    disabled = settings.model_copy(update={"SMTP_HOST": None})
     with pytest.raises(ValueError, match="not configured"):
-        open_server(disabled)
+        open_server(settings.model_copy(update={"SMTP_HOST": None}))
+
+
+@pytest.mark.anyio
+async def test_email_drops(mailpit: Settings, marker: str) -> None:
+    """A run's drops all go in one email, each with its store, prices and listing."""
+    await email_drops(
+        mailpit,
+        [
+            PriceDrop(
+                title=marker,
+                author="Frank Herbert",
+                storeFront=StoreFront.EBAY,
+                condition=Condition.USED,
+                previousCents=1299,
+                currentCents=999,
+                url="https://www.ebay.com/itm/999",
+            ),
+            PriceDrop(
+                title=marker,
+                author="Frank Herbert",
+                storeFront=StoreFront.BARNES_AND_NOBLE,
+                condition=Condition.NEW,
+                previousCents=1899,
+                currentCents=1599,
+                url="https://www.barnesandnoble.com/s/1599",
+            ),
+        ],
+    )
+
+    email = received(marker)
+    assert email["Subject"] == "ISBNWatch: Price drops"
+    assert "eBay (Used): $12.99 to $9.99" in email["Text"]
+    assert "Barnes and Noble (New): $18.99 to $15.99" in email["Text"]
+    assert "https://www.ebay.com/itm/999" in email["Text"]
+
+
+@pytest.mark.anyio
+async def test_email_drops_fails(
+    mailpit: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A send that fails is logged, without failing the run."""
+    drop = PriceDrop(
+        title="Dune",
+        author="Frank Herbert",
+        storeFront=StoreFront.EBAY,
+        condition=Condition.NEW,
+        previousCents=1299,
+        currentCents=999,
+        url="https://www.ebay.com/itm/999",
+    )
+    await email_drops(
+        mailpit.model_copy(update={"SMTP_HOST": "nowhere.invalid"}), [drop]
+    )
+
+    assert "Could not email the price drops" in caplog.text
