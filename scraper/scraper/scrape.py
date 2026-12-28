@@ -3,7 +3,9 @@
 import asyncio
 import logging
 import math
+import smtplib
 from datetime import UTC, datetime
+from email.utils import formataddr
 from typing import NamedTuple
 
 import httpx2
@@ -14,6 +16,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from scraper.config import Settings, settings
 from scraper.db import engine
+from scraper.email import open_server, send_email
 from scraper.http import open_client
 from scraper.scrapers.base import PriceScraper
 from scraper.scrapers.ebay import DAILY_SEARCH_LIMIT
@@ -119,6 +122,44 @@ def find_drops(
     return drops
 
 
+async def email_drops(settings: Settings, drops: list[PriceDrop]) -> None:
+    """Email a run's price drops, in one email.
+
+    Nothing is sent without drops or without email set up. A failed send is only
+    logged, since the prices are already saved.
+
+    Args:
+        settings: The application settings.
+        drops: The run's drops.
+    """
+    # The addresses are only set with the rest of the email settings.
+    sender, recipient = settings.EMAILS_FROM_EMAIL, settings.EMAILS_TO_EMAIL
+    if not drops or sender is None or recipient is None:
+        return
+
+    # A paragraph per drop: the book, its store, condition and prices, then its
+    # listing.
+    body = "\n\n".join(
+        f"{drop.title} by {drop.author}\n"
+        f"{drop.storeFront} ({drop.condition}): "
+        f"${drop.previousCents / 100:.2f} to ${drop.currentCents / 100:.2f}\n"
+        f"{drop.url}"
+        for drop in drops
+    )
+    try:
+        with await asyncio.to_thread(open_server, settings) as server:
+            await asyncio.to_thread(
+                send_email,
+                server,
+                formataddr((settings.EMAILS_FROM_NAME or "", sender)),
+                recipient,
+                f"{settings.PROJECT_NAME}: Price drops",
+                body,
+            )
+    except smtplib.SMTPException, OSError:
+        logger.warning("Could not email the price drops", exc_info=True)
+
+
 async def scrape_prices(
     session: AsyncSession, client: httpx2.AsyncClient, settings: Settings
 ) -> None:
@@ -160,14 +201,12 @@ async def scrape_prices(
                 logger.debug("%s doesn't sell %s %s", store_front, condition, isbn)
                 return None
         logger.debug(
-            "%s %s at %s is $%d.%02d + $%d.%02d shipping",
+            "%s %s at %s is $%.2f + $%.2f shipping",
             condition,
             isbn,
             store_front,
-            price.priceCents // 100,
-            price.priceCents % 100,
-            price.shippingCents // 100,
-            price.shippingCents % 100,
+            price.priceCents / 100,
+            price.shippingCents / 100,
         )
         return PriceHistory(
             isbn=isbn,
@@ -254,6 +293,7 @@ async def scrape_prices(
         failed,
         len(drops),
     )
+    await email_drops(settings, drops)
 
 
 async def run() -> None:
