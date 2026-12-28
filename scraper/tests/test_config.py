@@ -23,6 +23,7 @@ def test_ebay_keys(client_id: str | None, client_secret: str | None) -> None:
 EMAIL = {
     "SMTP_HOST": "smtp.example.com",
     "SMTP_PORT": 587,
+    "SMTP_SECURITY": "starttls",
     "EMAILS_FROM_EMAIL": "from@example.com",
     "EMAILS_TO_EMAIL": "to@example.com",
 }

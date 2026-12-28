@@ -49,9 +49,9 @@ class Settings(ProjectSettings, DatabaseSettings):
     SMTP_HOST: str | None = None
     SMTP_PORT: int | None = None
 
-    # STARTTLS (usually port 587), implicit TLS (usually port 465), or neither,
-    # as for Mailpit in dev.
-    SMTP_SECURITY: Literal["starttls", "ssl", "none"] = "starttls"
+    # STARTTLS (usually port 587), implicit TLS (usually port 465), or plain,
+    # unencrypted, as for Mailpit in dev.
+    SMTP_SECURITY: Literal["starttls", "ssl", "plain"] | None = None
 
     # Left unset for a server that doesn't need a login.
     SMTP_USER: str | None = None
@@ -65,7 +65,7 @@ class Settings(ProjectSettings, DatabaseSettings):
 
     @model_validator(mode="after")
     def _check_email(self) -> Self:
-        """Require the email server and addresses together, and the login too.
+        """Require the email server settings together, and the login's too.
 
         Returns:
             The settings.
@@ -73,13 +73,14 @@ class Settings(ProjectSettings, DatabaseSettings):
         server = (
             self.SMTP_HOST,
             self.SMTP_PORT,
+            self.SMTP_SECURITY,
             self.EMAILS_FROM_EMAIL,
             self.EMAILS_TO_EMAIL,
         )
         if any(server) != all(server):
             raise ValueError(
-                "Set all of SMTP_HOST, SMTP_PORT, EMAILS_FROM_EMAIL and "
-                "EMAILS_TO_EMAIL, or none"
+                "Set all of SMTP_HOST, SMTP_PORT, SMTP_SECURITY, EMAILS_FROM_EMAIL "
+                "and EMAILS_TO_EMAIL, or none"
             )
         if bool(self.SMTP_USER) != bool(self.SMTP_PASSWORD):
             raise ValueError("Set both SMTP_USER and SMTP_PASSWORD, or neither")
@@ -88,7 +89,7 @@ class Settings(ProjectSettings, DatabaseSettings):
     @computed_field
     @property
     def EMAILS_ENABLED(self) -> bool:
-        """Whether the email server and addresses are set."""
+        """Whether the email server, its security and addresses are set."""
         return self.SMTP_HOST is not None
 
 
