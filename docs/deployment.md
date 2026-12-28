@@ -45,6 +45,8 @@ To send from your own account, set `EMAILS_FROM_EMAIL` and `SMTP_USER` to its ad
 
 Outlook.com and Hotmail accounts can't send this way: they only accept an OAuth sign-in, not a password.
 
+In dev, Mailpit catches the emails instead: see [`docs/development.md`](development.md#mailpit).
+
 ## Certificates
 
 Traefik serves its own self-signed certificate until you give it one. To use a trusted certificate, see [`docs/traefik.md`](traefik.md).
