@@ -248,6 +248,10 @@ services:
         limits:
           memory: 256M
     logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      # Checks its inbox answers, at MP_UI_BIND_ADDR and MP_WEBROOT.
+      test: ["CMD", "/mailpit", "readyz"]
     profiles: [mail]
 
 volumes:
