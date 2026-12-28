@@ -6,6 +6,7 @@ import math
 from datetime import UTC, datetime
 
 import httpx2
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -18,12 +19,50 @@ from scraper.scrapers.ebay import DAILY_SEARCH_LIMIT
 from scraper.scrapers.errors import BookNotFoundError, ScraperNotConfiguredError
 from scraper.scrapers.registry import get_scraper
 from shared.logging import configure_logging
-from shared.models import PriceHistory, PriceInterest
+from shared.models import Book, PriceHistory, PriceInterest
 from shared.models.types import Condition, StoreFront
 
 logger = logging.getLogger(__name__)
 
 CONCURRENCY = 4
+
+# A price's book, store front and condition: prices are only compared within one.
+type PriceKey = tuple[str, StoreFront, Condition]
+
+
+async def latest_prices(
+    session: AsyncSession, isbns: list[str]
+) -> dict[PriceKey, tuple[PriceHistory, Book]]:
+    """Get the latest saved price of each of the books' store fronts and conditions.
+
+    Each comes with its book, in the same query, so an alert can name the books
+    without a query per price.
+
+    Args:
+        session: The database session.
+        isbns: The books' ISBN-13s.
+
+    Returns:
+        Each latest price and its book, by the price's book, store front and
+        condition.
+    """
+    keys = (
+        col(PriceHistory.isbn),
+        col(PriceHistory.storeFront),
+        col(PriceHistory.condition),
+    )
+    latest = (
+        select(PriceHistory, Book)
+        .join(Book)
+        .where(col(PriceHistory.isbn).in_(isbns))
+        # Postgres keeps the first row of each key, so the newest.
+        .ext(distinct_on(*keys))
+        .order_by(*keys, col(PriceHistory.timestamp).desc())
+    )
+    return {
+        (price.isbn, price.storeFront, price.condition): (price, book)
+        for price, book in await session.exec(latest)
+    }
 
 
 async def scrape_prices(
