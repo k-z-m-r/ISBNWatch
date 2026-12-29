@@ -1,6 +1,13 @@
 /** @file A search form built from a generated schema, kept in the URL. */
 
-import { Button, Card, Collapsible, Stack, Text } from "@chakra-ui/react";
+import {
+  Button,
+  Card,
+  Collapsible,
+  HStack,
+  Stack,
+  Text,
+} from "@chakra-ui/react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
@@ -48,21 +55,33 @@ export function SchemaSearch<Schema extends ObjectSchema>({
   const navigate = useNavigate();
 
   return (
-    <Collapsible.Root>
-      <Collapsible.Trigger asChild>
-        <Button variant="ghost" px={0}>
-          Search Options
-          <Collapsible.Indicator
-            transition="transform 0.2s"
-            _open={{ transform: "rotate(180deg)" }}
+    // One bordered box: a header that opens it, then the search, so the search
+    // stands apart from the page even while folded away.
+    <Card.Root variant="outline" size="sm" maxW="sm" overflow="hidden">
+      <Collapsible.Root>
+        <Collapsible.Trigger asChild>
+          <HStack
+            as="button"
+            w="full"
+            justify="space-between"
+            px={3}
+            py={1.5}
+            textStyle="sm"
+            fontWeight="medium"
+            cursor="pointer"
+            _hover={{ bg: "bg.muted" }}
           >
-            <LuChevronDown />
-          </Collapsible.Indicator>
-        </Button>
-      </Collapsible.Trigger>
-      <Collapsible.Content>
-        <Card.Root variant="outline" maxW="md" mt={2}>
-          <Card.Body>
+            Search Options
+            <Collapsible.Indicator
+              transition="transform 0.2s"
+              _open={{ transform: "rotate(180deg)" }}
+            >
+              <LuChevronDown />
+            </Collapsible.Indicator>
+          </HStack>
+        </Collapsible.Trigger>
+        <Collapsible.Content>
+          <Card.Body borderTopWidth="1px">
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -101,8 +120,8 @@ export function SchemaSearch<Schema extends ObjectSchema>({
               </Stack>
             </form>
           </Card.Body>
-        </Card.Root>
-      </Collapsible.Content>
-    </Collapsible.Root>
+        </Collapsible.Content>
+      </Collapsible.Root>
+    </Card.Root>
   );
 }
