@@ -4,7 +4,7 @@
 
 ## Checks and tests
 
-Run its tests with `make frontend-test`, in the frontend container or on the host after `make frontend-install`. They follow [`docs/testing.md`](../docs/testing.md).
+With the dev stack up, run its tests with `make frontend-test` in the frontend container. They follow [`docs/testing.md`](../docs/testing.md).
 
 ## API client
 
