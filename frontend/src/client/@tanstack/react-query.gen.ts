@@ -90,10 +90,10 @@ export const booksReadBooksQueryKey = (options?: Options<booksReadBooksData>) =>
 /**
  * Read Books
  *
- * Get a page of the saved books, sorted by the given columns.
+ * Get a page of the saved books, filtered and sorted.
  *
  * Args:
- * query: The page to get.
+ * query: Which books to get, and the page of them.
  * session: The database session.
  *
  * Returns:
