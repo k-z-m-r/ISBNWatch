@@ -1,7 +1,7 @@
 /** @file Tests for `SchemaField`. */
 
 import { fireEvent, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { SchemaField } from "@/components/Fields/SchemaField";
 import { renderWithProviders, ThingSchema } from "../../fixtures";
 
@@ -21,6 +21,14 @@ test("labels a required input with the property's title", async () => {
 });
 
 test("shows the property's description in a hint opened by its icon, not under the input", async () => {
+  // The hint places itself with a `ResizeObserver`, and jsdom has none.
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
   renderWithProviders(
     <SchemaField
       schema={ThingSchema}
