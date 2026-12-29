@@ -57,7 +57,12 @@ def agree(group: str, versions: dict[str, str]) -> bool:
 # major and minor version, so their regexes capture only that.
 GROUPS = {
     # ISBNWatch's own version.
-    "ISBNWatch": {file: find(file, r'^version = "(.+)"$') for file in PYPROJECTS},
+    "ISBNWatch": {
+        **{file: find(file, r'^version = "(.+)"$') for file in PYPROJECTS},
+        "frontend/package.json": find(
+            "frontend/package.json", r'^  "version": "(.+)",$'
+        ),
+    },
     # The node image, and the version the workflows' setup-node reads.
     "Node": {
         ".node-version": find(".node-version", r"^(\S+)$"),
