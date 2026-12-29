@@ -1,9 +1,9 @@
 /** @file Tests for `createQueryClient`'s error toasts. */
 
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { fireEvent, screen } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
-import { fireEvent, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { QueryResult } from "@/components/Common/QueryResult";
 import { createQueryClient } from "@/lib/queryClient";

@@ -102,8 +102,8 @@ frontend-generate_client: _project-check_container ## Generate the API client fr
 frontend-install: ## Install the frontend dependencies from the lockfile
 	npm --prefix frontend ci
 
-frontend-lint: ## Lint the frontend code with Biome, applying safe fixes
-	cd frontend && npm exec --no -- biome lint --write
+frontend-lint: ## Lint the frontend code and sort its imports with Biome, applying safe fixes
+	cd frontend && npm exec --no -- biome check --write --formatter-enabled=false
 
 frontend-test: _project-check_container ## Run the frontend tests with coverage, in the frontend container
 	cd frontend && npm exec --no -- vitest run --coverage
