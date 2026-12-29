@@ -36,12 +36,13 @@ type SchemaSearchProps<Schema extends ObjectSchema> = {
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
   /** The properties to search, a field each, sent as the query parameters of their names. */
-  fields: PropertyName<Schema>[];
+  fields: readonly PropertyName<Schema>[];
 };
 
 /**
- * A field per chosen property of a schema and a Search button, like
- * `SchemaForm`, folded away under "Search Options" until opened. Searching puts the values in the URL, such as
+ * A field per chosen property of a schema, with Search and Clear buttons, like
+ * `SchemaForm`, in a box folded away under "Search Options" unless the URL
+ * holds a search. Searching puts the values in the URL, such as
  * `?title=dune`, leaving out empty ones, and goes back to the first page.
  */
 export function SchemaSearch<Schema extends ObjectSchema>({
@@ -49,16 +50,14 @@ export function SchemaSearch<Schema extends ObjectSchema>({
   fields,
 }: SchemaSearchProps<Schema>) {
   const search = validateSearchFields(useSearch({ strict: false }), fields);
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(fields.map((name) => [name, search[name] ?? ""])),
-  );
-  const navigate = useNavigate();
 
   return (
     // One bordered box: a header that opens it, then the search, so the search
     // stands apart from the page even while folded away.
     <Card.Root variant="outline" size="sm" maxW="sm" overflow="hidden">
-      <Collapsible.Root>
+      <Collapsible.Root
+        defaultOpen={fields.some((name) => search[name] !== undefined)}
+      >
         <Collapsible.Trigger asChild>
           <HStack
             as="button"
@@ -82,46 +81,92 @@ export function SchemaSearch<Schema extends ObjectSchema>({
         </Collapsible.Trigger>
         <Collapsible.Content>
           <Card.Body borderTopWidth="1px">
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                navigate({
-                  to: ".",
-                  search: (current) => ({
-                    ...current,
-                    ...Object.fromEntries(
-                      fields.map((name) => [name, values[name] || undefined]),
-                    ),
-                    page: undefined,
-                  }),
-                });
-              }}
-            >
-              <Stack gap={4}>
-                {fields.map((name) => (
-                  <SchemaField<ObjectSchema>
-                    key={name}
-                    // Every field is optional, whatever the item schema requires.
-                    schema={{ properties: schema.properties }}
-                    name={name}
-                    value={values[name]}
-                    onChange={(value) =>
-                      setValues((current) => ({ ...current, [name]: value }))
-                    }
-                  />
-                ))}
-                {/* The API matches each value whole, with `*` as its wildcard. */}
-                <Text color="fg.muted" textStyle="sm">
-                  Use * as a wildcard.
-                </Text>
-                <Button type="submit" variant="solid">
-                  Search
-                </Button>
-              </Stack>
-            </form>
+            {/* Started again from the URL whenever it changes, as on Back. */}
+            <SearchForm
+              key={JSON.stringify(search)}
+              schema={schema}
+              fields={fields}
+              search={search}
+            />
           </Card.Body>
         </Collapsible.Content>
       </Collapsible.Root>
     </Card.Root>
+  );
+}
+
+/**
+ * The search's fields, starting from the URL's values, and its Search and Clear
+ * buttons, which change the URL.
+ */
+function SearchForm<Schema extends ObjectSchema>({
+  schema,
+  fields,
+  search,
+}: SchemaSearchProps<Schema> & {
+  /** The URL's values, from `validateSearchFields`. */
+  search: Partial<Record<string, string>>;
+}) {
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(fields.map((name) => [name, search[name] ?? ""])),
+  );
+  const navigate = useNavigate();
+
+  // Put the fields in the URL, without empty ones, from the first page.
+  const setSearch = (next: Record<string, string>) =>
+    navigate({
+      to: ".",
+      search: (current) => ({
+        ...current,
+        ...Object.fromEntries(
+          fields.map((name) => [name, next[name].trim() || undefined]),
+        ),
+        page: undefined,
+      }),
+    });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSearch(values);
+      }}
+    >
+      <Stack gap={4}>
+        {fields.map((name) => (
+          <SchemaField<ObjectSchema>
+            key={name}
+            // Every field is optional, whatever the item schema requires.
+            schema={{ properties: schema.properties }}
+            name={name}
+            value={values[name]}
+            onChange={(value) =>
+              setValues((current) => ({ ...current, [name]: value }))
+            }
+          />
+        ))}
+        {/* The API matches each value whole, with `*` as its wildcard. */}
+        <Text color="fg.muted" textStyle="sm">
+          Use * as a wildcard.
+        </Text>
+        <HStack>
+          <Button type="submit" variant="solid">
+            Search
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              const empty = Object.fromEntries(
+                fields.map((name) => [name, ""]),
+              );
+              setValues(empty);
+              setSearch(empty);
+            }}
+          >
+            Clear
+          </Button>
+        </HStack>
+      </Stack>
+    </form>
   );
 }

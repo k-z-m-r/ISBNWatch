@@ -22,7 +22,7 @@ Build inputs and read-only values from the generated schemas, such as `BookCreat
 - `SchemaField` renders one property as an input, with its description in a hint beside its label, shown on hover or focus.
 - `SchemaValue` renders one property's value with its label.
 - `SchemaDataList` renders an item's values as a `SchemaValue` per chosen property of an item schema.
-- `SchemaSearch` renders a `SchemaField` per chosen property of an item schema, none required, folded under "Search Options" until opened, and a Search button that puts the values in the URL under their names, such as `?title=dune`, and goes back to the first page. Read them in its route's `validateSearch` with `validateSearchFields(search, fields)`, beside `validateTableSearch`, and pass them to `SchemaTable` as its `filters`, which it sends with each page: see the books page.
+- `SchemaSearch` renders a `SchemaField` per chosen property of an item schema, none required, in a box folded under "Search Options" unless the URL holds a search. Its Search button puts the values in the URL under their names, such as `?title=dune`, and its Clear button takes them out, both going back to the first page. Keep the properties in one constant in the route file, read them in its `validateSearch` with `validateSearchFields(search, fields)`, beside `validateTableSearch`, and pass them to `SchemaTable` as its `filters`, which it sends with each page: see the books page's `SEARCH_FIELDS`.
 - `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema. It takes the list call's generated query options and keeps its page, rows per page (`limit`) and sort in the URL, so give its route `validateSearch: validateTableSearch`. Without them in the URL, it uses its `defaultLimit` and `defaultSort`. Clicking a header sorts by that column too, through TanStack Table.
 
 Use `SchemaTable` to show a list, `SchemaSearch` to search it, `SchemaDataList` to show one item and `SchemaForm` to create one.
@@ -51,8 +51,9 @@ Lay out each route file in `frontend/src/routes/` the same way, in this order:
 
 1. A `/** @file ... */` comment.
 2. The imports.
-3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``. A route that only redirects, such as `_layout/index.tsx`, has no component and ends here.
-4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and writing a `$parameter` folder as its name: `Root` for `__root.tsx`, `Layout` for `_layout.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx`, `BooksIsbnRoute` for `_layout/books/$isbn/route.tsx`, `BooksIsbnIndex` for `_layout/books/$isbn/index.tsx`, `BooksIsbnPrices` for `_layout/books/$isbn/prices.tsx` and `BooksIsbnTracking` for `_layout/books/$isbn/tracking.tsx`. Export it only when another route renders it.
+3. Any constants the route uses, such as the books page's `SEARCH_FIELDS`.
+4. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``. A route that only redirects, such as `_layout/index.tsx`, has no component and ends here.
+5. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and writing a `$parameter` folder as its name: `Root` for `__root.tsx`, `Layout` for `_layout.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx`, `BooksIsbnRoute` for `_layout/books/$isbn/route.tsx`, `BooksIsbnIndex` for `_layout/books/$isbn/index.tsx`, `BooksIsbnPrices` for `_layout/books/$isbn/prices.tsx` and `BooksIsbnTracking` for `_layout/books/$isbn/tracking.tsx`. Export it only when another route renders it.
 
 Give a layout route's pages tabs with `RouteTabs`, from `frontend/src/components/Common/`, linking each tab to its page's path.
 

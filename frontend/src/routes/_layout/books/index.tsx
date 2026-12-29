@@ -14,12 +14,15 @@ import {
   validateTableSearch,
 } from "@/components/Fields/SchemaTable";
 
+/** The properties the books are searched by, each a query parameter. */
+const SEARCH_FIELDS = ["title", "author", "isbn"] as const;
+
 /** The route for `/books`. */
 export const Route = createFileRoute("/_layout/books/")({
   component: BooksIndex,
   validateSearch: (search: Record<string, unknown>) => ({
     ...validateTableSearch(search),
-    ...validateSearchFields(search, ["title", "author", "isbn"]),
+    ...validateSearchFields(search, SEARCH_FIELDS),
   }),
 });
 
@@ -29,19 +32,16 @@ export const Route = createFileRoute("/_layout/books/")({
  * its cover.
  */
 function BooksIndex() {
-  const { title, author, isbn } = Route.useSearch();
+  const search = Route.useSearch();
   return (
     <Stack gap={6}>
       <Title title="Books" />
-      <SchemaSearch
-        schema={BookPublicSchema}
-        fields={["title", "author", "isbn"]}
-      />
+      <SchemaSearch schema={BookPublicSchema} fields={SEARCH_FIELDS} />
       <SchemaTable
         schema={BookPublicSchema}
         fields={["title", "author", "isbn"]}
         options={booksReadBooksOptions}
-        filters={{ title, author, isbn }}
+        filters={validateSearchFields(search, SEARCH_FIELDS)}
         defaultLimit={20}
         defaultSort={["author", "title"]}
         link={(book) => ({ to: "/books/$isbn", params: { isbn: book.isbn } })}

@@ -1,6 +1,6 @@
 /** @file Tests for `SchemaSearch`. */
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import {
   SchemaSearch,
@@ -8,27 +8,9 @@ import {
 } from "@/components/Fields/SchemaSearch";
 import { renderWithProviders, ThingSchema } from "../../fixtures";
 
-test("labels a field per property from the schema, none required, starting from the URL", async () => {
+test("folds away until opened, without a search in the URL", async () => {
   renderWithProviders(
     <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
-    "/?name=Widget",
-  );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Search Options" }),
-  );
-
-  expect((await screen.findByLabelText<HTMLInputElement>("Name")).value).toBe(
-    "Widget",
-  );
-  expect(screen.getByLabelText<HTMLInputElement>("Note").value).toBe("");
-  // `ThingSchema` requires a name, but searching never does.
-  expect(screen.getByLabelText<HTMLInputElement>("Name").required).toBe(false);
-});
-
-test("folds away until opened, even with a search in the URL", async () => {
-  renderWithProviders(
-    <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
-    "/?name=Widget",
   );
 
   expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
@@ -39,23 +21,63 @@ test("folds away until opened, even with a search in the URL", async () => {
   expect(screen.getByText("Use * as a wildcard.")).toBeDefined();
 });
 
+test("opens on the URL's search, a field per property labelled from the schema, none required", async () => {
+  renderWithProviders(
+    <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
+    "/?name=Widget",
+  );
+
+  const name = await screen.findByLabelText<HTMLInputElement>("Name");
+  expect(name.value).toBe("Widget");
+  expect(screen.getByLabelText<HTMLInputElement>("Note").value).toBe("");
+  // `ThingSchema` requires a name, but searching never does.
+  expect(name.required).toBe(false);
+});
+
 test("searching puts the values in the URL, without empty ones, on the first page", async () => {
   const router = renderWithProviders(
     <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
     "/?page=3&note=Shiny",
   );
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Search Options" }),
-  );
 
   fireEvent.change(await screen.findByLabelText("Name"), {
     target: { value: "Wid*" },
   });
-  fireEvent.change(screen.getByLabelText("Note"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Note"), { target: { value: " " } });
   fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
   await waitFor(() =>
     expect(router.state.location.search).toEqual({ name: "Wid*" }),
+  );
+});
+
+test("clearing takes the search out of the URL, keeping the rest, on the first page", async () => {
+  const router = renderWithProviders(
+    <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
+    "/?page=3&sort=name&name=Widget",
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: "Clear" }));
+
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ sort: "name" }),
+  );
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("");
+});
+
+test("follows the URL when it changes, as on Back", async () => {
+  const router = renderWithProviders(
+    <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
+    "/?name=Widget",
+  );
+  await screen.findByLabelText("Name");
+
+  act(() => router.history.push("/?name=Gadget"));
+
+  await waitFor(() =>
+    expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe(
+      "Gadget",
+    ),
   );
 });
 
