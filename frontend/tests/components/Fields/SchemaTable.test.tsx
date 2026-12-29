@@ -1,7 +1,7 @@
 /** @file Tests for `SchemaTable`. */
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { LinkOptions } from "@tanstack/react-router";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import {
   SchemaTable,
@@ -65,6 +65,25 @@ test("shows a column per chosen property, with the first page's rows", async () 
   expect(screen.queryByText("Shiny")).toBeNull();
   expect(options).toHaveBeenCalledWith({
     query: { offset: 0, limit: 20, sort: ["name"] },
+  });
+});
+
+test("sends its filters with each page", async () => {
+  const options = countOptions(1);
+  renderWithProviders(
+    <SchemaTable
+      schema={ThingSchema}
+      fields={["name"]}
+      options={options}
+      filters={{ note: "Shiny" }}
+      defaultLimit={20}
+      defaultSort={["name"]}
+    />,
+  );
+
+  expect(await screen.findByText("Widget")).toBeDefined();
+  expect(options).toHaveBeenCalledWith({
+    query: { note: "Shiny", offset: 0, limit: 20, sort: ["name"] },
   });
 });
 

@@ -1,11 +1,13 @@
 # Settings shared by the services.
+x-dev-env: &dev-env
+  ENVIRONMENT: dev
+  # For Windows-based development.
+  WATCHFILES_FORCE_POLLING: "true"
+
 x-dev: &dev
   build:
     target: dev
-  environment:
-    ENVIRONMENT: dev
-    # For Windows-based development.
-    WATCHFILES_FORCE_POLLING: "true"
+  environment: *dev-env
 
 x-source: &source
   volumes:
@@ -30,6 +32,10 @@ services:
 
   scraper:
     <<: [*dev, *source]
+    environment:
+      <<: *dev-env
+      # Where the email tests read Mailpit's inbox.
+      MAILPIT_PORT: ${MAILPIT_PORT}
     deploy:
       resources:
         limits:

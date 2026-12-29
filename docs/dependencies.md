@@ -10,13 +10,16 @@ Dependency groups, such as `dev`, are opt-in: every `pyproject.toml` sets `defau
 
 Every pin is bumped by hand. Take releases at least 7 days old, so a broken one has time to be pulled, and bump each pin together with its lock file, in the style it's pinned in.
 
+uv and npm keep to the 7 days themselves: `exclude-newer = "7 days"` in the root `pyproject.toml` and `min-release-age=7` in `frontend/.npmrc` stop them locking, or listing as out of date, anything newer. A pin on a newer release fails to lock until that release is 7 days old.
+
 ### Python packages
 
 Pinned with `~=` in the four `pyproject.toml`s, and locked in `uv.lock`.
 
 - See what's out of date: `uv tree --outdated --all-groups --depth 1`.
 - Within a pin's range, such as `fastapi~=0.168.1` to 0.168.4: `uv lock --upgrade-package fastapi`.
-- Past it: raise the pin, such as to `fastapi~=0.169.0`, then `uv lock`.
+- Every package within its range, including the ones pulled in by others: `uv lock --upgrade`.
+- Past it: raise the pin, such as to `fastapi~=0.169.0`, then `uv lock`. Keep the raised pin only if the checks below pass.
 - Keep `psycopg` and `psycopg-binary` on the same version: psycopg only uses a binary of its own version.
 - Check: `make python-check`, then each package's tests.
 
@@ -25,7 +28,9 @@ Pinned with `~=` in the four `pyproject.toml`s, and locked in `uv.lock`.
 Pinned with `~` in `frontend/package.json`, and locked in `frontend/package-lock.json`. Run these in the frontend dev container.
 
 - See what's out of date: `npm outdated --prefix frontend`.
-- Bump: raise the range, such as `"axios": "~1.23.0"`, then `npm install --prefix frontend`.
+- Within a range, such as `"axios": "~1.22.0"` to 1.22.3: `npm update axios --prefix frontend`.
+- Every package within its range, including the ones pulled in by others: `npm update --prefix frontend`.
+- Past it: raise the range, such as to `"axios": "~1.23.0"`, then `npm install --prefix frontend`. Keep the raised range only if the checks below pass.
 - `@hey-api/openapi-ts` changes the generated client: also run `make frontend-generate_client`, and commit both.
 - Check: `make frontend-check`, `make frontend-lint` and `make frontend-test`.
 

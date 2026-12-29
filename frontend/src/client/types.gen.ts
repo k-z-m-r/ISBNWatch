@@ -464,6 +464,24 @@ export type booksReadBooksData = {
      * The columns to sort by, in order, each with `-` in front to sort it descending, such as `sort=-title&sort=author`.
      */
     sort?: Array<string>;
+    /**
+     * Title
+     *
+     * Only get books whose title is this. Use * as a wildcard.
+     */
+    title?: string | null;
+    /**
+     * Author
+     *
+     * Only get books whose author is this. Use * as a wildcard.
+     */
+    author?: string | null;
+    /**
+     * ISBN
+     *
+     * Only get books whose ISBN-13 is this, ignoring hyphens and spaces. Use * as a wildcard.
+     */
+    isbn?: string | null;
   };
   url: "/api/v1/books/";
 };

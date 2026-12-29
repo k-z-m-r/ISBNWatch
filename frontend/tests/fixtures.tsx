@@ -13,6 +13,7 @@ import { render } from "@testing-library/react";
 import { AxiosError, type AxiosResponse } from "axios";
 import type { ReactNode } from "react";
 import { afterEach, vi } from "vitest";
+import type { StoreFrontPrices } from "@/client/types.gen";
 import { ThemeProvider } from "@/components/Common/ThemeProvider";
 import { Toaster, toaster } from "@/components/Common/Toaster";
 import { createQueryClient } from "@/lib/queryClient";
@@ -41,6 +42,39 @@ export const book = {
   author: "An Author",
   imageUrl: "https://example.com/cover.jpg",
 };
+
+/** A dummy price, as the API returns it, its listing named after its time. */
+export function price(
+  priceCents: number,
+  shippingCents: number,
+  timestamp: string,
+) {
+  return {
+    id: timestamp,
+    priceCents,
+    shippingCents,
+    totalCents: priceCents + shippingCents,
+    listingUrl: `https://example.com/${timestamp}`,
+    timestamp,
+  };
+}
+
+/** A book's dummy prices at two stores, as the API groups them: Barnes and Noble's dropped, and eBay's has shipping. */
+export const storeFronts: StoreFrontPrices[] = [
+  {
+    storeFront: "Barnes and Noble",
+    condition: "New",
+    prices: [
+      price(1299, 0, "2026-01-01T00:00:00Z"),
+      price(1199, 0, "2026-01-02T00:00:00Z"),
+    ],
+  },
+  {
+    storeFront: "eBay",
+    condition: "New",
+    prices: [price(1199, 399, "2026-01-01T00:00:05Z")],
+  },
+];
 
 /** An error like the API client throws for a response with this `detail`, and this `status` if given. */
 export function apiError(detail: unknown, status?: number) {

@@ -10,7 +10,7 @@ Before opening it, run `make project-prek`, which lints, formats, type checks an
 
 | Topic | Where |
 |---|---|
-| Running prod: settings, eBay keys, admin tools, backups, logs, upgrading | [`docs/deployment.md`](docs/deployment.md) |
+| Running prod: settings, eBay keys, email, admin tools, backups, logs, upgrading | [`docs/deployment.md`](docs/deployment.md) |
 | The workspace, Make targets, dev containers | [`docs/development.md`](docs/development.md) |
 | Pinning and updating dependencies | [`docs/dependencies.md`](docs/dependencies.md) |
 | Environment variables, `.env`, ports | [`docs/environment.md`](docs/environment.md) |

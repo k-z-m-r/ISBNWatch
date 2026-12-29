@@ -63,6 +63,7 @@ services:
       BACKEND_PORT: ${BACKEND_PORT}
       FRONTEND_PORT: ${FRONTEND_PORT}
       PGWEB_PORT: ${PGWEB_PORT}
+      MAILPIT_PORT: ${MAILPIT_PORT}
     volumes:
       # The dynamic config, and your certificate in traefik/certs/ as `cert.pem`
       # (the full chain) and `key.pem`. Without them, Traefik serves its own
@@ -164,6 +165,14 @@ services:
       SCRAPER_INTERVAL_MINUTES: ${SCRAPER_INTERVAL_MINUTES}
       EBAY_CLIENT_ID: ${EBAY_CLIENT_ID}
       EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_SECURITY: ${SMTP_SECURITY}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      EMAILS_FROM_EMAIL: ${EMAILS_FROM_EMAIL}
+      EMAILS_FROM_NAME: ${EMAILS_FROM_NAME}
+      EMAILS_TO_EMAIL: ${EMAILS_TO_EMAIL}
     <<: *after-prestart
     deploy:
       resources:
@@ -213,7 +222,41 @@ services:
         limits:
           memory: 256M
     logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      # Its API's info, under the prefix Traefik routes it at.
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:${PGWEB_PORT}/pgweb/api/info"]
     profiles: [tools]
+
+  # Stands in for the SMTP server in `.env`, catching every email the scraper
+  # sends, with `SMTP_SECURITY=plain`. Dev always runs it; prod only on request.
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    restart: unless-stopped
+    environment:
+      # Mailpit's own defaults when email isn't set up.
+      MP_SMTP_BIND_ADDR: 0.0.0.0:${SMTP_PORT:-1025}
+      # Accept any login, without TLS.
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      # Its inbox, served under /mailpit, where Traefik routes it.
+      MP_UI_BIND_ADDR: 0.0.0.0:${MAILPIT_PORT}
+      MP_WEBROOT: mailpit
+    # Answer at `SMTP_HOST` inside the stack.
+    networks:
+      default:
+        aliases:
+          - ${SMTP_HOST:-mailpit}
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      # Checks its inbox answers, at MP_UI_BIND_ADDR and MP_WEBROOT.
+      test: ["CMD", "/mailpit", "readyz"]
+    profiles: [mail]
 
 volumes:
   db-data:

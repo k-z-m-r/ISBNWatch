@@ -4,7 +4,7 @@
 
 ## Checks and tests
 
-Run its tests with `make frontend-test`, in the frontend container or on the host after `make frontend-install`. They follow [`docs/testing.md`](../docs/testing.md).
+With the dev stack up, run its tests with `make frontend-test` in the frontend container. They follow [`docs/testing.md`](../docs/testing.md).
 
 ## API client
 
@@ -19,12 +19,13 @@ Queries reuse data loaded in the last 30 seconds instead of loading it again, so
 Build inputs and read-only values from the generated schemas, such as `BookCreateSchema`, instead of writing them by hand. The components in `frontend/src/components/Fields/` take each field's label and description from the schema:
 
 - `SchemaForm` renders a field per property of a request schema and sends the values with generated mutation options, such as `booksCreateBookMutation()`. A 422's errors show under their fields.
-- `SchemaField` renders one property as an input.
+- `SchemaField` renders one property as an input, with its description in a hint beside its label, opened by clicking or tapping its icon.
 - `SchemaValue` renders one property's value with its label.
 - `SchemaDataList` renders an item's values as a `SchemaValue` per chosen property of an item schema.
+- `SchemaSearch` renders a `SchemaField` per chosen property of an item schema, none required, in a box folded under "Search Options" unless the URL holds a search, with an optional `hint` on how the list call matches, such as "Use * as a wildcard." Its Search button puts the values in the URL under their names, such as `?title=dune`, and its Clear button takes them out, both going back to the first page. Keep the properties in one constant in the route file, read them in its `validateSearch` with `validateSearchFields(search, fields)`, beside `validateTableSearch`, and pass them to `SchemaTable` as its `filters`, which it sends with each page: see the books page's `SEARCH_FIELDS`.
 - `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema. It takes the list call's generated query options and keeps its page, rows per page (`limit`) and sort in the URL, so give its route `validateSearch: validateTableSearch`. Without them in the URL, it uses its `defaultLimit` and `defaultSort`. Clicking a header sorts by that column too, through TanStack Table.
 
-Use `SchemaTable` to show a list, `SchemaDataList` to show one item and `SchemaForm` to create one.
+Use `SchemaTable` to show a list, `SchemaSearch` to search it, `SchemaDataList` to show one item and `SchemaForm` to create one.
 
 ## Feedback
 
@@ -42,7 +43,7 @@ Set colors, sizes and variants once, in the theme in `frontend/src/theme.ts`, no
 
 ## Functions and components
 
-Make a function or component only when it's used in more than one place, or when it's a route's component. Otherwise, write the code where it's used.
+Make a function or component only when it's used in more than one place, when it's a route's component, or when it's a self-contained part of a route with its own state, such as `PriceChart` in `frontend/src/components/Prices/`. Otherwise, write the code where it's used.
 
 ## Routes
 
@@ -50,8 +51,9 @@ Lay out each route file in `frontend/src/routes/` the same way, in this order:
 
 1. A `/** @file ... */` comment.
 2. The imports.
-3. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``. A route that only redirects, such as `_layout/index.tsx`, has no component and ends here.
-4. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and writing a `$parameter` folder as its name: `Root` for `__root.tsx`, `Layout` for `_layout.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx`, `BooksIsbnRoute` for `_layout/books/$isbn/route.tsx`, `BooksIsbnIndex` for `_layout/books/$isbn/index.tsx`, `BooksIsbnPrices` for `_layout/books/$isbn/prices.tsx` and `BooksIsbnTracking` for `_layout/books/$isbn/tracking.tsx`. Export it only when another route renders it.
+3. Any constants the route uses, such as the books page's `SEARCH_FIELDS`.
+4. The route, `export const Route = createFileRoute(...)({ component: ... })`, under ``/** The route for `<path>`. */``. A route that only redirects, such as `_layout/index.tsx`, has no component and ends here.
+5. The route's component, a documented function declaration named in PascalCase after the file's path, leaving out the `_layout/` folder and writing a `$parameter` folder as its name: `Root` for `__root.tsx`, `Layout` for `_layout.tsx`, `BooksRoute` for `_layout/books/route.tsx`, `BooksIndex` for `_layout/books/index.tsx`, `BooksNew` for `_layout/books/new.tsx`, `BooksIsbnRoute` for `_layout/books/$isbn/route.tsx`, `BooksIsbnIndex` for `_layout/books/$isbn/index.tsx`, `BooksIsbnPrices` for `_layout/books/$isbn/prices.tsx` and `BooksIsbnTracking` for `_layout/books/$isbn/tracking.tsx`. Export it only when another route renders it.
 
 Give a layout route's pages tabs with `RouteTabs`, from `frontend/src/components/Common/`, linking each tab to its page's path.
 

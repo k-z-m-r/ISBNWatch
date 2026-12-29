@@ -40,8 +40,8 @@ repos:
         language: system
         types_or: [python, pyi]
         pass_filenames: false
-      - id: biome-lint
-        name: biome lint
+      - id: biome-check
+        name: biome check
         entry: make frontend-lint
         language: system
         files: ^frontend/

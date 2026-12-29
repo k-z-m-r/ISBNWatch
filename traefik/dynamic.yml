@@ -35,6 +35,10 @@ http:
       entryPoints: [traefik]
       rule: PathPrefix(`/pgweb`)
       service: pgweb
+    mailpit:
+      entryPoints: [traefik]
+      rule: PathPrefix(`/mailpit`)
+      service: mailpit
     # The dashboard calls Traefik's API under /api. The docs router's longer
     # rule wins /api/v1, since Traefik ranks rules by length.
     dashboard:
@@ -51,6 +55,10 @@ http:
       loadBalancer:
         servers:
           - url: http://pgweb:{{ env "PGWEB_PORT" }}
+    mailpit:
+      loadBalancer:
+        servers:
+          - url: http://mailpit:{{ env "MAILPIT_PORT" }}
     frontend:
       loadBalancer:
         servers:

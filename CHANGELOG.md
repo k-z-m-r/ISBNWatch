@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
+### Added
+
+- Price drop emails: after each scrape, one email lists every price whose total, price plus shipping, is lower than its last at the same store in the same condition, with the old and new totals and the listing. Emails go through any SMTP server, set up with the `SMTP_` and `EMAILS_` settings in `.env`, and are off without them.
+- Mailpit, in the `mail` profile, which the dev stack starts: it catches the dev stack's emails, shown at `/mailpit` on the admin port.
+- Search the books list by title, author and ISBN, under "Search Options" above it. A search matches a whole field, ignoring case, with `*` as a wildcard, and an ISBN ignores hyphens and spaces. The search is kept in the URL.
+- `title`, `author` and `isbn` parameters on `GET /books/`, which search the same way.
+
+### Changed
+
+- Hiding a store's line on the Prices chart fits the y-axis to the lines still shown.
+- A field's description is in a hint beside its label, opened by clicking or tapping its icon, instead of under the input.
+- The frontend tests run in the dev stack's frontend container, like the backend's and scraper's, locally and in CI.
+- `make frontend-lint` applies Biome's safe fixes and sorts imports, and prek runs it on commit.
+- pgweb has a healthcheck.
+- uv and npm lock only releases at least 7 days old, with `exclude-newer` in the root `pyproject.toml` and `min-release-age` in `frontend/.npmrc`, and uv itself is pinned to 0.14 for local runs and CI.
+- The frontend has a version, ISBNWatch's, which `make project-versions` checks with the others.
+- `docs/dependencies.md` says how to bump every package within its range at once, and to keep a raised range only if its checks pass.
+- Versions bumped: fastapi 0.168.4, Starlette 1.11, Uvicorn 0.58, SQLAlchemy 2.1.10, prek 0.6.2, Vite 8.4.5 and `@hey-api/openapi-ts` 0.99, with the API client regenerated. httpx2 goes back to 2.18.1 and TanStack Table to 9.3.4, the newest releases at least 7 days old.
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
@@ -91,7 +112,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `FRONTEND_HOST` and `FRONTEND_API_URL`: the app and its API share one origin behind Traefik.
 
-[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.0.1...v1.1.0

@@ -19,14 +19,35 @@ Don't use `$` in values: Compose reads it as the start of a variable. Write `$$`
 | `POSTGRES_PASSWORD` | Yes | The database password. |
 | `SCRAPER_INTERVAL_MINUTES` | Yes | Minutes between scrapes, counted from 00:00 UTC. |
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | No | eBay API keys. Without them, eBay isn't scraped. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `EMAILS_FROM_EMAIL`, `EMAILS_TO_EMAIL` | No | The email server, and who emails come from and go to. Without them, no emails are sent. |
+| `SMTP_USER`, `SMTP_PASSWORD` | No | The email server's login, if it needs one. |
+| `EMAILS_FROM_NAME` | No | The name emails come from, such as `ISBNWatch`. |
 | `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER` | Yes | Where the services find the database. Leave them as they are. |
-| `BACKEND_API_STR`, `BACKEND_PORT`, `SCRAPER_HEALTH_PORT`, `FRONTEND_PORT`, `PGWEB_PORT` | Yes | The API's path and the ports inside the stack. Leave them as they are. |
+| `BACKEND_API_STR`, `BACKEND_PORT`, `SCRAPER_HEALTH_PORT`, `FRONTEND_PORT`, `PGWEB_PORT`, `MAILPIT_PORT` | Yes | The API's path and the ports inside the stack. Leave them as they are. |
 
 ## eBay
 
 eBay is scraped through its Browse API, which needs keys from an eBay developer account: create an application, and put its client ID and client secret in `EBAY_CLIENT_ID` and `EBAY_CLIENT_SECRET`. Sandbox keys work too.
 
-eBay allows 5,000 searches a day by default, and each scrape makes one search per book tracked on eBay. Keep the books tracked on eBay times the scrapes a day under that: each scrape warns when they aren't.
+eBay allows 5,000 searches a day by default, and each scrape makes two searches per book tracked on eBay, one new and one used. Keep those searches times the scrapes a day under that: each scrape warns when they aren't.
+
+## Email
+
+After each scrape, ISBNWatch emails every price that dropped: a book whose total, price plus shipping, is lower than its last at the same store in the same condition. One email lists them all, with each book's old and new total and its listing. A book's first price is never a drop, and a scrape without drops sends nothing. If the email can't be sent, the scraper logs a warning and keeps the prices.
+
+Emails are sent through any SMTP server, such as your email account's. Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `EMAILS_FROM_EMAIL` and `EMAILS_TO_EMAIL` together, or none of them. `SMTP_SECURITY` is `starttls` (usually port 587), `ssl` (usually port 465) or `plain`, unencrypted.
+
+To send from your own account, set `EMAILS_FROM_EMAIL` and `SMTP_USER` to its address, and `SMTP_PASSWORD` to an app password made in its security settings, which needs two-step verification on. Its normal password isn't accepted. Emails go to `EMAILS_TO_EMAIL`, at any provider.
+
+| Provider | `SMTP_HOST` | `SMTP_PORT` | `SMTP_SECURITY` |
+|---|---|---|---|
+| Gmail | `smtp.gmail.com` | `587` | `starttls` |
+| Yahoo | `smtp.mail.yahoo.com` | `465` | `ssl` |
+| AOL | `smtp.aol.com` | `465` | `ssl` |
+
+Outlook.com and Hotmail accounts can't send this way: they only accept an OAuth sign-in, not a password.
+
+In dev, Mailpit catches the emails instead: see [`docs/development.md`](development.md#mailpit).
 
 ## Certificates
 
@@ -38,6 +59,7 @@ The admin tools are served over plain HTTP on port 8080 of the host's loopback, 
 
 - The API docs: `http://localhost:8080/docs` and `/redoc`.
 - pgweb: `http://localhost:8080/pgweb/`. In prod it only runs on request: `docker compose -f docker-compose.yml --profile tools up -d pgweb`.
+- Mailpit's inbox: `http://localhost:8080/mailpit/`. In prod it only runs on request: `docker compose -f docker-compose.yml --profile mail up -d mailpit`.
 - Traefik's dashboard: `http://localhost:8080/dashboard/`.
 
 ## Backups

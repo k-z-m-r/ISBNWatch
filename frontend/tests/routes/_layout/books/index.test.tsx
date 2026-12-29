@@ -38,6 +38,29 @@ test("changing the page puts it in the URL", async () => {
   );
 });
 
+test("searching sends the search to the list call, from the first page", async () => {
+  mockService(BooksService, "readBooks", { count: 21, items: [book] });
+  const router = renderAt("/books?page=2");
+
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Search Options" }),
+  );
+  expect(screen.getByText("Use * as a wildcard.")).toBeDefined();
+  fireEvent.change(await screen.findByLabelText("Title"), {
+    target: { value: "dune*" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
+
+  await waitFor(() =>
+    expect(router.state.location.search).toEqual({ title: "dune*", limit: 20 }),
+  );
+  expect(BooksService.readBooks).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      query: expect.objectContaining({ title: "dune*", offset: 0 }),
+    }),
+  );
+});
+
 test("titles the page", async () => {
   mockService(BooksService, "readBooks", { count: 0, items: [] });
   renderAt("/books");

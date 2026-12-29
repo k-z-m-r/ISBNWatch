@@ -29,3 +29,9 @@ Dockerfile `CMD`s, Compose `command:`s and healthchecks stay as they are: they d
 There is a dev container for each service, in `.devcontainer/backend/`, `.devcontainer/frontend/` and `.devcontainer/scraper/`. Open the one for the package you're working on; VS Code asks which when you reopen the repository in a container.
 
 Each container has only its own package's dependencies, plus `shared`. Imports from the other service show as unresolved there, which is expected: work on that code in its own container.
+
+## Mailpit
+
+The dev stack runs Mailpit, which catches every email the scraper sends: `make docker-up-dev` starts it with the `mail` profile. Inside the stack, it answers at `SMTP_HOST` and `SMTP_PORT`, so it stands in for the server in `.env`, and dev never sends real email. Set `SMTP_SECURITY=plain` in dev, since Mailpit has no TLS. It accepts any `SMTP_USER` and `SMTP_PASSWORD`.
+
+Its inbox is at `http://localhost:8080/mailpit/`.
