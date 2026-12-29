@@ -20,7 +20,7 @@ test("labels a required input with the property's title", async () => {
   expect(input.hasAttribute("required")).toBe(true);
 });
 
-test("shows the property's description in a hint, not under the input", async () => {
+test("shows the property's description in a hint opened by its icon, not under the input", async () => {
   renderWithProviders(
     <SchemaField
       schema={ThingSchema}
@@ -31,9 +31,7 @@ test("shows the property's description in a hint, not under the input", async ()
   );
   expect(screen.queryByText("The thing's name.")).toBeNull();
 
-  fireEvent.pointerMove(
-    await screen.findByRole("button", { name: "About Name" }),
-  );
+  fireEvent.click(await screen.findByRole("button", { name: "About Name" }));
 
   expect(await screen.findByText("The thing's name.")).toBeDefined();
 });

@@ -19,7 +19,7 @@ Queries reuse data loaded in the last 30 seconds instead of loading it again, so
 Build inputs and read-only values from the generated schemas, such as `BookCreateSchema`, instead of writing them by hand. The components in `frontend/src/components/Fields/` take each field's label and description from the schema:
 
 - `SchemaForm` renders a field per property of a request schema and sends the values with generated mutation options, such as `booksCreateBookMutation()`. A 422's errors show under their fields.
-- `SchemaField` renders one property as an input, with its description in a hint beside its label, shown on hover or focus.
+- `SchemaField` renders one property as an input, with its description in a hint beside its label, opened by clicking or tapping its icon.
 - `SchemaValue` renders one property's value with its label.
 - `SchemaDataList` renders an item's values as a `SchemaValue` per chosen property of an item schema.
 - `SchemaSearch` renders a `SchemaField` per chosen property of an item schema, none required, in a box folded under "Search Options" unless the URL holds a search, with an optional `hint` on how the list call matches, such as "Use * as a wildcard." Its Search button puts the values in the URL under their names, such as `?title=dune`, and its Clear button takes them out, both going back to the first page. Keep the properties in one constant in the route file, read them in its `validateSearch` with `validateSearchFields(search, fields)`, beside `validateTableSearch`, and pass them to `SchemaTable` as its `filters`, which it sends with each page: see the books page's `SEARCH_FIELDS`.

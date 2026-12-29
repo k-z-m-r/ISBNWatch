@@ -164,6 +164,8 @@ export function SchemaTable<
   const query = useQuery({
     ...options({
       query: {
+        // Without filters, TypeScript can't prove `{}` is a `Filters`, though a
+        // list call's query parameters are always optional.
         ...(filters as Filters),
         offset: (page - 1) * limit,
         limit,

@@ -5,8 +5,8 @@ import {
   HStack,
   IconButton,
   Input,
+  Popover,
   Portal,
-  Tooltip,
 } from "@chakra-ui/react";
 import { LuInfo } from "react-icons/lu";
 import type { ObjectSchema, PropertyName } from "./schema";
@@ -25,7 +25,11 @@ type SchemaFieldProps<Schema extends ObjectSchema> = {
   error?: string;
 };
 
-/** An input labelled by a property's title, with its description in a hint beside the label. */
+/**
+ * An input labelled by a property's title, with its description in a hint
+ * beside the label, opened by clicking or tapping its icon, so it works on
+ * touch screens too.
+ */
 export function SchemaField<Schema extends ObjectSchema>({
   schema,
   name,
@@ -46,8 +50,8 @@ export function SchemaField<Schema extends ObjectSchema>({
           <Field.RequiredIndicator />
         </Field.Label>
         {property.description && (
-          <Tooltip.Root openDelay={200}>
-            <Tooltip.Trigger asChild>
+          <Popover.Root>
+            <Popover.Trigger asChild>
               <IconButton
                 aria-label={`About ${property.title}`}
                 variant="ghost"
@@ -55,13 +59,17 @@ export function SchemaField<Schema extends ObjectSchema>({
               >
                 <LuInfo />
               </IconButton>
-            </Tooltip.Trigger>
+            </Popover.Trigger>
             <Portal>
-              <Tooltip.Positioner>
-                <Tooltip.Content>{property.description}</Tooltip.Content>
-              </Tooltip.Positioner>
+              <Popover.Positioner>
+                <Popover.Content maxW="xs">
+                  <Popover.Body textStyle="sm">
+                    {property.description}
+                  </Popover.Body>
+                </Popover.Content>
+              </Popover.Positioner>
             </Portal>
-          </Tooltip.Root>
+          </Popover.Root>
         )}
       </HStack>
       <Input
