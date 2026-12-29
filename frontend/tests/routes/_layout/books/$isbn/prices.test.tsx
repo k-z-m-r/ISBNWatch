@@ -213,6 +213,47 @@ test("clicking stores in the legend hides each one's line", async () => {
   await waitFor(() => expect(lines()).toHaveLength(0));
 });
 
+test("hiding a store's line fits the y-axis to the lines left", async () => {
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+  // The y-axis's highest price, in dollars.
+  const highestTick = () =>
+    Math.max(
+      ...Array.from(
+        document.querySelectorAll(
+          ".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value",
+        ),
+        (tick) => Number(tick.textContent?.replace(/[$,]/g, "")),
+      ),
+    );
+  await waitFor(() => expect(highestTick()).toBeGreaterThanOrEqual(15.98));
+
+  // Barnes and Noble's prices are at most $12.99, under eBay's $15.98.
+  fireEvent.click(screen.getByRole("button", { name: "eBay (New)" }));
+  await waitFor(() => expect(highestTick()).toBeLessThan(15.98));
+
+  fireEvent.click(screen.getByRole("button", { name: "eBay (New)" }));
+  await waitFor(() => expect(highestTick()).toBeGreaterThanOrEqual(15.98));
+});
+
+test("hiding every line keeps the legend, to show them again", async () => {
+  mockReadPrices();
+  stubChartSize();
+  renderAt(`/books/${book.isbn}/prices`);
+
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Barnes and Noble (New)" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "eBay (New)" }));
+
+  await waitFor(() =>
+    expect(document.querySelectorAll(".recharts-line-curve")).toHaveLength(0),
+  );
+  expect(screen.getByRole("button", { name: "eBay (New)" })).toBeDefined();
+  expect(screen.queryByText(/No prices yet/)).toBeNull();
+});
+
 test("a tracked store's line runs from its one price to now", async () => {
   mockService(PricesService, "readPrices", {
     ...book,
