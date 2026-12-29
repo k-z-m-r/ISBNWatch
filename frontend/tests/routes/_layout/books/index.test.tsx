@@ -42,6 +42,9 @@ test("searching sends the search to the list call, from the first page", async (
   mockService(BooksService, "readBooks", { count: 21, items: [book] });
   const router = renderAt("/books?page=2");
 
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Search Options" }),
+  );
   fireEvent.change(await screen.findByLabelText("Title"), {
     target: { value: "dune*" },
   });

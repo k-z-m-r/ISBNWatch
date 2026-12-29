@@ -1,8 +1,9 @@
 /** @file A search form built from a generated schema, kept in the URL. */
 
-import { Button, Stack } from "@chakra-ui/react";
+import { Button, Card, Collapsible, Stack } from "@chakra-ui/react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
+import { LuChevronDown } from "react-icons/lu";
 import { SchemaField } from "./SchemaField";
 import type { ObjectSchema, PropertyName } from "./schema";
 
@@ -33,8 +34,8 @@ type SchemaSearchProps<Schema extends ObjectSchema> = {
 
 /**
  * A field per chosen property of a schema and a Search button, like
- * `SchemaForm`. Searching puts the values in the URL, such as `?title=dune`,
- * leaving out empty ones, and goes back to the first page.
+ * `SchemaForm`, folded away under "Search Options" until opened. Searching puts the values in the URL, such as
+ * `?title=dune`, leaving out empty ones, and goes back to the first page.
  */
 export function SchemaSearch<Schema extends ObjectSchema>({
   schema,
@@ -47,38 +48,57 @@ export function SchemaSearch<Schema extends ObjectSchema>({
   const navigate = useNavigate();
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        navigate({
-          to: ".",
-          search: (current) => ({
-            ...current,
-            ...Object.fromEntries(
-              fields.map((name) => [name, values[name] || undefined]),
-            ),
-            page: undefined,
-          }),
-        });
-      }}
-    >
-      <Stack gap={4} maxW="md">
-        {fields.map((name) => (
-          <SchemaField<ObjectSchema>
-            key={name}
-            // Every field is optional, whatever the item schema requires.
-            schema={{ properties: schema.properties }}
-            name={name}
-            value={values[name]}
-            onChange={(value) =>
-              setValues((current) => ({ ...current, [name]: value }))
-            }
-          />
-        ))}
-        <Button type="submit" variant="solid">
-          Search
+    <Collapsible.Root>
+      <Collapsible.Trigger asChild>
+        <Button variant="ghost" px={0}>
+          Search Options
+          <Collapsible.Indicator
+            transition="transform 0.2s"
+            _open={{ transform: "rotate(180deg)" }}
+          >
+            <LuChevronDown />
+          </Collapsible.Indicator>
         </Button>
-      </Stack>
-    </form>
+      </Collapsible.Trigger>
+      <Collapsible.Content>
+        <Card.Root variant="outline" maxW="md" mt={2}>
+          <Card.Body>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                navigate({
+                  to: ".",
+                  search: (current) => ({
+                    ...current,
+                    ...Object.fromEntries(
+                      fields.map((name) => [name, values[name] || undefined]),
+                    ),
+                    page: undefined,
+                  }),
+                });
+              }}
+            >
+              <Stack gap={4}>
+                {fields.map((name) => (
+                  <SchemaField<ObjectSchema>
+                    key={name}
+                    // Every field is optional, whatever the item schema requires.
+                    schema={{ properties: schema.properties }}
+                    name={name}
+                    value={values[name]}
+                    onChange={(value) =>
+                      setValues((current) => ({ ...current, [name]: value }))
+                    }
+                  />
+                ))}
+                <Button type="submit" variant="solid">
+                  Search
+                </Button>
+              </Stack>
+            </form>
+          </Card.Body>
+        </Card.Root>
+      </Collapsible.Content>
+    </Collapsible.Root>
   );
 }

@@ -13,6 +13,9 @@ test("labels a field per property from the schema, none required, starting from 
     <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
     "/?name=Widget",
   );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Search Options" }),
+  );
 
   expect((await screen.findByLabelText<HTMLInputElement>("Name")).value).toBe(
     "Widget",
@@ -22,10 +25,26 @@ test("labels a field per property from the schema, none required, starting from 
   expect(screen.getByLabelText<HTMLInputElement>("Name").required).toBe(false);
 });
 
+test("folds away until opened, even with a search in the URL", async () => {
+  renderWithProviders(
+    <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
+    "/?name=Widget",
+  );
+
+  expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Search Options" }),
+  );
+  expect(await screen.findByRole("button", { name: "Search" })).toBeDefined();
+});
+
 test("searching puts the values in the URL, without empty ones, on the first page", async () => {
   const router = renderWithProviders(
     <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
     "/?page=3&note=Shiny",
+  );
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Search Options" }),
   );
 
   fireEvent.change(await screen.findByLabelText("Name"), {

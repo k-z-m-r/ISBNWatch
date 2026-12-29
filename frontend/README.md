@@ -19,10 +19,10 @@ Queries reuse data loaded in the last 30 seconds instead of loading it again, so
 Build inputs and read-only values from the generated schemas, such as `BookCreateSchema`, instead of writing them by hand. The components in `frontend/src/components/Fields/` take each field's label and description from the schema:
 
 - `SchemaForm` renders a field per property of a request schema and sends the values with generated mutation options, such as `booksCreateBookMutation()`. A 422's errors show under their fields.
-- `SchemaField` renders one property as an input.
+- `SchemaField` renders one property as an input, with its description in a hint beside its label, shown on hover or focus.
 - `SchemaValue` renders one property's value with its label.
 - `SchemaDataList` renders an item's values as a `SchemaValue` per chosen property of an item schema.
-- `SchemaSearch` renders a `SchemaField` per chosen property of an item schema, none required, and a Search button that puts the values in the URL under their names, such as `?title=dune`, and goes back to the first page. Read them in its route's `validateSearch` with `validateSearchFields(search, fields)`, beside `validateTableSearch`, and pass them to `SchemaTable` as its `filters`, which it sends with each page: see the books page.
+- `SchemaSearch` renders a `SchemaField` per chosen property of an item schema, none required, folded under "Search Options" until opened, and a Search button that puts the values in the URL under their names, such as `?title=dune`, and goes back to the first page. Read them in its route's `validateSearch` with `validateSearchFields(search, fields)`, beside `validateTableSearch`, and pass them to `SchemaTable` as its `filters`, which it sends with each page: see the books page.
 - `SchemaTable` renders a paginated table of a list call's results, with a column per chosen property of an item schema. It takes the list call's generated query options and keeps its page, rows per page (`limit`) and sort in the URL, so give its route `validateSearch: validateTableSearch`. Without them in the URL, it uses its `defaultLimit` and `defaultSort`. Clicking a header sorts by that column too, through TanStack Table.
 
 Use `SchemaTable` to show a list, `SchemaSearch` to search it, `SchemaDataList` to show one item and `SchemaForm` to create one.
