@@ -81,8 +81,8 @@ const ARIA_SORT = {
 type Page<Item> = { count: number; items: Item[] };
 
 /** A generated list call's query options, such as `booksReadBooksOptions`. */
-type ListOptions<Item> = (options: {
-  query: { offset: number; limit: number; sort: string[] };
+type ListOptions<Item, Filters> = (options: {
+  query: Filters & { offset: number; limit: number; sort: string[] };
 }) => {
   queryKey: QueryKey;
   // biome-ignore lint/suspicious/noExplicitAny: each list call types its own key.
@@ -94,13 +94,16 @@ export type SchemaTableProps<
   Schema extends ObjectSchema,
   // Each row is keyed by its item's `id`.
   Item extends Record<PropertyName<Schema>, unknown> & { id: string },
+  Filters extends object,
 > = {
   /** The generated item schema, such as `BookPublicSchema`. */
   schema: Schema;
   /** The properties to show, one column each, in order. */
   fields: PropertyName<Schema>[];
   /** The generated list call's query options to get each page with. */
-  options: ListOptions<Item>;
+  options: ListOptions<Item, Filters>;
+  /** The list call's other query parameters, sent with each page, such as a `SchemaSearch`'s `{ title: "dune" }`. */
+  filters?: Filters;
   /** The rows on each page while the URL doesn't say, such as 20. */
   defaultLimit: number;
   /**
@@ -128,15 +131,17 @@ export type SchemaTableProps<
 export function SchemaTable<
   Schema extends ObjectSchema,
   Item extends Record<PropertyName<Schema>, unknown> & { id: string },
+  Filters extends object = object,
 >({
   schema,
   fields,
   options,
+  filters,
   defaultLimit,
   defaultSort,
   link,
   onRowHover,
-}: SchemaTableProps<Schema, Item>) {
+}: SchemaTableProps<Schema, Item, Filters>) {
   // The page, its size and the sort from the URL, such as
   // `?page=2&limit=50&sort=-title,author`.
   const search = useSearch({ strict: false });
@@ -158,7 +163,12 @@ export function SchemaTable<
 
   const query = useQuery({
     ...options({
-      query: { offset: (page - 1) * limit, limit, sort },
+      query: {
+        ...(filters as Filters),
+        offset: (page - 1) * limit,
+        limit,
+        sort,
+      },
     }),
     // Keep showing the last page while the next one loads.
     placeholderData: keepPreviousData,

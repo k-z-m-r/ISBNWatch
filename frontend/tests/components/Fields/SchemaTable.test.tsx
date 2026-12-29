@@ -68,6 +68,25 @@ test("shows a column per chosen property, with the first page's rows", async () 
   });
 });
 
+test("sends its filters with each page", async () => {
+  const options = countOptions(1);
+  renderWithProviders(
+    <SchemaTable
+      schema={ThingSchema}
+      fields={["name"]}
+      options={options}
+      filters={{ note: "Shiny" }}
+      defaultLimit={20}
+      defaultSort={["name"]}
+    />,
+  );
+
+  expect(await screen.findByText("Widget")).toBeDefined();
+  expect(options).toHaveBeenCalledWith({
+    query: { note: "Shiny", offset: 0, limit: 20, sort: ["name"] },
+  });
+});
+
 test("links each row's first cell to its item's page, and so does clicking the row", async () => {
   const router = renderThingTable(countOptions(1), {
     link: (item) => ({ to: "/", hash: item.name }),

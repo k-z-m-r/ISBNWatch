@@ -11,7 +11,7 @@ import type { ObjectSchema, PropertyName } from "./schema";
  * `validateSearch`. A value the router read as a number, such as an ISBN, comes
  * back as text, and one not in the URL as `undefined`.
  */
-export function validateSearchFields<Name extends string>(
+export function validateSearchFields<const Name extends string>(
   search: Record<string, unknown>,
   fields: readonly Name[],
 ): Partial<Record<Name, string>> {
