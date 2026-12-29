@@ -34,15 +34,15 @@ class BookFilters(Pagination):
     title: str | None = PydanticField(
         default=None,
         title="Title",
-        description="Only get books whose title is this; `*` is a wildcard.",
+        description="Only get books whose title is this. Use * as a wildcard.",
     )
     author: str | None = PydanticField(
         default=None,
         title="Author",
-        description="Only get books whose author is this; `*` is a wildcard.",
+        description="Only get books whose author is this. Use * as a wildcard.",
     )
     isbn: str | None = PydanticField(
         default=None,
         title="ISBN",
-        description="Only get books whose ISBN-13 is this; `*` is a wildcard.",
+        description="Only get books whose ISBN-13 is this. Use * as a wildcard.",
     )

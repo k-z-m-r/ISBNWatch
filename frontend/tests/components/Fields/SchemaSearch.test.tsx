@@ -36,6 +36,7 @@ test("folds away until opened, even with a search in the URL", async () => {
     await screen.findByRole("button", { name: "Search Options" }),
   );
   expect(await screen.findByRole("button", { name: "Search" })).toBeDefined();
+  expect(screen.getByText("Use * as a wildcard.")).toBeDefined();
 });
 
 test("searching puts the values in the URL, without empty ones, on the first page", async () => {

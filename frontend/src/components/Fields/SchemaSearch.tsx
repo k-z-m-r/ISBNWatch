@@ -1,6 +1,6 @@
 /** @file A search form built from a generated schema, kept in the URL. */
 
-import { Button, Card, Collapsible, Stack } from "@chakra-ui/react";
+import { Button, Card, Collapsible, Stack, Text } from "@chakra-ui/react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { LuChevronDown } from "react-icons/lu";
@@ -91,6 +91,10 @@ export function SchemaSearch<Schema extends ObjectSchema>({
                     }
                   />
                 ))}
+                {/* The API matches each value whole, with `*` as its wildcard. */}
+                <Text color="fg.muted" textStyle="sm">
+                  Use * as a wildcard.
+                </Text>
                 <Button type="submit" variant="solid">
                   Search
                 </Button>
