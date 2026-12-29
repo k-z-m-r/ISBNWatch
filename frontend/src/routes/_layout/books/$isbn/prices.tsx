@@ -158,6 +158,18 @@ function BooksIsbnPrices() {
     name: seriesName(group),
   }));
 
+  // The series whose lines are hidden, each toggled on its own in the legend.
+  const [hidden, setHidden] = useState<SeriesName[]>([]);
+  const toggle = (name: SeriesName) =>
+    setHidden((names) =>
+      names.includes(name)
+        ? names.filter((other) => other !== name)
+        : [...names, name],
+    );
+
+  // The chart is built from the series shown only, so its axes fit them.
+  const visible = series.filter(({ name }) => !hidden.includes(name));
+
   // The series at tracked store fronts, which are still checked.
   const trackedSeries = new Set(
     series
@@ -167,14 +179,14 @@ function BooksIsbnPrices() {
 
   // When each series was last checked.
   const lastChecked = new Map(
-    series.map(({ name, prices }) => [
+    visible.map(({ name, prices }) => [
       name,
       Date.parse(newest(prices)?.timestamp ?? ""),
     ]),
   );
 
   // Every price, oldest first, with its series.
-  const timeline = series
+  const timeline = visible
     .flatMap(({ name, prices }) => prices.map((price) => ({ name, price })))
     .sort(
       (a, b) => Date.parse(a.price.timestamp) - Date.parse(b.price.timestamp),
@@ -223,25 +235,16 @@ function BooksIsbnPrices() {
   // Series no longer tracked with one price: a single point draws no line, so
   // these get a dot.
   const dots = new Set(
-    series
+    visible
       .filter(
         ({ name, prices }) => prices.length === 1 && !trackedSeries.has(name),
       )
       .map(({ name }) => name),
   );
 
-  // The series whose lines are hidden, each toggled on its own in the legend.
-  const [hidden, setHidden] = useState<SeriesName[]>([]);
-  const toggle = (name: SeriesName) =>
-    setHidden((names) =>
-      names.includes(name)
-        ? names.filter((other) => other !== name)
-        : [...names, name],
-    );
-
   const chart = useChart<Row>({
     data: rows,
-    series: series.map(({ name, storeFront }) => ({
+    series: visible.map(({ name, storeFront }) => ({
       name,
       color: STORE_FRONT_COLORS[storeFront],
     })),
@@ -249,7 +252,7 @@ function BooksIsbnPrices() {
 
   // Each series' dashes, by name.
   const dashes = new Map(
-    series.map(({ name, condition }) => [name, CONDITION_DASHES[condition]]),
+    visible.map(({ name, condition }) => [name, CONDITION_DASHES[condition]]),
   );
 
   return (
@@ -375,7 +378,6 @@ function BooksIsbnPrices() {
                         }
                         stroke={chart.color(item.color)}
                         strokeDasharray={dashes.get(item.name as SeriesName)}
-                        hide={hidden.includes(item.name as SeriesName)}
                         dot={dots.has(item.name as SeriesName)}
                         isAnimationActive={false}
                       />
