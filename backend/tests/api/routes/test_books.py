@@ -145,11 +145,11 @@ def test_read_books_sorted(
     [
         ({"title": "zzqx alpha"}, [UNKNOWN_ISBN]),  # Ignoring case.
         ({"author": "JJKW"}, [OTHER_ISBN]),
-        ({"isbn": OTHER_ISBN[-6:]}, [OTHER_ISBN]),  # Part of the ISBN.
-        ({"title": "Zzqx"}, [OTHER_ISBN, UNKNOWN_ISBN]),
-        ({"title": "Zzqx", "author": "Qqvw"}, [UNKNOWN_ISBN]),  # Both.
+        ({"title": "Zzqx"}, []),  # Without `*`, the whole title.
+        ({"title": "Zzqx*"}, [OTHER_ISBN, UNKNOWN_ISBN]),
         ({"title": "zzqx*beta"}, [OTHER_ISBN]),  # `*` matches anything between.
-        ({"title": "Zzqx Gamma"}, []),
+        ({"isbn": f"*{OTHER_ISBN[-6:]}"}, [OTHER_ISBN]),
+        ({"title": "Zzqx*", "author": "Qqvw"}, [UNKNOWN_ISBN]),  # Both.
     ],
 )
 def test_read_books_filtered(

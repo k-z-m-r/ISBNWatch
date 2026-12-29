@@ -28,21 +28,21 @@ class BookPublic(BookBase):
 class BookFilters(Pagination):
     """Which books to get, and the page of them.
 
-    Each filter matches anywhere in its field, ignoring case.
+    Each filter matches its whole field, ignoring case, with `*` as a wildcard.
     """
 
     title: str | None = PydanticField(
         default=None,
         title="Title",
-        description="Only get books whose title has this; `*` is a wildcard.",
+        description="Only get books whose title is this; `*` is a wildcard.",
     )
     author: str | None = PydanticField(
         default=None,
         title="Author",
-        description="Only get books whose author has this; `*` is a wildcard.",
+        description="Only get books whose author is this; `*` is a wildcard.",
     )
     isbn: str | None = PydanticField(
         default=None,
         title="ISBN",
-        description="Only get books whose ISBN-13 has this; `*` is a wildcard.",
+        description="Only get books whose ISBN-13 is this; `*` is a wildcard.",
     )

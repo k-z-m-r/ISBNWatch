@@ -103,7 +103,7 @@ def read_books(
     ]:
         if value is not None:
             # `*` is a wildcard, and `\` isn't an escape.
-            pattern = f"%{value.replace('*', '%')}%"
+            pattern = value.replace("*", "%")
             books = books.where(col(column).ilike(pattern, escape=""))
     return Paginated[BookPublic].fetch(session, books, query)
 
