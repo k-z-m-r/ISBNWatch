@@ -222,6 +222,10 @@ services:
         limits:
           memory: 256M
     logging: *logging
+    healthcheck:
+      <<: *healthcheck
+      # Its API's info, under the prefix Traefik routes it at.
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:${PGWEB_PORT}/pgweb/api/info"]
     profiles: [tools]
 
   # Stands in for the SMTP server in `.env`, catching every email the scraper

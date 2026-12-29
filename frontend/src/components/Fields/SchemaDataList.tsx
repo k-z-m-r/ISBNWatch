@@ -1,8 +1,8 @@
 /** @file A list of an item's values, labelled by the properties of a generated schema. */
 
 import { DataList } from "@chakra-ui/react";
-import type { ObjectSchema, PropertyName } from "./schema";
 import { SchemaValue } from "./SchemaValue";
+import type { ObjectSchema, PropertyName } from "./schema";
 
 /** The props of `SchemaDataList`. */
 type SchemaDataListProps<Schema extends ObjectSchema> = {

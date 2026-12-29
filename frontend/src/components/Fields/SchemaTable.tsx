@@ -33,9 +33,9 @@ import {
 import { useEffect, useMemo } from "react";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { LuChevronDown, LuChevronsUpDown, LuChevronUp } from "react-icons/lu";
-import { formatValue } from "@/lib/format";
 import { Link } from "@/components/Common/Link";
 import { QueryResult } from "@/components/Common/QueryResult";
+import { formatValue } from "@/lib/format";
 import type { ObjectSchema, PropertyName } from "./schema";
 
 /**

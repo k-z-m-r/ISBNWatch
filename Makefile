@@ -51,7 +51,7 @@ python-lint: backend-lint scraper-lint shared-lint scripts-lint ## Lint every pa
 .PHONY: backend-check backend-check_migrations backend-format backend-generate_migration backend-lint backend-test
 
 backend-check: ## Type check the backend code with ty
-	uv run --locked --group dev --all-packages ty check backend
+	uv run --locked --group dev --all-packages ty check --project backend
 
 backend-check_migrations: _project-check_container ## Check the migrations match the models, with Alembic, in the backend container
 	alembic -c backend/alembic.ini check
@@ -102,8 +102,8 @@ frontend-generate_client: _project-check_container ## Generate the API client fr
 frontend-install: ## Install the frontend dependencies from the lockfile
 	npm --prefix frontend ci
 
-frontend-lint: ## Lint the frontend code with Biome, applying safe fixes
-	cd frontend && npm exec --no -- biome lint --write
+frontend-lint: ## Lint the frontend code and sort its imports with Biome, applying safe fixes
+	cd frontend && npm exec --no -- biome check --write --formatter-enabled=false
 
 frontend-test: _project-check_container ## Run the frontend tests with coverage, in the frontend container
 	cd frontend && npm exec --no -- vitest run --coverage
@@ -115,7 +115,7 @@ frontend-test: _project-check_container ## Run the frontend tests with coverage,
 .PHONY: scraper-check scraper-format scraper-lint scraper-scrape scraper-test
 
 scraper-check: ## Type check the scraper code with ty
-	uv run --locked --group dev --all-packages ty check scraper
+	uv run --locked --group dev --all-packages ty check --project scraper
 
 scraper-format: ## Format the scraper code with Ruff
 	uv run --locked --group dev --all-packages ruff format scraper
@@ -137,7 +137,7 @@ scraper-test: _project-check_container ## Run the scraper tests with coverage, i
 .PHONY: shared-check shared-format shared-lint shared-test
 
 shared-check: ## Type check the shared code with ty
-	uv run --locked --group dev --all-packages ty check shared
+	uv run --locked --group dev --all-packages ty check --project shared
 
 shared-format: ## Format the shared code with Ruff
 	uv run --locked --group dev --all-packages ruff format shared

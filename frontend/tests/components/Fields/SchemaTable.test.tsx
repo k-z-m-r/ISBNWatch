@@ -1,7 +1,7 @@
 /** @file Tests for `SchemaTable`. */
 
-import { fireEvent, screen, waitFor } from "@testing-library/react";
 import type { LinkOptions } from "@tanstack/react-router";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import {
   SchemaTable,

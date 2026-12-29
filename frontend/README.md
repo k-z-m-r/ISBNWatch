@@ -42,7 +42,7 @@ Set colors, sizes and variants once, in the theme in `frontend/src/theme.ts`, no
 
 ## Functions and components
 
-Make a function or component only when it's used in more than one place, or when it's a route's component. Otherwise, write the code where it's used.
+Make a function or component only when it's used in more than one place, when it's a route's component, or when it's a self-contained part of a route with its own state, such as `PriceChart` in `frontend/src/components/Prices/`. Otherwise, write the code where it's used.
 
 ## Routes
 
