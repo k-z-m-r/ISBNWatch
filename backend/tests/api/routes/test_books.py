@@ -16,6 +16,8 @@ from shared.models.types import Condition, StoreFront
 from tests.constants import DUNE_ISBN10, DUNE_ISBN13, UNKNOWN_ISBN
 
 HOBBIT = "9780547928227"
+# A second ISBN no saved book has, beside `UNKNOWN_ISBN`.
+OTHER_ISBN = "9799999999983"
 HOBBIT_ISBN10 = "054792822X"
 
 
@@ -136,6 +138,41 @@ def test_read_books_sorted(
     assert response.status_code == status.HTTP_200_OK
     items = response.json()["items"]
     assert [[item[name] for name in columns] for item in items] == expected
+
+
+@pytest.mark.parametrize(
+    ("params", "expected"),
+    [
+        ({"title": "zzqx alpha"}, [UNKNOWN_ISBN]),  # Ignoring case.
+        ({"author": "JJKW"}, [OTHER_ISBN]),
+        ({"isbn": OTHER_ISBN[-6:]}, [OTHER_ISBN]),  # Part of the ISBN.
+        ({"title": "Zzqx"}, [OTHER_ISBN, UNKNOWN_ISBN]),
+        ({"title": "Zzqx", "author": "Qqvw"}, [UNKNOWN_ISBN]),  # Both.
+        ({"title": "zzqx*beta"}, [OTHER_ISBN]),  # `*` matches anything between.
+        ({"title": "Zzqx Gamma"}, []),
+    ],
+)
+def test_read_books_filtered(
+    client: TestClient,
+    session: Session,
+    params: dict[str, str],
+    expected: list[str],
+) -> None:
+    """Books are filtered by each field given, and only by those."""
+    # Titles and authors no other book has.
+    session.add_all(
+        [
+            Book(isbn=UNKNOWN_ISBN, title="Zzqx Alpha", author="Qqvw", imageUrl=None),
+            Book(isbn=OTHER_ISBN, title="Zzqx Beta", author="Jjkw", imageUrl=None),
+        ]
+    )
+    session.commit()
+
+    response = client.get("/books/", params={**params, "sort": "isbn"})
+    assert response.status_code == status.HTTP_200_OK
+    page = response.json()
+    assert [item["isbn"] for item in page["items"]] == expected
+    assert page["count"] == len(expected)
 
 
 def test_read_books_unknown_sort(client: TestClient) -> None:

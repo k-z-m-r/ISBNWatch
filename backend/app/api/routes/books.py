@@ -5,11 +5,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Field, SQLModel, select
+from sqlmodel import Field, SQLModel, col, select
 
 from app.api.deps import HTTPClientDep, SessionDep
-from app.models.books import BookCreate, BookPublic
-from app.models.pagination import Paginated, Pagination
+from app.models.books import BookCreate, BookFilters, BookPublic
+from app.models.pagination import Paginated
 from app.services.openlibrary.errors import (
     IncompleteRecordError,
     OpenLibraryError,
@@ -84,18 +84,28 @@ def create_book(
 
 @router.get("/")
 def read_books(
-    query: Annotated[Pagination, Query()], session: SessionDep
+    query: Annotated[BookFilters, Query()], session: SessionDep
 ) -> Paginated[BookPublic]:
-    """Get a page of the saved books, sorted by the given columns.
+    """Get a page of the saved books, filtered and sorted by the given columns.
 
     Args:
-        query: The page to get.
+        query: Which books to get, and the page of them.
         session: The database session.
 
     Returns:
         The page of books.
     """
-    return Paginated[BookPublic].fetch(session, select(Book), query)
+    books = select(Book)
+    for column, value in [
+        (Book.title, query.title),
+        (Book.author, query.author),
+        (Book.isbn, query.isbn),
+    ]:
+        if value is not None:
+            # `*` is LIKE's `%`. No escape character, so a `\` is just a `\`.
+            pattern = f"%{value.replace('*', '%')}%"
+            books = books.where(col(column).ilike(pattern, escape=""))
+    return Paginated[BookPublic].fetch(session, books, query)
 
 
 @router.get("/{isbn}")
