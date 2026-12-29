@@ -8,7 +8,7 @@ dependencies = [
     "fastapi~=0.168.1",
     "fastapi-cli~=0.0.34",
     "httptools~=0.9.0",
-    "httpx2~=2.18.2",
+    "httpx2~=2.18.1",
     "isbnwatch-shared",
     "psycopg~=3.3.9",
     "psycopg-binary~=3.3.9",

@@ -44,6 +44,8 @@ extend-exclude = ["LICENSE", "uv.lock"]
 [tool.uv]
 # The uv that runs the project, locally and in CI: the uv images' version.
 required-version = "~=0.14.0"
+# Lock only releases at least 7 days old, so a broken one has time to be pulled.
+exclude-newer = "7 days"
 default-groups = []
 
 [tool.uv.workspace]
