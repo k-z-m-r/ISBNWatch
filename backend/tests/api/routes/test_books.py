@@ -149,6 +149,7 @@ def test_read_books_sorted(
         ({"title": "Zzqx*"}, [OTHER_ISBN, UNKNOWN_ISBN]),
         ({"title": "zzqx*beta"}, [OTHER_ISBN]),  # `*` matches anything between.
         ({"isbn": f"*{OTHER_ISBN[-6:]}"}, [OTHER_ISBN]),
+        ({"isbn": "979-9999-99998-3"}, [OTHER_ISBN]),  # Ignoring hyphens.
         ({"title": "Zzqx*", "author": "Qqvw"}, [UNKNOWN_ISBN]),  # Both.
     ],
 )

@@ -8,9 +8,13 @@ import {
 } from "@/components/Fields/SchemaSearch";
 import { renderWithProviders, ThingSchema } from "../../fixtures";
 
-test("folds away until opened, without a search in the URL", async () => {
+test("folds away until opened, without a search in the URL, then shows its hint", async () => {
   renderWithProviders(
-    <SchemaSearch schema={ThingSchema} fields={["name", "note"]} />,
+    <SchemaSearch
+      schema={ThingSchema}
+      fields={["name", "note"]}
+      hint="Use * as a wildcard."
+    />,
   );
 
   expect(screen.queryByRole("button", { name: "Search" })).toBeNull();

@@ -479,7 +479,7 @@ export type booksReadBooksData = {
     /**
      * ISBN
      *
-     * Only get books whose ISBN-13 is this. Use * as a wildcard.
+     * Only get books whose ISBN-13 is this, ignoring hyphens and spaces. Use * as a wildcard.
      */
     isbn?: string | null;
   };

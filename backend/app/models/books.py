@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from pydantic import Field as PydanticField
+from pydantic import field_validator
 from sqlmodel import Field, SQLModel
 
 from app.models.pagination import Pagination
@@ -44,5 +45,21 @@ class BookFilters(Pagination):
     isbn: str | None = PydanticField(
         default=None,
         title="ISBN",
-        description="Only get books whose ISBN-13 is this. Use * as a wildcard.",
+        description=(
+            "Only get books whose ISBN-13 is this, ignoring hyphens and spaces. "
+            "Use * as a wildcard."
+        ),
     )
+
+    @field_validator("isbn")
+    @classmethod
+    def _strip_isbn(cls, value: str | None) -> str | None:
+        """Drop the hyphens and spaces ISBNs are often written with.
+
+        Args:
+            value: The ISBN filter, if given.
+
+        Returns:
+            The filter, without hyphens or spaces.
+        """
+        return None if value is None else "".join(value.split()).replace("-", "")

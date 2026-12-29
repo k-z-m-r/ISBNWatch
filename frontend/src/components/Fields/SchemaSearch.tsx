@@ -37,6 +37,8 @@ type SchemaSearchProps<Schema extends ObjectSchema> = {
   schema: Schema;
   /** The properties to search, a field each, sent as the query parameters of their names. */
   fields: readonly PropertyName<Schema>[];
+  /** How the list call matches the values, shown above the buttons, such as "Use * as a wildcard." */
+  hint?: string;
 };
 
 /**
@@ -48,6 +50,7 @@ type SchemaSearchProps<Schema extends ObjectSchema> = {
 export function SchemaSearch<Schema extends ObjectSchema>({
   schema,
   fields,
+  hint,
 }: SchemaSearchProps<Schema>) {
   const search = validateSearchFields(useSearch({ strict: false }), fields);
 
@@ -86,6 +89,7 @@ export function SchemaSearch<Schema extends ObjectSchema>({
               key={JSON.stringify(search)}
               schema={schema}
               fields={fields}
+              hint={hint}
               search={search}
             />
           </Card.Body>
@@ -102,6 +106,7 @@ export function SchemaSearch<Schema extends ObjectSchema>({
 function SearchForm<Schema extends ObjectSchema>({
   schema,
   fields,
+  hint,
   search,
 }: SchemaSearchProps<Schema> & {
   /** The URL's values, from `validateSearchFields`. */
@@ -145,10 +150,11 @@ function SearchForm<Schema extends ObjectSchema>({
             }
           />
         ))}
-        {/* The API matches each value whole, with `*` as its wildcard. */}
-        <Text color="fg.muted" textStyle="sm">
-          Use * as a wildcard.
-        </Text>
+        {hint && (
+          <Text color="fg.muted" textStyle="sm">
+            {hint}
+          </Text>
+        )}
         <HStack>
           <Button type="submit" variant="solid">
             Search

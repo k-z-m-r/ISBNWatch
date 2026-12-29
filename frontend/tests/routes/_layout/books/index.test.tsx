@@ -45,6 +45,7 @@ test("searching sends the search to the list call, from the first page", async (
   fireEvent.click(
     await screen.findByRole("button", { name: "Search Options" }),
   );
+  expect(screen.getByText("Use * as a wildcard.")).toBeDefined();
   fireEvent.change(await screen.findByLabelText("Title"), {
     target: { value: "dune*" },
   });

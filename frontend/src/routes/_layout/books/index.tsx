@@ -36,7 +36,11 @@ function BooksIndex() {
   return (
     <Stack gap={6}>
       <Title title="Books" />
-      <SchemaSearch schema={BookPublicSchema} fields={SEARCH_FIELDS} />
+      <SchemaSearch
+        schema={BookPublicSchema}
+        fields={SEARCH_FIELDS}
+        hint="Use * as a wildcard."
+      />
       <SchemaTable
         schema={BookPublicSchema}
         fields={["title", "author", "isbn"]}
