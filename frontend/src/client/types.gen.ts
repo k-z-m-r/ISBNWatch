@@ -467,19 +467,19 @@ export type booksReadBooksData = {
     /**
      * Title
      *
-     * Only get books whose title has this; `*` is a wildcard.
+     * Only get books whose title is this; `*` is a wildcard.
      */
     title?: string | null;
     /**
      * Author
      *
-     * Only get books whose author has this; `*` is a wildcard.
+     * Only get books whose author is this; `*` is a wildcard.
      */
     author?: string | null;
     /**
      * ISBN
      *
-     * Only get books whose ISBN-13 has this; `*` is a wildcard.
+     * Only get books whose ISBN-13 is this; `*` is a wildcard.
      */
     isbn?: string | null;
   };
