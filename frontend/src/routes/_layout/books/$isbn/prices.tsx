@@ -287,7 +287,9 @@ function BooksIsbnPrices() {
       </form>
       <QueryResult query={query}>
         {() =>
-          rows.length === 0 ? (
+          // With every line hidden there are no rows, but the legend stays, to
+          // show them again.
+          series.length === 0 ? (
             <Text color="fg.muted">
               No prices yet. Track this book at a store on the{" "}
               <RouterLink to="/books/$isbn/tracking" params={{ isbn }}>
