@@ -105,7 +105,7 @@ frontend-install: ## Install the frontend dependencies from the lockfile
 frontend-lint: ## Lint the frontend code with Biome, applying safe fixes
 	cd frontend && npm exec --no -- biome lint --write
 
-frontend-test: ## Run the frontend tests with coverage
+frontend-test: _project-check_container ## Run the frontend tests with coverage, in the frontend container
 	cd frontend && npm exec --no -- vitest run --coverage
 
 # ==============================================================================
