@@ -73,12 +73,14 @@ GROUPS = {
             for file in PYPROJECTS
         },
     },
-    # The uv images, and the uv_build each package builds with.
+    # The uv images, the uv the project requires, and the uv_build each package
+    # builds with.
     "uv": {
         **{
             file: find(file, r"^FROM ghcr\.io/astral-sh/uv:(\d+\.\d+)")
             for file in DOCKERFILES
         },
+        "pyproject.toml": find("pyproject.toml", r'^required-version = "~=(\d+\.\d+)'),
         **{file: find(file, r'"uv_build~=(\d+\.\d+)') for file in PACKAGES},
     },
 }
