@@ -28,31 +28,21 @@ class BookPublic(BookBase):
 class BookFilters(Pagination):
     """Which books to get, and the page of them.
 
-    Each filter is a pattern for Postgres's `ILIKE`, found anywhere in the field:
-    `*` and `%` match any run of characters, and `_` any one character.
+    Each filter matches anywhere in its field, ignoring case.
     """
 
     title: str | None = PydanticField(
         default=None,
         title="Title",
-        description=(
-            "Only get books whose title contains this. `*` matches any run of "
-            "characters."
-        ),
+        description="Only get books whose title has this; `*` is a wildcard.",
     )
     author: str | None = PydanticField(
         default=None,
         title="Author",
-        description=(
-            "Only get books whose author contains this. `*` matches any run of "
-            "characters."
-        ),
+        description="Only get books whose author has this; `*` is a wildcard.",
     )
     isbn: str | None = PydanticField(
         default=None,
         title="ISBN",
-        description=(
-            "Only get books whose ISBN-13 contains this. `*` matches any run of "
-            "characters."
-        ),
+        description="Only get books whose ISBN-13 has this; `*` is a wildcard.",
     )

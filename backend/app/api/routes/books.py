@@ -86,7 +86,7 @@ def create_book(
 def read_books(
     query: Annotated[BookFilters, Query()], session: SessionDep
 ) -> Paginated[BookPublic]:
-    """Get a page of the saved books, filtered and sorted by the given columns.
+    """Get a page of the saved books, filtered and sorted.
 
     Args:
         query: Which books to get, and the page of them.
@@ -102,7 +102,7 @@ def read_books(
         (Book.isbn, query.isbn),
     ]:
         if value is not None:
-            # `*` is LIKE's `%`. No escape character, so a `\` is just a `\`.
+            # `*` is a wildcard, and `\` isn't an escape.
             pattern = f"%{value.replace('*', '%')}%"
             books = books.where(col(column).ilike(pattern, escape=""))
     return Paginated[BookPublic].fetch(session, books, query)
