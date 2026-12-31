@@ -16,7 +16,7 @@ x-source: &source
 services:
   db:
     ports:
-      - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:${POSTGRES_PORT:-5432}"
     volumes:
       - db-data-dev:/var/lib/postgresql
 
@@ -35,7 +35,7 @@ services:
     environment:
       <<: *dev-env
       # Where the email tests read Mailpit's inbox.
-      MAILPIT_PORT: ${MAILPIT_PORT}
+      MAILPIT_PORT: ${MAILPIT_PORT:-8025}
     deploy:
       resources:
         limits:

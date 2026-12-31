@@ -1,26 +1,28 @@
 name: isbnwatch
 
-# Each service gets only the variables it reads, filled in from `.env`. These
-# match `ProjectSettings` and `DatabaseSettings` in shared/shared/config.py.
+# Each service gets only the variables it reads, filled in from `.env`. A
+# variable `.env` leaves out takes its `.env.example` value, written as its
+# default here, except the required ones. These match `ProjectSettings` and
+# `DatabaseSettings` in shared/shared/config.py.
 x-project-env: &project-env
   ENVIRONMENT: prod
-  PROJECT_NAME: ${PROJECT_NAME}
-  PROJECT_EMAIL: ${PROJECT_EMAIL}
-  PROJECT_URL: ${PROJECT_URL}
-  PROJECT_LOG_LEVEL: ${PROJECT_LOG_LEVEL}
+  PROJECT_NAME: ${PROJECT_NAME:-ISBNWatch}
+  PROJECT_EMAIL: ${PROJECT_EMAIL:?Variable not set}
+  PROJECT_URL: ${PROJECT_URL:?Variable not set}
+  PROJECT_LOG_LEVEL: ${PROJECT_LOG_LEVEL:-INFO}
 
 x-database-env: &database-env
-  POSTGRES_DB: ${POSTGRES_DB}
-  POSTGRES_HOST: ${POSTGRES_HOST}
-  POSTGRES_PORT: ${POSTGRES_PORT}
-  POSTGRES_USER: ${POSTGRES_USER}
-  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  POSTGRES_DB: ${POSTGRES_DB:-isbnwatch}
+  POSTGRES_HOST: ${POSTGRES_HOST:-db}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+  POSTGRES_USER: ${POSTGRES_USER:-isbnwatch}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable not set}
 
 # Prestart loads the backend's settings, so it gets the same variables.
 x-backend-env: &backend-env
   <<: [*project-env, *database-env]
-  BACKEND_API_STR: ${BACKEND_API_STR}
-  BACKEND_PORT: ${BACKEND_PORT}
+  BACKEND_API_STR: ${BACKEND_API_STR:-/api/v1}
+  BACKEND_PORT: ${BACKEND_PORT:-8000}
 
 x-after-prestart: &after-prestart
   depends_on:
@@ -51,19 +53,19 @@ services:
     restart: unless-stopped
     ports:
       # The app.
-      - "${TRAEFIK_PORT}:443"
+      - "${TRAEFIK_PORT:-443}:443"
       # The admin tools, on the host's loopback only.
       - "127.0.0.1:8080:8080"
     # The values traefik/dynamic.yml reads with `{{ env "..." }}`. Traefik reads
     # any `TRAEFIK_` variable as its own setting, so TRAEFIK_DOMAIN goes in as
     # DOMAIN.
     environment:
-      DOMAIN: ${TRAEFIK_DOMAIN}
-      BACKEND_API_STR: ${BACKEND_API_STR}
-      BACKEND_PORT: ${BACKEND_PORT}
-      FRONTEND_PORT: ${FRONTEND_PORT}
-      PGWEB_PORT: ${PGWEB_PORT}
-      MAILPIT_PORT: ${MAILPIT_PORT}
+      DOMAIN: ${TRAEFIK_DOMAIN:-isbnwatch.localhost}
+      BACKEND_API_STR: ${BACKEND_API_STR:-/api/v1}
+      BACKEND_PORT: ${BACKEND_PORT:-8000}
+      FRONTEND_PORT: ${FRONTEND_PORT:-5173}
+      PGWEB_PORT: ${PGWEB_PORT:-8081}
+      MAILPIT_PORT: ${MAILPIT_PORT:-8025}
     volumes:
       # The dynamic config, and your certificate in traefik/certs/ as `cert.pem`
       # (the full chain) and `key.pem`. Without them, Traefik serves its own
@@ -104,11 +106,11 @@ services:
     image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_DB: ${POSTGRES_DB:-isbnwatch}
       # Postgres and `pg_isready` both read their port from `PGPORT`.
-      PGPORT: ${POSTGRES_PORT}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGPORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER:-isbnwatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Variable not set}
     volumes:
       - db-data:/var/lib/postgresql
     command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
@@ -118,7 +120,7 @@ services:
           memory: 1G
     logging: *logging
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-isbnwatch}", "-d", "${POSTGRES_DB:-isbnwatch}"]
       start_period: 30s
 
   prestart:
@@ -161,18 +163,18 @@ services:
     init: true
     environment:
       <<: [*project-env, *database-env]
-      SCRAPER_HEALTH_PORT: ${SCRAPER_HEALTH_PORT}
-      SCRAPER_INTERVAL_MINUTES: ${SCRAPER_INTERVAL_MINUTES}
-      EBAY_CLIENT_ID: ${EBAY_CLIENT_ID}
-      EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_SECURITY: ${SMTP_SECURITY}
-      SMTP_USER: ${SMTP_USER}
-      SMTP_PASSWORD: ${SMTP_PASSWORD}
-      EMAILS_FROM_EMAIL: ${EMAILS_FROM_EMAIL}
-      EMAILS_FROM_NAME: ${EMAILS_FROM_NAME}
-      EMAILS_TO_EMAIL: ${EMAILS_TO_EMAIL}
+      SCRAPER_HEALTH_PORT: ${SCRAPER_HEALTH_PORT:-8000}
+      SCRAPER_INTERVAL_MINUTES: ${SCRAPER_INTERVAL_MINUTES:-360}
+      EBAY_CLIENT_ID: ${EBAY_CLIENT_ID:-}
+      EBAY_CLIENT_SECRET: ${EBAY_CLIENT_SECRET:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAILS_FROM_EMAIL: ${EMAILS_FROM_EMAIL:-}
+      EMAILS_FROM_NAME: ${EMAILS_FROM_NAME:-}
+      EMAILS_TO_EMAIL: ${EMAILS_TO_EMAIL:-}
     <<: *after-prestart
     deploy:
       resources:
@@ -194,7 +196,7 @@ services:
       target: prod
     restart: unless-stopped
     environment:
-      FRONTEND_PORT: ${FRONTEND_PORT}
+      FRONTEND_PORT: ${FRONTEND_PORT:-5173}
     depends_on:
       backend:
         condition: service_healthy
@@ -211,12 +213,12 @@ services:
     image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
     restart: unless-stopped
     environment:
-      PGWEB_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
+      PGWEB_DATABASE_URL: postgres://${POSTGRES_USER:-isbnwatch}:${POSTGRES_PASSWORD:?Variable not set}@${POSTGRES_HOST:-db}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-isbnwatch}?sslmode=disable
     depends_on:
       db:
         condition: service_healthy
     # Served under /pgweb, where Traefik routes it.
-    command: ["--readonly", "--bind=0.0.0.0", "--listen=${PGWEB_PORT}", "--prefix=pgweb"]
+    command: ["--readonly", "--bind=0.0.0.0", "--listen=${PGWEB_PORT:-8081}", "--prefix=pgweb"]
     deploy:
       resources:
         limits:
@@ -225,7 +227,7 @@ services:
     healthcheck:
       <<: *healthcheck
       # Its API's info, under the prefix Traefik routes it at.
-      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:${PGWEB_PORT}/pgweb/api/info"]
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:${PGWEB_PORT:-8081}/pgweb/api/info"]
     profiles: [tools]
 
   # Stands in for the SMTP server in `.env`, catching every email the scraper
@@ -240,7 +242,7 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: "true"
       MP_SMTP_AUTH_ALLOW_INSECURE: "true"
       # Its inbox, served under /mailpit, where Traefik routes it.
-      MP_UI_BIND_ADDR: 0.0.0.0:${MAILPIT_PORT}
+      MP_UI_BIND_ADDR: 0.0.0.0:${MAILPIT_PORT:-8025}
       MP_WEBROOT: mailpit
     # Answer at `SMTP_HOST` inside the stack.
     networks:
