@@ -10,6 +10,7 @@ A self-hosted book price tracker. Add books by ISBN, choose the stores to watch 
 - **scraper** checks every tracked book's prices on a schedule.
 - **db** is Postgres, and **prestart** migrates it before the backend starts.
 - **pgweb**, a read-only database browser, runs in dev, and in prod on request.
+- **Mailpit** catches the scraper's emails, in dev, and in prod on request.
 
 ## Prerequisites
 
@@ -30,7 +31,7 @@ For development, run `make docker-up-dev` instead (see [`docs/development.md`](d
 
 | Topic | Where |
 |---|---|
-| Running prod: settings, eBay keys, admin tools, backups, logs, upgrading | [`docs/deployment.md`](docs/deployment.md) |
+| Running prod: settings, eBay keys, email, admin tools, backups, logs, upgrading | [`docs/deployment.md`](docs/deployment.md) |
 | The workspace, Make targets, dev containers | [`docs/development.md`](docs/development.md) |
 | Pinning and updating dependencies | [`docs/dependencies.md`](docs/dependencies.md) |
 | Environment variables, `.env`, ports | [`docs/environment.md`](docs/environment.md) |
