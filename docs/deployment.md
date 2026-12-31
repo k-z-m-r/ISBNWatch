@@ -4,26 +4,26 @@ Running ISBNWatch's prod stack. The quick start is in the [README](../README.md)
 
 ## Settings
 
-Copy `.env.example` to `.env`. `make docker-up-prod` refuses to start while `PROJECT_EMAIL` or `POSTGRES_PASSWORD` still has its `.env.example` value.
+Copy `.env.example` to `.env`. `make docker-up-prod` refuses to start while `PROJECT_EMAIL` or `POSTGRES_PASSWORD` still has its `.env.example` value. `PROJECT_URL` must be set too. Every other variable has a default, its `.env.example` value, used when `.env` leaves it out.
 
 Don't use `$` in values: Compose reads it as the start of a variable. Write `$$` for a literal `$`.
 
 | Variable | Required | What it does |
 |---|---|---|
-| `PROJECT_NAME` | Yes | The app's name, in the API's title and in its requests to other sites. |
+| `PROJECT_NAME` | No | The app's name, in the API's title and in its requests to other sites. |
 | `PROJECT_EMAIL` | Yes | Who to contact about this deployment's requests to other sites, sent with each one. |
 | `PROJECT_URL` | Yes | Where this deployment's code lives, sent with each request to other sites. A fork points it at the fork. |
-| `PROJECT_LOG_LEVEL` | Yes | The least severe log level shown: `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
-| `TRAEFIK_DOMAIN` | Yes | The domain the app answers on, `isbnwatch.localhost` by default. |
-| `TRAEFIK_PORT` | Yes | The host port the app is published on, `443` by default. Change it if 443 is taken, such as to `8443`. |
+| `PROJECT_LOG_LEVEL` | No | The least severe log level shown: `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
+| `TRAEFIK_DOMAIN` | No | The domain the app answers on, `isbnwatch.localhost` by default. |
+| `TRAEFIK_PORT` | No | The host port the app is published on, `443` by default. Change it if 443 is taken, such as to `8443`. |
 | `POSTGRES_PASSWORD` | Yes | The database password. |
-| `SCRAPER_INTERVAL_MINUTES` | Yes | Minutes between scrapes, counted from 00:00 UTC. |
+| `SCRAPER_INTERVAL_MINUTES` | No | Minutes between scrapes, counted from 00:00 UTC. |
 | `EBAY_CLIENT_ID`, `EBAY_CLIENT_SECRET` | No | eBay API keys. Without them, eBay isn't scraped. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `EMAILS_FROM_EMAIL`, `EMAILS_TO_EMAIL` | No | The email server, and who emails come from and go to. Without them, no emails are sent. |
 | `SMTP_USER`, `SMTP_PASSWORD` | No | The email server's login, if it needs one. |
 | `EMAILS_FROM_NAME` | No | The name emails come from, such as `ISBNWatch`. |
-| `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER` | Yes | Where the services find the database. Leave them as they are. |
-| `BACKEND_API_STR`, `BACKEND_PORT`, `SCRAPER_HEALTH_PORT`, `FRONTEND_PORT`, `PGWEB_PORT`, `MAILPIT_PORT` | Yes | The API's path and the ports inside the stack. Leave them as they are. |
+| `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER` | No | Where the services find the database. Leave them as they are. |
+| `BACKEND_API_STR`, `BACKEND_PORT`, `SCRAPER_HEALTH_PORT`, `FRONTEND_PORT`, `PGWEB_PORT`, `MAILPIT_PORT` | No | The API's path and the ports inside the stack. Leave them as they are. |
 
 ## eBay
 
@@ -75,6 +75,11 @@ To back up every night at 03:00, add a line like this to the crontab of the user
 ## Logs
 
 `docker compose -f docker-compose.yml logs <service>` shows a service's logs, such as `scraper`. Set `PROJECT_LOG_LEVEL=DEBUG` to see every price found and every request made, then run `make docker-restart-prod`.
+
+## Upgrading
+
+1. Get the new release's code, such as with `git pull` on `main`.
+2. Run `make docker-up-prod`. A variable the release adds takes its default until you set it in `.env`.
 
 ## Upgrading from before 1.0
 
