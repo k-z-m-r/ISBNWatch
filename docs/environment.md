@@ -10,8 +10,9 @@ Settings are read from a `.env` file at the repository root. `ProjectSettings` a
 - `.env` holds your local values and is ignored by git. Never commit it.
 - `.env.example` is committed and lists every variable with a safe default or placeholder. Never put real secrets in it.
 - To get started, copy `.env.example` to `.env` and fill in your values.
+- The Compose files give each variable its `.env.example` value as a default, written `${VAR:-value}`, so `.env` can leave out any variable it doesn't change. Optional ones default to empty, `${VAR:-}`. The three with no safe default, `PROJECT_EMAIL`, `PROJECT_URL` and `POSTGRES_PASSWORD`, are required, `${VAR:?Variable not set}`: Compose refuses to start without them.
 - `make docker-up-prod` refuses to start while a critical placeholder, such as `POSTGRES_PASSWORD`, still has its `.env.example` value in `.env`. When you add a placeholder that prod mustn't run with, add its name to `CRITICAL_PLACEHOLDERS` in the `Makefile`.
-- When you add, rename or remove a variable, update `.env.example`, the `config.py` that reads it, and the `environment:` of each service that reads it in `docker-compose.yml`, in the same pull request. Project and Postgres variables go in the `x-project-env` and `x-database-env` anchors.
+- When you add, rename or remove a variable, update `.env.example`, the `config.py` that reads it, and the `environment:` of each service that reads it in `docker-compose.yml`, in the same pull request. Write it in one of the three forms above everywhere Compose reads it, with the same default as `.env.example`. Project and Postgres variables go in the `x-project-env` and `x-database-env` anchors.
 
 Each service gets only the variables it reads, never the whole `.env`, so a secret such as `POSTGRES_PASSWORD` or `EBAY_CLIENT_SECRET` only reaches the services that use it.
 
