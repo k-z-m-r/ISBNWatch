@@ -19,9 +19,12 @@ export default defineConfig(({ mode }) => {
       watch: { usePolling: process.env.WATCHFILES_FORCE_POLLING === "true" },
     },
     plugins: [
-      // Generates src/routeTree.gen.ts. Tests leave it out: it rewrites the
-      // route files, which hides their coverage.
-      ...(mode === "test" ? [] : [tanstackRouter({ target: "react" })]),
+      // Generates src/routeTree.gen.ts, and splits each route into its own file,
+      // loaded when it's opened. Tests leave it out: it rewrites the route
+      // files, which hides their coverage.
+      ...(mode === "test"
+        ? []
+        : [tanstackRouter({ target: "react", autoCodeSplitting: true })]),
       react(),
     ],
     test: {
