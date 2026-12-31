@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-30
+
+### Fixed
+
+- A `.env` without a variable no longer breaks the stack: in the Compose files, every variable but the three required ones below has its `.env.example` value as a default. A `.env` from before 1.3.0, without `MAILPIT_PORT`, left Traefik with no routes, so every page was a 404.
+- React no longer warns about next-themes' script, in the browser or in the tests.
+
+### Changed
+
+- `PROJECT_EMAIL`, `PROJECT_URL` and `POSTGRES_PASSWORD` are required: Compose refuses to start without them.
+- The frontend loads each page's code when it's opened, so the first load is a third smaller, and the Prices tab's chart library only loads with that tab.
+- The frontend builds with `@vitejs/plugin-react` in place of `@vitejs/plugin-react-swc`, so it no longer installs SWC.
+- `docs/deployment.md` says how to upgrade to any release, and the docs list Mailpit with the other admin tools.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added
@@ -112,7 +126,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `FRONTEND_HOST` and `FRONTEND_API_URL`: the app and its API share one origin behind Traefik.
 
-[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/k-z-m-r/ISBNWatch/compare/v1.1.0...v1.1.1

@@ -28,7 +28,7 @@ BACKEND_API_STR=/api/v1
 ```
 
 - Every variable in a section starts with that section's name in upper case, followed by an underscore (for example, `BACKEND_` in the `Backend` section, `PROJECT_` in the `Project` section).
-- Order the sections as `docker-compose.yml` orders its services: Project first, since every service uses it, then each service's sections, from Traefik to PGWeb. Keep that order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
+- Order the sections as `docker-compose.yml` orders its services: Project first, since every service uses it, then each service's sections, from Traefik to Mailpit. Keep that order in `.env`, `.env.example` and each `config.py`, and use the same banner comments in each `config.py`.
 - In `docker-compose.yml`, list each service's variables in the order they appear in `.env.example`.
 
 ## Ports
